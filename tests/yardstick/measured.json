@@ -1,0 +1,236 @@
+{
+ "about": "The Yardstick's measured cards, both engines on one machine (python3 tools/yardstick.py measure <godot>): the median of 3 runs each (runs: all three). Native Linux on one core, not the phone.",
+ "date": "2026-11-29",
+ "machine": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+ "godot": "4.5.1.stable.official.f62fdbde1",
+ "results": [
+  {
+   "engine": "loop3d",
+   "card": "K01",
+   "value": 47.95,
+   "unit": "ms",
+   "detail": "sum right",
+   "runs": [
+    46.19,
+    47.95,
+    76.53
+   ]
+  },
+  {
+   "engine": "loop3d",
+   "card": "K12",
+   "value": 84.9,
+   "unit": "ms",
+   "detail": "10000 lines, ran",
+   "runs": [
+    81.69,
+    84.9,
+    95.5
+   ]
+  },
+  {
+   "engine": "loop3d",
+   "card": "I01",
+   "value": 5,
+   "unit": "boxes",
+   "detail": "fell: 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20",
+   "runs": [
+    5,
+    5,
+    5
+   ]
+  },
+  {
+   "engine": "loop3d",
+   "card": "I02",
+   "value": 28.44,
+   "unit": "ms",
+   "detail": "at 60 steps/s: mean 28.44 ms, worst 63.51 ms; at its own 120: mean 46.65 ms, worst 121.22 ms",
+   "runs": [
+    27.99,
+    28.44,
+    29.55
+   ]
+  },
+  {
+   "engine": "loop3d",
+   "card": "I03",
+   "value": 0,
+   "unit": "stopped",
+   "detail": "ball ended at x = 249.37 m (the wall is at 10 m)",
+   "runs": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "engine": "loop3d",
+   "card": "I04",
+   "value": 20,
+   "unit": "links",
+   "detail": "5: +1%, 10: +1%, 20: +4%, 50: +57%, 100: +385%",
+   "runs": [
+    20,
+    20,
+    20
+   ]
+  },
+  {
+   "engine": "loop3d",
+   "card": "I13",
+   "value": 121.8,
+   "unit": "ms",
+   "detail": "1983 of 10000 hit",
+   "runs": [
+    120.1,
+    121.8,
+    125
+   ]
+  },
+  {
+   "card": "I01",
+   "detail": "fell: 11 12 13 14 15 16 17 18 19 20",
+   "engine": "godot-DEFAULT",
+   "unit": "boxes",
+   "value": 10.0,
+   "runs": [
+    10.0,
+    10.0,
+    10.0
+   ]
+  },
+  {
+   "card": "I02",
+   "detail": "mean 34.96 ms, worst 68.18 ms per frame (60 ticks/s)",
+   "engine": "godot-DEFAULT",
+   "unit": "ms",
+   "value": 34.9631,
+   "runs": [
+    33.9233,
+    34.9631,
+    35.0173
+   ]
+  },
+  {
+   "card": "I03",
+   "detail": "ball ended at x = 9.90 m (the wall is at 10 m)",
+   "engine": "godot-DEFAULT",
+   "unit": "stopped",
+   "value": 1.0,
+   "runs": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "card": "I04",
+   "detail": "5: +8%, 10: +3%, 20: +102%, 50: +711%, 100: +864%",
+   "engine": "godot-DEFAULT",
+   "unit": "links",
+   "value": 10.0,
+   "runs": [
+    10.0,
+    10.0,
+    10.0
+   ]
+  },
+  {
+   "card": "I13",
+   "detail": "1441 of 10000 hit",
+   "engine": "godot-DEFAULT",
+   "unit": "ms",
+   "value": 32.63,
+   "runs": [
+    30.546,
+    32.63,
+    33.805
+   ]
+  },
+  {
+   "card": "K01",
+   "detail": "sum right",
+   "engine": "godot-DEFAULT",
+   "unit": "ms",
+   "value": 16.335,
+   "runs": [
+    14.948,
+    16.335,
+    17.605
+   ]
+  },
+  {
+   "card": "K12",
+   "detail": "10000 lines, ran",
+   "engine": "godot-DEFAULT",
+   "unit": "ms",
+   "value": 147.598,
+   "runs": [
+    140.69,
+    147.598,
+    161.148
+   ]
+  },
+  {
+   "card": "I01",
+   "detail": "fell: 13 15 16 17 18 19 20",
+   "engine": "godot-Jolt Physics",
+   "unit": "boxes",
+   "value": 14.0,
+   "runs": [
+    14.0,
+    14.0,
+    14.0
+   ]
+  },
+  {
+   "card": "I02",
+   "detail": "mean 1.72 ms, worst 7.18 ms per frame (60 ticks/s)",
+   "engine": "godot-Jolt Physics",
+   "unit": "ms",
+   "value": 1.723,
+   "runs": [
+    1.6949,
+    1.723,
+    1.766
+   ]
+  },
+  {
+   "card": "I03",
+   "detail": "ball ended at x = 9.91 m (the wall is at 10 m)",
+   "engine": "godot-Jolt Physics",
+   "unit": "stopped",
+   "value": 1.0,
+   "runs": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "card": "I04",
+   "detail": "5: +8%, 10: +6%, 20: +27%, 50: +1037%, 100: +802%",
+   "engine": "godot-Jolt Physics",
+   "unit": "links",
+   "value": 10.0,
+   "runs": [
+    10.0,
+    10.0,
+    10.0
+   ]
+  },
+  {
+   "card": "I13",
+   "detail": "1441 of 10000 hit",
+   "engine": "godot-Jolt Physics",
+   "unit": "ms",
+   "value": 10.39,
+   "runs": [
+    9.723,
+    10.39,
+    14.282
+   ]
+  }
+ ]
+}

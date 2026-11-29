@@ -1,0 +1,6 @@
+; The Yardstick's Godot side (docs/YARDSTICK.md): the same measured cards as
+; tools/yardstick.cpp, run with tools/yardstick.py measure.
+config_version=5
+
+[application]
+config/name="Yardstick"

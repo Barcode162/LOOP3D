@@ -61,14 +61,18 @@
 #include "engine/script/scene_api.h"
 #include "engine/script/vm.h"
 
+namespace loop::yardstick { int run(const std::string& card); }  // tools/yardstick.cpp
+
 using namespace loop;
 using namespace loop::script;
 
 namespace {
 
+
 int usage() {
   std::puts(
       "loop check  <script.loop>\n"
+      "loop yardstick <card | all>   the Yardstick's measured cards (docs/YARDSTICK.md)\n"
       "loop run    <script.loop> [--seconds 10]\n"
       "loop play   <first scene.loop> [--choices 0,1,0]\n"
       "loop render <script.loop> [--quality draft|good|cinema|ultra] [--width 1920] [--samples N] [--look name]\n"
@@ -1020,6 +1024,7 @@ int main(int argc, char** argv) {
                 target.c_str(), stage.scene.meshes.size(), tris, clusters, deepest, coarsest, tris ? 100.0 * coarsest / tris : 0.0, ms, JobSystem::shared().threads());
     return 0;
   }
+  if (cmd == "yardstick") return ::loop::yardstick::run(target);
   if (cmd == "demo") return demo(target, o);
   if (cmd == "budget") return budget(target, o);
   if (cmd == "score") return score(target, o);

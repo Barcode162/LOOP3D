@@ -34,7 +34,7 @@ if(NOT EMSCRIPTEN)
     target_compile_options(loop3d PRIVATE -O3 -march=native)
   endif()
 
-  add_executable(loop tools/loop.cpp)
+  add_executable(loop tools/loop.cpp tools/yardstick.cpp)
   target_link_libraries(loop PRIVATE loop3d)
   target_compile_options(loop PRIVATE -Wall -Wextra -Werror)
 

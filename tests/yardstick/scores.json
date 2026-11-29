@@ -1,0 +1,2259 @@
+{
+ "date": "2026-11-29",
+ "cards": 253,
+ "total": {
+  "loop": 1.76,
+  "gd": 2.42,
+  "gw": 2.37
+ },
+ "at_or_above_godot": 124,
+ "known": {
+  "m": 10,
+  "c": 207,
+  "u": 36
+ },
+ "domains": {
+  "A": {
+   "name": "Start and size (the first three seconds)",
+   "cards": 12,
+   "weight": 3,
+   "loop3d": 2.08,
+   "godot_desktop": 2.83,
+   "godot_web": 2.83,
+   "ahead": 1,
+   "behind": 9,
+   "zeros": 0
+  },
+  "B": {
+   "name": "Frame budget (smoothness)",
+   "cards": 14,
+   "weight": 3,
+   "loop3d": 2.07,
+   "godot_desktop": 2.86,
+   "godot_web": 2.86,
+   "ahead": 2,
+   "behind": 10,
+   "zeros": 0
+  },
+  "C": {
+   "name": "Geometry, scale and drawing many things",
+   "cards": 12,
+   "weight": 1,
+   "loop3d": 2.17,
+   "godot_desktop": 2.42,
+   "godot_web": 2.42,
+   "ahead": 3,
+   "behind": 4,
+   "zeros": 2
+  },
+  "D": {
+   "name": "Light and shadow (the owner's first eye)",
+   "cards": 15,
+   "weight": 3,
+   "loop3d": 2.33,
+   "godot_desktop": 2.8,
+   "godot_web": 2.27,
+   "ahead": 1,
+   "behind": 6,
+   "zeros": 1
+  },
+  "E": {
+   "name": "Surfaces and materials",
+   "cards": 14,
+   "weight": 1,
+   "loop3d": 2.07,
+   "godot_desktop": 2.64,
+   "godot_web": 2.64,
+   "ahead": 1,
+   "behind": 6,
+   "zeros": 2
+  },
+  "F": {
+   "name": "Camera and the finished picture",
+   "cards": 12,
+   "weight": 3,
+   "loop3d": 2.5,
+   "godot_desktop": 2.42,
+   "godot_web": 2.42,
+   "ahead": 4,
+   "behind": 3,
+   "zeros": 0
+  },
+  "G": {
+   "name": "Sky, air, water, weather, particles",
+   "cards": 12,
+   "weight": 3,
+   "loop3d": 0.92,
+   "godot_desktop": 2.08,
+   "godot_web": 2.08,
+   "ahead": 0,
+   "behind": 8,
+   "zeros": 6
+  },
+  "H": {
+   "name": "Movement and animation (the owner's second eye)",
+   "cards": 15,
+   "weight": 3,
+   "loop3d": 1.4,
+   "godot_desktop": 2.47,
+   "godot_web": 2.47,
+   "ahead": 0,
+   "behind": 9,
+   "zeros": 3
+  },
+  "I": {
+   "name": "Physics",
+   "cards": 15,
+   "weight": 3,
+   "loop3d": 1.27,
+   "godot_desktop": 2.07,
+   "godot_web": 2.07,
+   "ahead": 1,
+   "behind": 8,
+   "zeros": 7
+  },
+  "J": {
+   "name": "Sound",
+   "cards": 12,
+   "weight": 1,
+   "loop3d": 2.0,
+   "godot_desktop": 2.5,
+   "godot_web": 2.5,
+   "ahead": 1,
+   "behind": 6,
+   "zeros": 2
+  },
+  "K": {
+   "name": "The language (scripting)",
+   "cards": 12,
+   "weight": 1,
+   "loop3d": 2.17,
+   "godot_desktop": 2.58,
+   "godot_web": 2.58,
+   "ahead": 4,
+   "behind": 5,
+   "zeros": 1
+  },
+  "L": {
+   "name": "The editor",
+   "cards": 14,
+   "weight": 2,
+   "loop3d": 2.0,
+   "godot_desktop": 2.5,
+   "godot_web": 2.5,
+   "ahead": 1,
+   "behind": 7,
+   "zeros": 1
+  },
+  "M": {
+   "name": "Bringing things in (assets)",
+   "cards": 10,
+   "weight": 1,
+   "loop3d": 1.8,
+   "godot_desktop": 2.5,
+   "godot_web": 2.5,
+   "ahead": 2,
+   "behind": 5,
+   "zeros": 3
+  },
+  "N": {
+   "name": "Screens and menus (UI)",
+   "cards": 12,
+   "weight": 1,
+   "loop3d": 1.17,
+   "godot_desktop": 2.58,
+   "godot_web": 2.58,
+   "ahead": 1,
+   "behind": 10,
+   "zeros": 1
+  },
+  "O": {
+   "name": "Input",
+   "cards": 8,
+   "weight": 1,
+   "loop3d": 1.88,
+   "godot_desktop": 2.75,
+   "godot_web": 2.75,
+   "ahead": 1,
+   "behind": 4,
+   "zeros": 2
+  },
+  "P": {
+   "name": "Worlds, land and life",
+   "cards": 10,
+   "weight": 1,
+   "loop3d": 1.1,
+   "godot_desktop": 1.6,
+   "godot_web": 1.6,
+   "ahead": 3,
+   "behind": 3,
+   "zeros": 5
+  },
+  "Q": {
+   "name": "Game machinery",
+   "cards": 10,
+   "weight": 1,
+   "loop3d": 1.2,
+   "godot_desktop": 1.3,
+   "godot_web": 1.3,
+   "ahead": 2,
+   "behind": 3,
+   "zeros": 5
+  },
+  "R": {
+   "name": "Many players",
+   "cards": 10,
+   "weight": 1,
+   "loop3d": 0.2,
+   "godot_desktop": 1.7,
+   "godot_web": 1.7,
+   "ahead": 0,
+   "behind": 7,
+   "zeros": 8
+  },
+  "S": {
+   "name": "Film and video",
+   "cards": 8,
+   "weight": 1,
+   "loop3d": 1.88,
+   "godot_desktop": 1.5,
+   "godot_web": 1.5,
+   "ahead": 2,
+   "behind": 2,
+   "zeros": 3
+  },
+  "T": {
+   "name": "Reliability",
+   "cards": 8,
+   "weight": 1,
+   "loop3d": 2.38,
+   "godot_desktop": 2.62,
+   "godot_web": 2.62,
+   "ahead": 2,
+   "behind": 4,
+   "zeros": 0
+  },
+  "U": {
+   "name": "Shipping",
+   "cards": 8,
+   "weight": 1,
+   "loop3d": 1.75,
+   "godot_desktop": 2.75,
+   "godot_web": 2.75,
+   "ahead": 1,
+   "behind": 5,
+   "zeros": 2
+  },
+  "V": {
+   "name": "Accessibility and safety",
+   "cards": 5,
+   "weight": 1,
+   "loop3d": 0.6,
+   "godot_desktop": 1.6,
+   "godot_web": 1.6,
+   "ahead": 0,
+   "behind": 3,
+   "zeros": 3
+  },
+  "W": {
+   "name": "Learning (time to a first game)",
+   "cards": 5,
+   "weight": 2,
+   "loop3d": 2.2,
+   "godot_desktop": 2.8,
+   "godot_web": 2.8,
+   "ahead": 0,
+   "behind": 2,
+   "zeros": 0
+  }
+ },
+ "measured": {
+  "about": "The Yardstick's measured cards, both engines on one machine (python3 tools/yardstick.py measure <godot>): the median of 3 runs each (runs: all three). Native Linux on one core, not the phone.",
+  "date": "2026-11-29",
+  "machine": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "godot": "4.5.1.stable.official.f62fdbde1",
+  "results": [
+   {
+    "engine": "loop3d",
+    "card": "K01",
+    "value": 47.95,
+    "unit": "ms",
+    "detail": "sum right",
+    "runs": [
+     46.19,
+     47.95,
+     76.53
+    ]
+   },
+   {
+    "engine": "loop3d",
+    "card": "K12",
+    "value": 84.9,
+    "unit": "ms",
+    "detail": "10000 lines, ran",
+    "runs": [
+     81.69,
+     84.9,
+     95.5
+    ]
+   },
+   {
+    "engine": "loop3d",
+    "card": "I01",
+    "value": 5,
+    "unit": "boxes",
+    "detail": "fell: 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20",
+    "runs": [
+     5,
+     5,
+     5
+    ]
+   },
+   {
+    "engine": "loop3d",
+    "card": "I02",
+    "value": 28.44,
+    "unit": "ms",
+    "detail": "at 60 steps/s: mean 28.44 ms, worst 63.51 ms; at its own 120: mean 46.65 ms, worst 121.22 ms",
+    "runs": [
+     27.99,
+     28.44,
+     29.55
+    ]
+   },
+   {
+    "engine": "loop3d",
+    "card": "I03",
+    "value": 0,
+    "unit": "stopped",
+    "detail": "ball ended at x = 249.37 m (the wall is at 10 m)",
+    "runs": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "engine": "loop3d",
+    "card": "I04",
+    "value": 20,
+    "unit": "links",
+    "detail": "5: +1%, 10: +1%, 20: +4%, 50: +57%, 100: +385%",
+    "runs": [
+     20,
+     20,
+     20
+    ]
+   },
+   {
+    "engine": "loop3d",
+    "card": "I13",
+    "value": 121.8,
+    "unit": "ms",
+    "detail": "1983 of 10000 hit",
+    "runs": [
+     120.1,
+     121.8,
+     125
+    ]
+   },
+   {
+    "card": "I01",
+    "detail": "fell: 11 12 13 14 15 16 17 18 19 20",
+    "engine": "godot-DEFAULT",
+    "unit": "boxes",
+    "value": 10.0,
+    "runs": [
+     10.0,
+     10.0,
+     10.0
+    ]
+   },
+   {
+    "card": "I02",
+    "detail": "mean 34.96 ms, worst 68.18 ms per frame (60 ticks/s)",
+    "engine": "godot-DEFAULT",
+    "unit": "ms",
+    "value": 34.9631,
+    "runs": [
+     33.9233,
+     34.9631,
+     35.0173
+    ]
+   },
+   {
+    "card": "I03",
+    "detail": "ball ended at x = 9.90 m (the wall is at 10 m)",
+    "engine": "godot-DEFAULT",
+    "unit": "stopped",
+    "value": 1.0,
+    "runs": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   {
+    "card": "I04",
+    "detail": "5: +8%, 10: +3%, 20: +102%, 50: +711%, 100: +864%",
+    "engine": "godot-DEFAULT",
+    "unit": "links",
+    "value": 10.0,
+    "runs": [
+     10.0,
+     10.0,
+     10.0
+    ]
+   },
+   {
+    "card": "I13",
+    "detail": "1441 of 10000 hit",
+    "engine": "godot-DEFAULT",
+    "unit": "ms",
+    "value": 32.63,
+    "runs": [
+     30.546,
+     32.63,
+     33.805
+    ]
+   },
+   {
+    "card": "K01",
+    "detail": "sum right",
+    "engine": "godot-DEFAULT",
+    "unit": "ms",
+    "value": 16.335,
+    "runs": [
+     14.948,
+     16.335,
+     17.605
+    ]
+   },
+   {
+    "card": "K12",
+    "detail": "10000 lines, ran",
+    "engine": "godot-DEFAULT",
+    "unit": "ms",
+    "value": 147.598,
+    "runs": [
+     140.69,
+     147.598,
+     161.148
+    ]
+   },
+   {
+    "card": "I01",
+    "detail": "fell: 13 15 16 17 18 19 20",
+    "engine": "godot-Jolt Physics",
+    "unit": "boxes",
+    "value": 14.0,
+    "runs": [
+     14.0,
+     14.0,
+     14.0
+    ]
+   },
+   {
+    "card": "I02",
+    "detail": "mean 1.72 ms, worst 7.18 ms per frame (60 ticks/s)",
+    "engine": "godot-Jolt Physics",
+    "unit": "ms",
+    "value": 1.723,
+    "runs": [
+     1.6949,
+     1.723,
+     1.766
+    ]
+   },
+   {
+    "card": "I03",
+    "detail": "ball ended at x = 9.91 m (the wall is at 10 m)",
+    "engine": "godot-Jolt Physics",
+    "unit": "stopped",
+    "value": 1.0,
+    "runs": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   {
+    "card": "I04",
+    "detail": "5: +8%, 10: +6%, 20: +27%, 50: +1037%, 100: +802%",
+    "engine": "godot-Jolt Physics",
+    "unit": "links",
+    "value": 10.0,
+    "runs": [
+     10.0,
+     10.0,
+     10.0
+    ]
+   },
+   {
+    "card": "I13",
+    "detail": "1441 of 10000 hit",
+    "engine": "godot-Jolt Physics",
+    "unit": "ms",
+    "value": 10.39,
+    "runs": [
+     9.723,
+     10.39,
+     14.282
+    ]
+   }
+  ]
+ },
+ "behind": [
+  {
+   "card": "D14",
+   "test": "Light cookies (a lamp's patterned shade)",
+   "loop3d": 0,
+   "godot": 3,
+   "why": "No light cookies.",
+   "weight": 3,
+   "need": "yes",
+   "how": "c",
+   "gap": 3
+  },
+  {
+   "card": "G07",
+   "test": "1 000 000 particles on the GPU",
+   "loop3d": 0,
+   "godot": 3,
+   "why": "No particle system (fireflies and butterflies are things).",
+   "weight": 3,
+   "need": "100 000",
+   "how": "c",
+   "gap": 3
+  },
+  {
+   "card": "G08",
+   "test": "Particles hitting the ground and walls",
+   "loop3d": 0,
+   "godot": 3,
+   "why": "No particles to collide.",
+   "weight": 3,
+   "need": "yes",
+   "how": "c",
+   "gap": 3
+  },
+  {
+   "card": "H08",
+   "test": "Faces (blend shapes, 52 shapes)",
+   "loop3d": 0,
+   "godot": 3,
+   "why": "No blend shapes, no faces.",
+   "weight": 3,
+   "need": "yes",
+   "how": "c",
+   "gap": 3
+  },
+  {
+   "card": "I03",
+   "test": "A fast bullet never passes through a wall (CCD)",
+   "loop3d": 0,
+   "godot": 3,
+   "why": "No continuous collision: the ball went through the wall (Godot stopped it).",
+   "weight": 3,
+   "need": "yes",
+   "how": "m",
+   "gap": 3
+  },
+  {
+   "card": "I05",
+   "test": "A car with springs and wheels",
+   "loop3d": 0,
+   "godot": 3,
+   "why": "No wheels or vehicle.",
+   "weight": 3,
+   "need": "yes",
+   "how": "c",
+   "gap": 3
+  },
+  {
+   "card": "I07",
+   "test": "Ragdoll",
+   "loop3d": 0,
+   "godot": 3,
+   "why": "No ragdoll.",
+   "weight": 3,
+   "need": "yes",
+   "how": "c",
+   "gap": 3
+  },
+  {
+   "card": "A11",
+   "test": "Runs on a 4-year-old phone (iPhone 12)",
+   "loop3d": 1,
+   "godot": 3,
+   "why": "Never run on an older phone.",
+   "weight": 3,
+   "need": "30 fps on the bench scene",
+   "how": "u",
+   "gap": 2
+  },
+  {
+   "card": "B06",
+   "test": "10-minute heat test: fps at minute 10 ÷ minute 1",
+   "loop3d": 1,
+   "godot": 3,
+   "why": "No 10-minute heat run has been recorded.",
+   "weight": 3,
+   "need": "> 0.8",
+   "how": "u",
+   "gap": 2
+  },
+  {
+   "card": "B07",
+   "test": "Battery used in 10 min of play",
+   "loop3d": 1,
+   "godot": 3,
+   "why": "Battery never measured.",
+   "weight": 3,
+   "need": "< 8 %",
+   "how": "u",
+   "gap": 2
+  },
+  {
+   "card": "B13",
+   "test": "Memory stays flat over 30 min (no leak)",
+   "loop3d": 1,
+   "godot": 3,
+   "why": "No 30-minute memory run.",
+   "weight": 3,
+   "need": "< 5 % growth",
+   "how": "u",
+   "gap": 2
+  },
+  {
+   "card": "G06",
+   "test": "Rain and snow (falling, gathering)",
+   "loop3d": 0,
+   "godot": 2,
+   "why": "Rain and snow only as sounds and erosion; nothing falls.",
+   "weight": 3,
+   "need": "particles",
+   "how": "c",
+   "gap": 2
+  },
+  {
+   "card": "G11",
+   "test": "Underwater look",
+   "loop3d": 0,
+   "godot": 2,
+   "why": "No underwater look.",
+   "weight": 3,
+   "need": "by shader",
+   "how": "c",
+   "gap": 2
+  },
+  {
+   "card": "H02",
+   "test": "Blend walk → run by speed",
+   "loop3d": 1,
+   "godot": 3,
+   "why": "One procedural walk; no blend by speed.",
+   "weight": 3,
+   "need": "blend space",
+   "how": "c",
+   "gap": 2
+  },
+  {
+   "card": "H03",
+   "test": "State machine (idle, walk, jump, fall)",
+   "loop3d": 1,
+   "godot": 3,
+   "why": "walk, sit and look are built in; no state machine.",
+   "weight": 3,
+   "need": "yes",
+   "how": "c",
+   "gap": 2
+  },
+  {
+   "card": "H06",
+   "test": "Clip moves the body (root motion)",
+   "loop3d": 1,
+   "godot": 3,
+   "why": "Clips move things by keys; no root motion from a clip.",
+   "weight": 3,
+   "need": "yes",
+   "how": "c",
+   "gap": 2
+  },
+  {
+   "card": "H07",
+   "test": "Clip from one skeleton on another (retarget)",
+   "loop3d": 1,
+   "godot": 3,
+   "why": "One standard skeleton (66 bones) for every person; no retargeting.",
+   "weight": 3,
+   "need": "at import",
+   "how": "c",
+   "gap": 2
+  },
+  {
+   "card": "H09",
+   "test": "Hit reaction: stumble and recover (physical blend)",
+   "loop3d": 0,
+   "godot": 2,
+   "why": "No ragdoll to blend.",
+   "weight": 3,
+   "need": "ragdoll on/off",
+   "how": "c",
+   "gap": 2
+  },
+  {
+   "card": "I12",
+   "test": "Things float in water (buoyancy)",
+   "loop3d": 0,
+   "godot": 2,
+   "why": "No buoyancy.",
+   "weight": 3,
+   "need": "scripted",
+   "how": "c",
+   "gap": 2
+  },
+  {
+   "card": "L05",
+   "test": "Scene tree (what's in the scene)",
+   "loop3d": 1,
+   "godot": 3,
+   "why": "The script is the list of what's in a scene; no tree panel.",
+   "weight": 2,
+   "need": "yes",
+   "how": "c",
+   "gap": 2
+  },
+  {
+   "card": "L11",
+   "test": "Search everything",
+   "loop3d": 1,
+   "godot": 3,
+   "why": "No search across the editor.",
+   "weight": 2,
+   "need": "yes",
+   "how": "u",
+   "gap": 2
+  },
+  {
+   "card": "W02",
+   "test": "A beginner makes a jump-and-run level",
+   "loop3d": 1,
+   "godot": 3,
+   "why": "No jump, no enemies, no goal pieces: a jump-and-run can't be made in a day.",
+   "weight": 2,
+   "need": "< 1 day",
+   "how": "c",
+   "gap": 2
+  },
+  {
+   "card": "A01",
+   "test": "Cold start: tap the link → first moving picture",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "Starts and shows a scene; never timed cold on 4G (the recording page times scenes, not the first load).",
+   "weight": 3,
+   "need": "< 5 s on 4G",
+   "how": "u",
+   "gap": 1
+  },
+  {
+   "card": "A02",
+   "test": "Warm start (cached) → first picture",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "Cached player and cooked trees kept between visits make warm starts faster; not timed.",
+   "weight": 3,
+   "need": "< 2 s",
+   "how": "u",
+   "gap": 1
+  },
+  {
+   "card": "A04",
+   "test": "Download size of a full small game (one level)",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "The bar's models alone are over 40 MB of .glb files; the recipe scenes are tiny text.",
+   "weight": 3,
+   "need": "< 40 MB",
+   "how": "m",
+   "gap": 1
+  },
+  {
+   "card": "A05",
+   "test": "Something to look at while loading (no blank screen)",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "A loading message while a scene is made; the scene does not fade in as it streams.",
+   "weight": 3,
+   "need": "a progress screen",
+   "how": "u",
+   "gap": 1
+  },
+  {
+   "card": "A06",
+   "test": "Works offline after the first visit",
+   "loop3d": 1,
+   "godot": 2,
+   "why": "A service worker exists only to make the page isolated for threads (web/isolate.js); nothing is kept for offline.",
+   "weight": 3,
+   "need": "yes",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "A07",
+   "test": "Memory after start, empty scene",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "The meter reports memory on the phone; no number recorded for an empty scene.",
+   "weight": 3,
+   "need": "< 300 MB",
+   "how": "u",
+   "gap": 1
+  },
+  {
+   "card": "A08",
+   "test": "Survives the phone going to sleep and back",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "Safari pauses the page and the one clock resumes; not checked how quickly.",
+   "weight": 3,
+   "need": "resumes",
+   "how": "u",
+   "gap": 1
+  },
+  {
+   "card": "A09",
+   "test": "Survives the GPU being lost (tab in background)",
+   "loop3d": 1,
+   "godot": 2,
+   "why": "No rebuild after a lost graphics device: the page must be reloaded.",
+   "weight": 3,
+   "need": "reloads",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "B01",
+   "test": "Empty scene frame time",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "The frame graph times every step on the phone; no empty-scene number kept.",
+   "weight": 3,
+   "need": "< 2 ms",
+   "how": "u",
+   "gap": 1
+  },
+  {
+   "card": "B02",
+   "test": "10 000 different boxes, all moving",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "Moving things are drawn by the cluster path; 10 000 at once never tried.",
+   "weight": 3,
+   "need": "60 fps",
+   "how": "u",
+   "gap": 1
+  },
+  {
+   "card": "B03",
+   "test": "100 000 copies of one tree (instancing)",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "The forests draw many trees, but their 'visibility' still costs 6 to 8 ms on the phone (DONE, phase 8).",
+   "weight": 3,
+   "need": "60 fps",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "B05",
+   "test": "1 % slowest frames over 5 min walk",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "The recording page measures it: the courtyard steady at 60, the Woods 32 fps on High at 2x.",
+   "weight": 3,
+   "need": "< 25 ms",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "B09",
+   "test": "Hitch when 100 objects are added in one frame",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "The change tracker updates only what changed; a hundred additions at once never timed.",
+   "weight": 3,
+   "need": "< 1 frame over",
+   "how": "u",
+   "gap": 1
+  },
+  {
+   "card": "B10",
+   "test": "Frame pacing (spread of frame times)",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "The recording page keeps every frame's time; the spread is not scored yet.",
+   "weight": 3,
+   "need": "±2 ms",
+   "how": "u",
+   "gap": 1
+  },
+  {
+   "card": "B14",
+   "test": "Input to picture delay (tap → seen)",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "Not measured.",
+   "weight": 3,
+   "need": "< 80 ms",
+   "how": "u",
+   "gap": 1
+  },
+  {
+   "card": "C11",
+   "test": "Booleans (cut a hole in a wall)",
+   "loop3d": 0,
+   "godot": 3,
+   "why": "No boolean cuts.",
+   "weight": 1,
+   "need": "in the editor",
+   "how": "c",
+   "gap": 3
+  },
+  {
+   "card": "C12",
+   "test": "Decals (stickers on any surface)",
+   "loop3d": 0,
+   "godot": 3,
+   "why": "No decals.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c",
+   "gap": 3
+  },
+  {
+   "card": "D03",
+   "test": "Lamps that cast shadows, at once",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "Two shadowed lamps at a time on Phone (START.md); High traces every lamp's shadow.",
+   "weight": 3,
+   "need": "8",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "D04",
+   "test": "Light bounced off walls, live (GI)",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "The light cache: probes relit near a change, live, but over seconds, not under one.",
+   "weight": 3,
+   "need": "moves with the lamp in < 1 s",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "D08",
+   "test": "Light shining out of a surface (emissive) lights the room",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "Glowing surfaces light the room in film and through the light cache; live direct light only from the lamps that stand for them.",
+   "weight": 3,
+   "need": "yes",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "D09",
+   "test": "Contact shadows (thin shadow under a cup)",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "Screen-space contact shadows tried and dropped (changed 0.03% of pixels); shadow maps catch most contact.",
+   "weight": 3,
+   "need": "yes",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "D11",
+   "test": "Sunrise to night in 60 s, all live",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "The day runs on the one clock; a full minute from sunrise to night never judged.",
+   "weight": 3,
+   "need": "no pops",
+   "how": "u",
+   "gap": 1
+  },
+  {
+   "card": "E09",
+   "test": "Parallax / depth on flat surfaces",
+   "loop3d": 0,
+   "godot": 3,
+   "why": "No parallax depth.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c",
+   "gap": 3
+  },
+  {
+   "card": "F04",
+   "test": "Depth of field (blurred background)",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "Depth of field in film and a live switch; not lens-true bokeh.",
+   "weight": 3,
+   "need": "yes",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "F09",
+   "test": "Camera shake and smooth follow",
+   "loop3d": 1,
+   "godot": 2,
+   "why": "orbit and shot words; no follow camera yet (next on the Scripts shelf), no shake.",
+   "weight": 3,
+   "need": "scripted",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "F11",
+   "test": "Screenshots and video from the game",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "Stills from the live player (loop_capture) and film frames; no live video clip.",
+   "weight": 3,
+   "need": "screenshot",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "G01",
+   "test": "Physical sky with sun and night",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "A physical sky with sun and night; the stars are blurry blobs (open gap).",
+   "weight": 3,
+   "need": "yes",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "G05",
+   "test": "River and lake (flowing, reflecting)",
+   "loop3d": 1,
+   "godot": 2,
+   "why": "World generation carves rivers; no water flows in them.",
+   "weight": 3,
+   "need": "by shader",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "G09",
+   "test": "Fire and smoke that look real",
+   "loop3d": 1,
+   "godot": 2,
+   "why": "flicker for flame light; no fire or smoke to see.",
+   "weight": 3,
+   "need": "flipbooks",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "G12",
+   "test": "Lightning flash lights the world",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "A script can flash a lamp with shadows; no lightning word.",
+   "weight": 3,
+   "need": "yes",
+   "how": "u",
+   "gap": 1
+  },
+  {
+   "card": "H01",
+   "test": "Play a clip on a skinned character",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "Skins bend live on the chip (the arm); clips play on skeletons; not 100 characters.",
+   "weight": 3,
+   "need": "yes",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "H11",
+   "test": "Time slows and speeds (the owner's story)",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "One clock; clips play forwards, backwards and held; a time scale for slow motion not checked.",
+   "weight": 3,
+   "need": "yes",
+   "how": "u",
+   "gap": 1
+  },
+  {
+   "card": "H15",
+   "test": "Blind test: \"does it move like a person\" (rubric \"motion\")",
+   "loop3d": 1,
+   "godot": 2,
+   "why": "Jointed mannequins with no hands or faces (ROADMAP review).",
+   "weight": 3,
+   "need": "6/10",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "I01",
+   "test": "A tower of 20 boxes stands still",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "The tallest tower standing after 10 s: Loop3D 5 boxes, Godot 10, Godot with Jolt 14.",
+   "weight": 3,
+   "need": "stands",
+   "how": "m",
+   "gap": 1
+  },
+  {
+   "card": "I02",
+   "test": "2 000 bodies falling into a pile",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "2 000 boxes falling: 28 ms a frame at 60 steps a second (49 at its own 120); Godot Physics 35 ms, Jolt 1.7 ms.",
+   "weight": 3,
+   "need": "60 fps",
+   "how": "m",
+   "gap": 1
+  },
+  {
+   "card": "I13",
+   "test": "Ray and shape queries (what did I hit)",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "10 000 rays against 1 000 boxes: 122 ms (Godot 33 ms, Jolt 10 ms).",
+   "weight": 3,
+   "need": "yes",
+   "how": "m",
+   "gap": 1
+  },
+  {
+   "card": "I14",
+   "test": "Triggers and contacts as events",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "Scripts get events (when) and blockers; contacts are not sent to scripts as events.",
+   "weight": 3,
+   "need": "yes",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "K04",
+   "test": "Step through with breakpoints",
+   "loop3d": 0,
+   "godot": 3,
+   "why": "No breakpoints or stepping.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c",
+   "gap": 3
+  },
+  {
+   "card": "M02",
+   "test": "FBX and Blender files",
+   "loop3d": 0,
+   "godot": 3,
+   "why": "No FBX or Blender import.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c",
+   "gap": 3
+  },
+  {
+   "card": "N07",
+   "test": "A UI in the 3D world (a screen on a wall)",
+   "loop3d": 0,
+   "godot": 3,
+   "why": "No screens inside the world.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c",
+   "gap": 3
+  },
+  {
+   "card": "O06",
+   "test": "Actions you can rebind",
+   "loop3d": 0,
+   "godot": 3,
+   "why": "No rebinding.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c",
+   "gap": 3
+  },
+  {
+   "card": "P04",
+   "test": "Characters find their way (navmesh)",
+   "loop3d": 0,
+   "godot": 3,
+   "why": "No pathfinding: walk_player walks straight.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c",
+   "gap": 3
+  },
+  {
+   "card": "P05",
+   "test": "200 characters walking without bumping",
+   "loop3d": 0,
+   "godot": 3,
+   "why": "No crowds or avoidance.",
+   "weight": 1,
+   "need": "avoidance",
+   "how": "c",
+   "gap": 3
+  },
+  {
+   "card": "Q09",
+   "test": "Many languages (translation)",
+   "loop3d": 0,
+   "godot": 3,
+   "why": "No translation.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c",
+   "gap": 3
+  },
+  {
+   "card": "R01",
+   "test": "Two phones see each other move",
+   "loop3d": 0,
+   "godot": 3,
+   "why": "No networking.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c",
+   "gap": 3
+  },
+  {
+   "card": "R03",
+   "test": "Objects kept in step (replication)",
+   "loop3d": 0,
+   "godot": 3,
+   "why": "No networking.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c",
+   "gap": 3
+  },
+  {
+   "card": "R06",
+   "test": "WebSocket and WebRTC from the browser",
+   "loop3d": 0,
+   "godot": 3,
+   "why": "No WebSocket or WebRTC in the player.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c",
+   "gap": 3
+  },
+  {
+   "card": "U06",
+   "test": "VR / headset (the story: \"step inside\")",
+   "loop3d": 0,
+   "godot": 3,
+   "why": "No headsets.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c",
+   "gap": 3
+  },
+  {
+   "card": "E10",
+   "test": "Cel shading with ink lines",
+   "loop3d": 0,
+   "godot": 2,
+   "why": "No cel shading or ink lines.",
+   "weight": 1,
+   "need": "via shader",
+   "how": "c",
+   "gap": 2
+  },
+  {
+   "card": "J09",
+   "test": "Streaming long music without stutter",
+   "loop3d": 1,
+   "godot": 3,
+   "why": "Every sound is made by the synth: there is no way to play a recorded song.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c",
+   "gap": 2
+  },
+  {
+   "card": "J11",
+   "test": "Voice chat (Bar3D needs it)",
+   "loop3d": 0,
+   "godot": 2,
+   "why": "No voice chat in Loop3D (the old bar had it).",
+   "weight": 1,
+   "need": "via WebRTC",
+   "how": "c",
+   "gap": 2
+  },
+  {
+   "card": "K05",
+   "test": "Types caught before running",
+   "loop3d": 1,
+   "godot": 3,
+   "why": "loop check finds unknown words and wrong settings before running; no types.",
+   "weight": 1,
+   "need": "optional",
+   "how": "c",
+   "gap": 2
+  },
+  {
+   "card": "K10",
+   "test": "Fast native code when needed",
+   "loop3d": 1,
+   "godot": 3,
+   "why": "Only the engine is native; a project cannot add native code.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c",
+   "gap": 2
+  },
+  {
+   "card": "L03",
+   "test": "Property panel for any object",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "A picked thing's name, size and settings; not every setting of every kind.",
+   "weight": 2,
+   "need": "yes",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "L07",
+   "test": "Paint land and scatter plants",
+   "loop3d": 1,
+   "godot": 2,
+   "why": "Land and plants come from recipes; no brushes to paint them.",
+   "weight": 2,
+   "need": "plugin",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "L10",
+   "test": "Prefabs (reuse one thing, change all copies)",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "Library entries placed with use: change the entry and every copy changes; no per-copy overrides.",
+   "weight": 2,
+   "need": "yes",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "L12",
+   "test": "Snap, grid, align",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "Handles snap; no alignment tools.",
+   "weight": 2,
+   "need": "yes",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "L14",
+   "test": "Built-in help: the right tool at the right time",
+   "loop3d": 1,
+   "godot": 2,
+   "why": "Help is in the docs and the chat; no assistant inside the engine.",
+   "weight": 2,
+   "need": "docs",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "M03",
+   "test": "Textures squeezed for the phone on import",
+   "loop3d": 1,
+   "godot": 3,
+   "why": "Pictures shrunk and decoded on every core; no phone compression formats.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c",
+   "gap": 2
+  },
+  {
+   "card": "M04",
+   "test": "Re-import keeps your changes",
+   "loop3d": 1,
+   "godot": 3,
+   "why": "Models are referenced by file; there is no import step that keeps edits.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c",
+   "gap": 2
+  },
+  {
+   "card": "M07",
+   "test": "Scanned models (photogrammetry, splats)",
+   "loop3d": 0,
+   "godot": 2,
+   "why": "No scanned models or splats.",
+   "weight": 1,
+   "need": "meshes",
+   "how": "c",
+   "gap": 2
+  },
+  {
+   "card": "N01",
+   "test": "Layout that fits every screen (anchors, boxes)",
+   "loop3d": 1,
+   "godot": 3,
+   "why": "The page's own lines and choices fit every screen; a game cannot build its own screens yet.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c",
+   "gap": 2
+  },
+  {
+   "card": "N03",
+   "test": "Right-to-left and Asian text",
+   "loop3d": 1,
+   "godot": 3,
+   "why": "The browser could show any script, but games cannot make text screens.",
+   "weight": 1,
+   "need": "yes",
+   "how": "u",
+   "gap": 2
+  },
+  {
+   "card": "N04",
+   "test": "Rich text (bold, colour, icons in text)",
+   "loop3d": 1,
+   "godot": 3,
+   "why": "No rich text in game screens.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c",
+   "gap": 2
+  },
+  {
+   "card": "N05",
+   "test": "Themes and styles",
+   "loop3d": 1,
+   "godot": 3,
+   "why": "One look for every game's lines; no themes.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c",
+   "gap": 2
+  },
+  {
+   "card": "N09",
+   "test": "Screen reader works",
+   "loop3d": 1,
+   "godot": 3,
+   "why": "Not checked with VoiceOver.",
+   "weight": 1,
+   "need": "yes",
+   "how": "u",
+   "gap": 2
+  },
+  {
+   "card": "N11",
+   "test": "1 000 list items scroll smoothly",
+   "loop3d": 1,
+   "godot": 3,
+   "why": "No list widget for games.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c",
+   "gap": 2
+  },
+  {
+   "card": "O05",
+   "test": "Tilt and gyro aiming",
+   "loop3d": 0,
+   "godot": 2,
+   "why": "No tilt or gyro.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c",
+   "gap": 2
+  },
+  {
+   "card": "O07",
+   "test": "Vibration",
+   "loop3d": 1,
+   "godot": 3,
+   "why": "One vibrate call in the page; Safari ignores it.",
+   "weight": 1,
+   "need": "yes",
+   "how": "u",
+   "gap": 2
+  },
+  {
+   "card": "P06",
+   "test": "Behaviour (patrol, chase, flee)",
+   "loop3d": 0,
+   "godot": 2,
+   "why": "No behaviours (ROADMAP: no enemies or helpers that think).",
+   "weight": 1,
+   "need": "scripted",
+   "how": "c",
+   "gap": 2
+  },
+  {
+   "card": "R02",
+   "test": "50 players in one place",
+   "loop3d": 0,
+   "godot": 2,
+   "why": "No networking.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c",
+   "gap": 2
+  },
+  {
+   "card": "R04",
+   "test": "Smooth on a bad connection (prediction)",
+   "loop3d": 0,
+   "godot": 2,
+   "why": "No networking.",
+   "weight": 1,
+   "need": "by hand",
+   "how": "c",
+   "gap": 2
+  },
+  {
+   "card": "U02",
+   "test": "iPhone app",
+   "loop3d": 1,
+   "godot": 3,
+   "why": "Plays in Safari; no app.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c",
+   "gap": 2
+  },
+  {
+   "card": "U05",
+   "test": "Consoles",
+   "loop3d": 0,
+   "godot": 2,
+   "why": "No consoles.",
+   "weight": 1,
+   "need": "—",
+   "how": "c",
+   "gap": 2
+  },
+  {
+   "card": "V01",
+   "test": "Colour-blind modes",
+   "loop3d": 0,
+   "godot": 2,
+   "why": "No colour-blind modes.",
+   "weight": 1,
+   "need": "by hand",
+   "how": "c",
+   "gap": 2
+  },
+  {
+   "card": "V03",
+   "test": "Reduce motion, no flashing",
+   "loop3d": 0,
+   "godot": 2,
+   "why": "No reduce-motion setting.",
+   "weight": 1,
+   "need": "by hand",
+   "how": "c",
+   "gap": 2
+  },
+  {
+   "card": "W05",
+   "test": "Help in plain words when stuck",
+   "loop3d": 1,
+   "godot": 2,
+   "why": "Help comes from the chat outside the engine.",
+   "weight": 2,
+   "need": "yes",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "C08",
+   "test": "Mesh changed every frame (a flag, a wave)",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "Skins bend on the chip every frame and cloth remakes its mesh; no general per-frame mesh word for scripts.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "C10",
+   "test": "Smooth curved surfaces (subdivision)",
+   "loop3d": 1,
+   "godot": 2,
+   "why": "Rounded box edges by steps; no subdivision surfaces.",
+   "weight": 1,
+   "need": "at import",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "E03",
+   "test": "Light under the skin (subsurface)",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "subsurface and subsurface_color; a simple live version, full in film.",
+   "weight": 1,
+   "need": "screen-space",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "E04",
+   "test": "Glass and water bending light (refraction)",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "Glass bends light with dispersion in film (bidirectional); live glass is simpler.",
+   "weight": 1,
+   "need": "screen-space",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "E11",
+   "test": "Several styles side by side (real, cel, pixel)",
+   "loop3d": 1,
+   "godot": 2,
+   "why": "Twelve film looks (colour grades) per scene; no per-object styles.",
+   "weight": 1,
+   "need": "via shaders",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "E13",
+   "test": "Texture memory compressed on the phone (ASTC)",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "Model and surface pictures go up as images; compressed formats on the phone not confirmed.",
+   "weight": 1,
+   "need": "yes",
+   "how": "u",
+   "gap": 1
+  },
+  {
+   "card": "J02",
+   "test": "64 sounds at once",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "A mixer of many voices; 64 at once not measured.",
+   "weight": 1,
+   "need": "yes",
+   "how": "u",
+   "gap": 1
+  },
+  {
+   "card": "J03",
+   "test": "Delay from tap to sound",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "Not measured.",
+   "weight": 1,
+   "need": "< 50 ms",
+   "how": "u",
+   "gap": 1
+  },
+  {
+   "card": "J04",
+   "test": "Echo of the room (reverb zones)",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "One reverb by room size per scene; no zones.",
+   "weight": 1,
+   "need": "by zone",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "J07",
+   "test": "Mixer with groups and effects",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "A mixer with a limiter; no groups of effects to edit.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "K01",
+   "test": "Speed: 1 million loop steps",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "One million loop steps: Loop3D 48 ms, GDScript 16 ms (the middle of 3 runs).",
+   "weight": 1,
+   "need": "< 50 ms",
+   "how": "m",
+   "gap": 1
+  },
+  {
+   "card": "K11",
+   "test": "Autocomplete and docs while typing",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "Word suggestions while typing in the editor (code.autocomplete), with each word's help.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "M01",
+   "test": "glTF model with materials and bones",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "glTF models with materials and pictures (our own decoders); no skins or animations yet.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "N02",
+   "test": "Sharp text at any size",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "Sharp text (the browser's), but only for lines, titles and choices.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "N08",
+   "test": "Safe area on a phone (the notch)",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "The player keeps clear of the notch; not checked in every scene.",
+   "weight": 1,
+   "need": "yes",
+   "how": "u",
+   "gap": 1
+  },
+  {
+   "card": "N10",
+   "test": "Text size and contrast settings",
+   "loop3d": 1,
+   "godot": 2,
+   "why": "No text size or contrast setting for players.",
+   "weight": 1,
+   "need": "by hand",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "O03",
+   "test": "Game controller on the phone",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "The player reads game controllers (web/loop_ui.js); not tried on the phone.",
+   "weight": 1,
+   "need": "yes",
+   "how": "u",
+   "gap": 1
+  },
+  {
+   "card": "Q02",
+   "test": "Change scene with a fade",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "go_to changes scene; streamed with no wait is not there.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "Q04",
+   "test": "Pause",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "The page can pause; not a script word.",
+   "weight": 1,
+   "need": "yes",
+   "how": "u",
+   "gap": 1
+  },
+  {
+   "card": "R07",
+   "test": "A world that lives on a server (NORTH 5)",
+   "loop3d": 1,
+   "godot": 2,
+   "why": "loop run plays a scene with no screen: a world could live on a server; nothing serves it.",
+   "weight": 1,
+   "need": "headless server",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "R08",
+   "test": "Join by link, no install",
+   "loop3d": 1,
+   "godot": 2,
+   "why": "A link opens a scene, alone.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "S02",
+   "test": "Render a film to a video file",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "film() renders every frame to pictures; no video file.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "S08",
+   "test": "Hide the UI for a clean clip",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "Modes and the menu hide; not one tap for a clean clip.",
+   "weight": 1,
+   "need": "yes",
+   "how": "u",
+   "gap": 1
+  },
+  {
+   "card": "T01",
+   "test": "1 hour of play without a crash",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "No hour-long run recorded.",
+   "weight": 1,
+   "need": "yes",
+   "how": "u",
+   "gap": 1
+  },
+  {
+   "card": "T04",
+   "test": "Bad files and bad scripts never crash it (fuzzing)",
+   "loop3d": 1,
+   "godot": 2,
+   "why": "Bad scripts are caught with their line; never fuzzed.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "T06",
+   "test": "Old projects still open after an upgrade",
+   "loop3d": 1,
+   "godot": 2,
+   "why": "Words change and old scenes are mended by hand.",
+   "weight": 1,
+   "need": "migration",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "T07",
+   "test": "Builds the same twice (reproducible)",
+   "loop3d": 1,
+   "godot": 2,
+   "why": "Not checked.",
+   "weight": 1,
+   "need": "yes",
+   "how": "u",
+   "gap": 1
+  },
+  {
+   "card": "U03",
+   "test": "Android",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "Should play in Chrome on Android (WebGPU); never tried, no app.",
+   "weight": 1,
+   "need": "yes",
+   "how": "u",
+   "gap": 1
+  },
+  {
+   "card": "U04",
+   "test": "Windows, Mac, Linux",
+   "loop3d": 2,
+   "godot": 3,
+   "why": "Plays in a desktop browser; the native loop command has no window.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c",
+   "gap": 1
+  },
+  {
+   "card": "V04",
+   "test": "One-handed play",
+   "loop3d": 1,
+   "godot": 2,
+   "why": "The move stick and look share the screen; no one-handed mode.",
+   "weight": 1,
+   "need": "by hand",
+   "how": "c",
+   "gap": 1
+  }
+ ],
+ "ahead": [
+  {
+   "card": "S03",
+   "test": "Film-quality offline render (rays)",
+   "loop3d": 4,
+   "godot": 0,
+   "why": "A bidirectional path tracer for film.",
+   "weight": 1,
+   "need": "—",
+   "how": "c"
+  },
+  {
+   "card": "C04",
+   "test": "Clusters of triangles picked per frame (virtual geometry)",
+   "loop3d": 3,
+   "godot": 0,
+   "why": "Clusters picked per frame on the chip (beyond Godot); film-detail models at 60 fps on the phone not yet shown.",
+   "weight": 1,
+   "need": "—",
+   "how": "c"
+  },
+  {
+   "card": "I11",
+   "test": "Same input → same result every run (determinism)",
+   "loop3d": 3,
+   "godot": 0,
+   "why": "One clock, deterministic steps; the sameness test plays a scene twice and gets the same world. Across devices not tested.",
+   "weight": 3,
+   "need": "—",
+   "how": "c"
+  },
+  {
+   "card": "Q05",
+   "test": "Dialogue and story trees",
+   "loop3d": 3,
+   "godot": 0,
+   "why": "Story scenes with lines, choices (ask) and what they remember (loop play).",
+   "weight": 1,
+   "need": "plugin",
+   "how": "c"
+  },
+  {
+   "card": "J10",
+   "test": "Sound made from recipes (no files)",
+   "loop3d": 4,
+   "godot": 2,
+   "why": "Every sound from recipes: footsteps on eight grounds, impacts, fire, wind, rain, birds, music.",
+   "weight": 1,
+   "need": "generator node",
+   "how": "c"
+  },
+  {
+   "card": "L09",
+   "test": "Works on a phone, fully",
+   "loop3d": 4,
+   "godot": 2,
+   "why": "Made for the phone first: the sheet, thumb-sized handles, one-finger moves.",
+   "weight": 2,
+   "need": "runs",
+   "how": "c"
+  },
+  {
+   "card": "M06",
+   "test": "A shared library with credits and licences",
+   "loop3d": 4,
+   "godot": 2,
+   "why": "library/ with a card, credit and licence for every entry; loop library check refuses one without a licence.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c"
+  },
+  {
+   "card": "A03",
+   "test": "Download size of the empty player",
+   "loop3d": 4,
+   "godot": 3,
+   "why": "player.wasm 2.5 MB on gh-pages (player_mt.wasm the same), under the 3 MB of mark 4.",
+   "weight": 3,
+   "need": "< 10 MB",
+   "how": "m"
+  },
+  {
+   "card": "B04",
+   "test": "10 million triangles in view",
+   "loop3d": 3,
+   "godot": 2,
+   "why": "Clusters (Nanite's idea) in WebGPU: the Woods draws 3.7 M triangles a frame at 60 on the test machine; beyond Godot, which has no virtual geometry.",
+   "weight": 3,
+   "need": "30 fps",
+   "how": "c"
+  },
+  {
+   "card": "B12",
+   "test": "The engine shows where each millisecond goes",
+   "loop3d": 4,
+   "godot": 3,
+   "why": "The frame graph's steps are timed by the graphics chip's own timers and shown on the phone (the meter, the Budget page).",
+   "weight": 3,
+   "need": "a profiler",
+   "how": "c"
+  },
+  {
+   "card": "C02",
+   "test": "Things out of view cost nothing (frustum culling)",
+   "loop3d": 4,
+   "godot": 3,
+   "why": "The graphics chip culls every piece itself, one draw.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c"
+  },
+  {
+   "card": "C03",
+   "test": "Things behind walls cost nothing (occlusion)",
+   "loop3d": 4,
+   "godot": 3,
+   "why": "Occlusion tested live against last frame's depth and retried against this frame's: works for moving walls, nothing prepared ahead.",
+   "weight": 1,
+   "need": "yes (prepared ahead)",
+   "how": "c"
+  },
+  {
+   "card": "D07",
+   "test": "Area lights (a glowing panel, a window)",
+   "loop3d": 3,
+   "godot": 2,
+   "why": "panel_light and strip; panels cast soft shadows on the phone (2026-11-24).",
+   "weight": 3,
+   "need": "yes",
+   "how": "c"
+  },
+  {
+   "card": "E06",
+   "test": "Cloth sheen (velvet)",
+   "loop3d": 3,
+   "godot": 2,
+   "why": "sheen layer (velvet, fabric surfaces).",
+   "weight": 1,
+   "need": "rim light",
+   "how": "c"
+  },
+  {
+   "card": "F03",
+   "test": "Motion blur",
+   "loop3d": 1,
+   "godot": 0,
+   "why": "Motion blur only in film (cinema.motionBlur); none live.",
+   "weight": 3,
+   "need": "—",
+   "how": "c"
+  },
+  {
+   "card": "F07",
+   "test": "Tone mapping and colour grading",
+   "loop3d": 4,
+   "godot": 3,
+   "why": "ACES and AgX, LUT grading, and twelve named film looks (noir, golden, seventies...).",
+   "weight": 3,
+   "need": "ACES/AgX + LUT",
+   "how": "c"
+  },
+  {
+   "card": "F08",
+   "test": "Lens: vignette, chromatic shift, grain",
+   "loop3d": 3,
+   "godot": 2,
+   "why": "Vignette, chromatic shift and grain built in (grain off live by choice).",
+   "weight": 3,
+   "need": "via shader",
+   "how": "c"
+  },
+  {
+   "card": "F10",
+   "test": "Phone held upright frames the scene well",
+   "loop3d": 3,
+   "godot": 2,
+   "why": "cam.portraitWide frames an upright phone on its own.",
+   "weight": 3,
+   "need": "by hand",
+   "how": "c"
+  },
+  {
+   "card": "K02",
+   "test": "Change a script while playing, keep the state (hot reload)",
+   "loop3d": 3,
+   "godot": 2,
+   "why": "The editor's Live rebuilds the scene a moment after typing; the running state is not kept.",
+   "weight": 1,
+   "need": "reload",
+   "how": "c"
+  },
+  {
+   "card": "K03",
+   "test": "Errors in plain words with the line",
+   "loop3d": 4,
+   "godot": 3,
+   "why": "Problems in plain words on their line with the fix ('did you mean', the hint).",
+   "weight": 1,
+   "need": "yes",
+   "how": "c"
+  },
+  {
+   "card": "K08",
+   "test": "A beginner writes \"a tree beside the river\"",
+   "loop3d": 1,
+   "godot": 0,
+   "why": "The language reads like words, but nothing turns rough phrasing into code yet (the assistant).",
+   "weight": 1,
+   "need": "—",
+   "how": "c"
+  },
+  {
+   "card": "K09",
+   "test": "One bad script can't crash the game",
+   "loop3d": 3,
+   "godot": 2,
+   "why": "A runaway loop is stopped with its line; script errors are caught and the scene keeps running.",
+   "weight": 1,
+   "need": "logs",
+   "how": "c"
+  },
+  {
+   "card": "M08",
+   "test": "Assets stay text (diff, merge in git)",
+   "loop3d": 4,
+   "godot": 3,
+   "why": "Text is the source: scripts, worlds, models and surfaces are all recipes in git.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c"
+  },
+  {
+   "card": "N12",
+   "test": "Health bars, inventories, dialogue boxes ready-made",
+   "loop3d": 1,
+   "godot": 0,
+   "why": "A dialogue box (say, ask with choices); no bars, bags or maps.",
+   "weight": 1,
+   "need": "—",
+   "how": "c"
+  },
+  {
+   "card": "O02",
+   "test": "On-screen joystick",
+   "loop3d": 3,
+   "godot": 2,
+   "why": "A move stick on screen (push past half stands a sitting player up).",
+   "weight": 1,
+   "need": "plugin",
+   "how": "c"
+  },
+  {
+   "card": "P01",
+   "test": "Land from a recipe (hills, valleys)",
+   "loop3d": 3,
+   "godot": 2,
+   "why": "terrain with ridges and rain erosion; world() with plates, rivers and rain shadows.",
+   "weight": 1,
+   "need": "plugin",
+   "how": "c"
+  },
+  {
+   "card": "P03",
+   "test": "1 000 000 plants placed by rules",
+   "loop3d": 3,
+   "godot": 2,
+   "why": "forest, grass and flowers by rules; the grown world places forest by climate.",
+   "weight": 1,
+   "need": "multimesh",
+   "how": "c"
+  },
+  {
+   "card": "P08",
+   "test": "A whole city made from rules",
+   "loop3d": 1,
+   "godot": 0,
+   "why": "Building windows as a material; no city generator.",
+   "weight": 1,
+   "need": "—",
+   "how": "c"
+  },
+  {
+   "card": "Q03",
+   "test": "Settings menu (sound, picture, controls)",
+   "loop3d": 3,
+   "godot": 2,
+   "why": "The player's menu: Detail, Budget and settings, ready-made for every game.",
+   "weight": 1,
+   "need": "by hand",
+   "how": "c"
+  },
+  {
+   "card": "S04",
+   "test": "Same scene for game and film",
+   "loop3d": 4,
+   "godot": 3,
+   "why": "The same scene feeds film and live.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c"
+  },
+  {
+   "card": "T02",
+   "test": "The engine's own tests run on every change",
+   "loop3d": 4,
+   "godot": 3,
+   "why": "GitHub's Check builds and runs about 300 tests and the editor checks on every push; picture tests by hand.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c"
+  },
+  {
+   "card": "T08",
+   "test": "Open source licence the owner can ship under",
+   "loop3d": 4,
+   "godot": 3,
+   "why": "Made from scratch: the owner owns all of it.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c"
+  },
+  {
+   "card": "U01",
+   "test": "Web",
+   "loop3d": 4,
+   "godot": 3,
+   "why": "The web, on WebGPU.",
+   "weight": 1,
+   "need": "yes",
+   "how": "c"
+  }
+ ]
+}

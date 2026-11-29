@@ -7,7 +7,11 @@ tested equally, a checklist with criteria, so we know what to upgrade to match G
 pass, in words that fit *any* engine (Loop3D, Godot, Unity, Unreal). Run the same cards on each engine, on the
 same phone, and the scores line up side by side. Where Loop3D scores below Godot is the upgrade list.
 
-State: **framed** (the cards and the rules exist; nothing is scored yet). Section 6 is the order to fill it in.
+State: **working** (2026-11-29). Every card has Loop3D's mark (`tests/yardstick/loop3d.json`, each with how it is
+known: measured, read from the code, or believed but never tried); seven cards are measured on both engines on
+one machine (Loop3D and Godot 4.5.1, with its own physics and with Jolt). **The scores and the upgrade list:
+`docs/YARDSTICK_SCORES.md`.** Not yet: the phone runs, the blind picture cards, and Godot's column checked by
+hand card by card (section 6).
 
 ## 1. The rules that make it fair
 
@@ -41,7 +45,7 @@ A domain's score is the average of its cards. The total weighs domains by the ow
 
 **Columns in the cards:** `G` is what Godot 4 offers out of the box (✓ has it, ~ partly or through a plugin,
 ✗ not built in). It is written from what Godot is known to ship and must be checked by running Godot (section
-6, step 3). `Bar 3` is what passes at mark 3; `Bar 4` at mark 4. The Loop3D column is filled by step 2.
+6, step 3). `Bar 3` is what passes at mark 3; `Bar 4` at mark 4. Loop3D's marks are in `tests/yardstick/loop3d.json`.
 
 ## 3. The cards (23 domains, 253 cards)
 
@@ -398,9 +402,18 @@ Q 10, R 10, S 8, T 8, U 8, V 5, W 5 = 253 cards. Section 6 step 7 grows it as ga
 Every card has the same five parts once it is written out in full (step 4): **set** (the scene, from a shared
 description and shared models), **do** (the actions, as a script or a person's steps), **measure** (the
 number or the yes/no, and the tool that reads it), **bars** (marks 2 to 5), and **proof** (a saved number, a
-picture or a short video). For Loop3D a card runs with `loop yardstick <id>`; for another engine, its own
-small test project follows the same set and do. Results go into one table per engine,
-`tests/yardstick/<engine>.json`, so they line up.
+picture or a short video).
+
+**Measured today** (K01, K12, I01, I02, I03, I04, I13): Loop3D's side is `tools/yardstick.cpp`
+(`loop yardstick <id | all>`), Godot's is `tests/yardstick/godot/bench.gd` (the same scenes and counts, run
+headless). `python3 tools/yardstick.py measure <godot binary>` runs both, three times each, Godot with its own
+physics and with Jolt, and keeps the middle run in `tests/yardstick/measured.json`. `python3 tools/yardstick.py
+score` writes `docs/YARDSTICK_SCORES.md`; `check` (in GitHub's Check) refuses a card without a mark or a measured
+card marked level with Godot when Godot measured better. Godot itself is downloaded for the run (free, a test tool;
+its checksum checked against the release's SHA512-SUMS.txt) and is not kept in the repo.
+
+Two cards were changed by running them, because both engines failed the first version: I01 is now towers of 2 to
+20 side by side (the tallest that stands), I04 chains of 5 to 100 links (the longest within 10 % of its length).
 
 ## 5. Weights (the owner's eye, NORTH 3)
 
@@ -411,13 +424,14 @@ learning (L, W) ×2 · the rest ×1. A domain with a mark of 0 anywhere is flagg
 ## 6. The order to fill it in (one tiny goal at a time)
 
 1. **Frame it** *(this page, done 2026-11-29).*
-2. **Score Loop3D**, one domain per goal, from the code and a quick run: marks 0 to 2 for each card, written into
-   a Loop3D column. Start with D (light), then H, A, B.
+2. **Score Loop3D** *(done 2026-11-29: every card, `tests/yardstick/loop3d.json`; 7 measured on both engines).*
 3. **Check the Godot column** by running Godot 4 (free; a test tool, allowed) on the same cards, web and
    desktop, and correct every ✓ ~ ✗ that was wrong.
 4. **Write the cards out in full** (set, do, measure, bars, proof) for the cards that can be run by a machine
    (most of A, B, C, I, K, T), and make `loop yardstick` run them and write the table.
-5. **Show it on the phone:** the scores per domain, Loop3D beside Godot, on the Loop3D Workshop dashboard.
-6. **The upgrade list:** every card where Loop3D < Godot, sorted by weight × gap ÷ cost. That list becomes work
-   orders in `docs/WORK_ORDERS.md`, and the owner picks the order.
+5. **Show it on the phone** *(done 2026-11-29: a page in claude.ai with the scores, made from
+   `tests/yardstick/scores.json`).* Next: on the Loop3D Workshop dashboard when it is built.
+6. **The upgrade list** *(done 2026-11-29: `docs/YARDSTICK_SCORES.md`, sorted by weight × gap; cards never tried
+   are listed apart, to measure first).* Next: each becomes a work order in `docs/WORK_ORDERS.md` with its cost,
+   and the owner picks the order.
 7. **Grow it:** every game built on Loop3D adds the cards it found missing (like `engine/gaps.json`).

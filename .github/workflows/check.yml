@@ -29,6 +29,8 @@ jobs:
         run: node tests/recorder_test.js
       - name: The editor and the engine agree on every setting
         run: node tools/check_settings.js
+      - name: The Yardstick (every card marked; the measured cards run)
+        run: python3 tools/yardstick.py check && ./build/loop yardstick all
       - uses: mymindstorm/setup-emsdk@v14
         with:
           version: 6.0.13
