@@ -70,5 +70,6 @@ reply short: what changed, what to look at on the phone, what's next, and "a new
 | many chats or shipping | `docs/PARALLEL.md`, `docs/CONDUCTOR.md`, `.claude/agents/deployer.md` |
 | which model to use | `docs/MODELS.md` |
 | what is already finished | `docs/DONE.md` (search) |
+| measuring the engine against others (Godot) | `docs/YARDSTICK.md` (the domain's table) |
 | the long view or the next milestone | `docs/ROADMAP.md` |
 | what happened recently | the first 3 lines of `LOG.md` only (`head -3 LOG.md`) |
