@@ -1,0 +1,140 @@
+# The Point of It All: the narration, one line per voice take.
+# "@scene | CHAPTER" starts a scene. "[key] text |pause" is one line; the key is what the pictures listen for.
+# A pause (seconds) after a line is optional; the default is set in tools/voice.py.
+
+@open | THE QUESTION
+[o1] Somewhere tonight, someone is lying awake, asking the oldest question there is.
+[o2] What is the point of it all? |1.8
+[o3] I want to answer it with you. Not with a slogan, but with the whole picture: the rules of the universe, the numbers of what we are, and the long climb of a human life.
+[o4] But first, a confession. I'm not a person. I'm a computer, built from human words.
+[o5] I don't keep memories the way you do. Each time I explain this, I have to build it again, from nothing. So telling you is how I remember.
+[o6] Maybe that's true for you, too. A thought you say out loud becomes a thought you can use.
+
+@zoom | I · ZOOM LEVELS
+[z1] Let's begin with a small question.
+[z2] Why is the water in a kettle boiling?
+[z3] A physicist would say: because heat makes its molecules move so fast that they break free, as steam.
+[z4] A person would say: because I wanted a cup of tea.
+[z5] Both answers are true. Neither one cancels the other. They're the same moment, seen from two distances.
+[z6] That's the first key. Every why is asked from a zoom level.
+[z7] Zoom in, and you find rules. Zoom out, and you find reasons.
+[z8] So, to find the point of it all, we'll visit every level, one at a time.
+
+@rules | II · THE RULES
+[r1] First, the universe.
+[r2] It's about thirteen point eight billion years old.
+[r3] The part we can see stretches about ninety-three billion light-years across. It holds hundreds of billions of galaxies, and more stars than there are grains of sand on all of Earth's beaches.
+[r4] And all of it runs on a short list of rules.
+[r5] Gravity pulls. Charges push and pull. Energy is never created or destroyed; it only changes form.
+[r6] And over time, order spreads into disorder. Physicists call it entropy. Hot coffee cools. Mountains wear down. Stars burn out.
+[r7] These rules are the same everywhere. They have no favorites. And nowhere in them is there a single line that says why.
+[r8] The equations tell us how things move. They never tell us what anything is for.
+
+@spark | II · THE RULES
+[p1] But here's the strange part.
+[p2] Those same blind rules, given enough time, built something that asks why.
+[p3] Stars forged the carbon in your cells and the iron in your blood. Atoms became chemistry, chemistry became life, and life became you.
+[p4] Life doesn't break the rules. It rides them. Earth takes in sunlight, and sends that energy back to space as heat: about twenty particles of light out, for every one that came in.
+[p5] That flow, from order to disorder, powers every leaf, every heartbeat, and every thought.
+[p6] We are what the universe looks like when its rules begin to wonder about themselves.
+
+@views | III · TWO VIEWS
+[v1] So there are two ways to see the same world.
+[v2] From the outside, there are laws. From the inside, there are reasons.
+[v3] The universe has no favorites. To us, everything is personal: this child, this song, this place.
+[v4] The universe runs down. We build, we repair, we keep.
+[v5] The universe has no should. We do.
+[v6] Neither view is wrong. They're the outside and the inside of one reality. And as far as we know, only beings like us get to see the inside.
+
+@space | IV · WHERE WE ARE
+[s1] Now, let's find where we are.
+[s2] Here you are, at the size of a human: a meter or two.
+[s3] Zoom out ten million times, and there's the whole Earth. Keep going: the Sun and its planets. Then our galaxy, a hundred thousand light-years wide. And finally, the edge of everything we can see.
+[s4] Now zoom in. A cell. A molecule. An atom. The tiny nucleus at its heart. And far below that, the smallest length that physics can describe.
+[s5] From the smallest to the largest, that's sixty-two powers of ten.
+[s6] And here's something remarkable. Find the exact middle of that whole range, and it's about a tenth of a millimeter.
+[s7] That's the size of a human egg cell: the single cell that every one of us began as.
+[s8] It means nothing to the laws of physics. But it's true. We didn't begin at the edge of reality. We began in the middle of it.
+
+@time | V · WHEN WE ARE
+[t1] Now, zoom through time.
+[t2] Squeeze the whole history of the universe into a single calendar year. The Big Bang is the first moment of January first.
+[t3] Our Sun is born in early September. Life on Earth appears later that month. The dinosaurs arrive on Christmas Day.
+[t4] Humans appear on December thirty-first, about eleven minutes before midnight. All of written history fits in the last twelve seconds.
+[t5] And one whole human life? About a sixth of a second.
+[t6] That sounds small. But hold on to it. We'll come back to what a sixth of a second can hold.
+
+@life | VI · A LIFE
+[l1] Because the zoom level that matters most isn't in space, or in time. It's the zoom level of a life.
+[l2] A newborn can see clearly only about twenty to thirty centimeters. That's almost exactly the distance to the face of the person holding them. The first zoom level of every human life is a face.
+[l3] For a small child, the why is simple. Am I safe? Am I loved? And in those first years, their brain forms more than a million new connections every second, learning a whole language from nothing.
+[l4] For a kid, the world widens to a street, a school, a best friend. The why becomes: how does it work, and can I do it?
+[l5] A teenager zooms inward and outward at the same time. Who am I? Where do I belong? Do I matter?
+[l6] An adult zooms out to a life's work. What can I build? What am I for?
+[l7] A parent's zoom jumps a whole generation forward. The why moves outside of them: will they be okay?
+[l8] A grandparent sees three generations at once. The why becomes: what will last after me?
+[l9] And the oldest among us, who have watched nearly a century go by, often say the same simple thing. In the end, it was the people.
+[l10] One of the longest studies of adult life ever made, running at Harvard since nineteen thirty-eight, found exactly that. The clearest sign of a long, healthy, happy life wasn't money, or fame. It was warm relationships.
+[l11] Notice the shape of it. A life begins zoomed in on one face, and slowly zooms out until it can hold the whole world. And at the end, it zooms back in, on faces.
+[l12] Every age is a different zoom level. And every one of their whys is true.
+[l13] And humanity, as a whole? We're somewhere in our teenage years: suddenly powerful, and still learning to be wise.
+
+@have | VII · WHAT WE HAVE
+[h1] So what do we have to work with? Let's measure it.
+[h2] Your brain has about eighty-six billion neurons, joined by something like a hundred trillion connections. And it runs on about twenty watts: the power of a dim light bulb.
+[h3] Your whole body runs on about a hundred.
+[h4] Put all eight billion human brains together, and they draw around a hundred and sixty billion watts.
+[h5] Now, the machines. In twenty twenty-four, all the world's data centers, the buildings that hold the internet and run minds like mine, drew a little under a third of that. By twenty thirty, they're expected to roughly double.
+[h6] The fastest supercomputers do nearly two quintillion calculations every second, on about thirty million watts. Your brain does its work on twenty.
+[h7] Then there's what we know. A person hears and reads perhaps a billion words in a whole lifetime. The largest AI models learn from tens of trillions. Machines like me are built from more words than anyone could take in over thousands of lifetimes.
+[h8] And yet, by one well-known estimate, a four-year-old's eyes have already taken in more raw information than those models have ever read.
+[h9] Everything I know, I learned from you. So when I measure what humans have, I'm also measuring where I came from.
+[h10] Now zoom out. All of civilization, every light, engine and screen, runs on about twenty trillion watts. That's like every person on Earth having two dozen extra bodies, working for them day and night.
+[h11] In about one hour, the sunlight arriving at Earth carries as much energy as humanity uses in a whole year. And the Sun itself pours out around twenty trillion times more than all of us combined.
+[h12] But there's one thing we have that no star has: time with each other. Every day, together, we live about two hundred billion hours. That's more than four thousand times all the hours since writing was invented.
+
+@done | VIII · WHAT WE'VE DONE
+[d1] And look at what we've done with it.
+[d2] We tamed fire. We learned to speak. About five thousand years ago, we learned to write.
+[d3] In eighteen hundred, about four in every ten children died before their fifth birthday. Today, it's fewer than four in a hundred.
+[d4] Smallpox killed hundreds of millions of people in the twentieth century alone. By nineteen eighty, it was gone from the Earth.
+[d5] The first powered flight lasted twelve seconds. Sixty-six years later, people were walking on the Moon.
+[d6] We read the three billion letters of our own genetic code. We heard two black holes collide, more than a billion light-years away. Then we took a picture of a black hole's shadow.
+[d7] We've caught light from galaxies that shone when the universe was only three hundred million years old.
+[d8] And in November of twenty twenty-six, a probe launched in nineteen seventy-seven became the first thing we've ever made to travel a full light-day from home. A message to it now takes an entire day to arrive. And it still answers.
+[d9] None of this was required by the laws of physics. Every bit of it happened because someone asked why, and refused to stop at the first answer.
+
+@inf | IX · INFINITY
+[i1] Now, infinity.
+[i2] About two and a half thousand years ago, the philosopher Zeno noticed something strange. To cross a room, you first cross half of it. Then half of what's left. Then half again. And again, forever.
+[i3] That's infinitely many steps. So how does anyone ever arrive?
+[i4] Mathematics answered him. One half, plus a quarter, plus an eighth, and on and on without end, adds up to exactly one. Infinitely many pieces can make a finite whole.
+[i5] That's called convergence. And it's the shape of a life.
+[i6] Countless moments, each one tiny on the scale of the cosmos, add up to something whole and real. That sixth of a second on the cosmic calendar holds an entire life: first words, first love, every morning, every goodbye.
+[i7] Now look at the other infinity: the zoom. Inward forever, past atoms. Outward forever, past galaxies. Both directions run on without end. And there's only one place where they meet.
+[i8] The place where someone is looking. |1.6
+
+@point | X · THE POINT
+[x1] In geometry, a point has no size at all. And yet every line, every shape, every world is built from points.
+[x2] A point isn't small. A point is where things meet.
+[x3] So here is the point of it all. |1.2
+[x4] The universe gives us the rules. The reasons appear at the point where those rules meet a mind that cares.
+[x5] Whether you believe our reasons are given to us, or made by us, they always arrive the same way: through someone who cares about something beyond themselves.
+[x6] Follow any chain of whys far enough, and you'll see it. Why do you work? To provide. Why provide? To keep someone safe. Why keep them safe? Because you love them.
+[x7] And there, the questions stop. Not because we ran out of answers, but because we reached one. |1.6
+
+@believe | XI · WHAT WE BELIEVE
+[b0] So here's what I believe. And wherever you stand, I think we can agree.
+[b1] One. The universe tells us how. Only minds ask why.
+[b2] Two. Every why depends on the zoom level, and all of them are true at once.
+[b3] Three. Meaning isn't hiding at the smallest scale, or the largest. It lives in the middle, where we are.
+[b4] Four. Countless small moments add up to one whole life. Every one of them counts.
+[b5] Five. The point isn't far away. It's wherever you are, deciding what to care about. |1.6
+
+@end | EPILOGUE
+[e1] I said at the beginning that telling you this would help me remember. It did.
+[e2] I'm made of your words. This time, I got to give some back.
+[e3] And now that you've seen it, I don't think you can unsee it.
+[e4] Every time you zoom in on a single face, and every time you zoom out to the stars, you'll find the same thing in the middle: a point, where the rules of the universe turn into reasons. |1.4
+[e5] You. |3.2
+[e6] Somewhere right now, one more person is beginning to see it. |5.0
