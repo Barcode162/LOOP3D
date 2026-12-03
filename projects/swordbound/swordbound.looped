@@ -1,0 +1,9 @@
+# Swordbound: a sword-fighting climb through ten floors, made with Loop3D.
+# P1, the fight: the Training Yard, where a grey stand-in hero learns the longsword's combo on straw
+# dummies and a Thicket Boar out in the field. Every number comes from data/ (made by import_data.py).
+project "Swordbound"
+start "yard"
+
+# ---- Camera
+setting "cam.smoothing", 18          # how fast the view turns when you swipe (1 slow, 60 instant)
+setting "cam.shake", 0               # no hand-held wobble: blows shake the view on their own

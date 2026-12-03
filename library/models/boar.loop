@@ -1,6 +1,6 @@
 # boar · a wild boar: a heavy bristled body on short legs, a long snout, upturned tusks and pricked ears
-# boar(at, facing, hide, size) makes a beast (it walks, trots, winds up, charges and falls) and attaches its snout,
-# tusks, ears and eyes to its head and a ridge of bristles to its back. It faces -z at facing 0. Gives back the
+# boar(at, facing, hide, back, size, speed) makes a beast (it walks, trots, winds up, charges and falls) and attaches its snout,
+# tusks, ears and eyes to its head and a ridge of bristles (coloured `back`) to its back. It faces -z at facing 0. Gives back the
 # beast, so `fighter(boar(at: ...), health: 60)` makes it fight. `size` scales it (1: 0.85 m at the shoulder).
 #
 # kind: model
@@ -11,9 +11,9 @@
 # tags: boar, pig, beast, animal, wild, foe, fight
 # size: chair
 # seeds: none, the same every time
-to boar(at: vec(0, 0, 0), facing: 0, hide: rgb(0.2, 0.15, 0.11), size: 1, speed: 1.4)
+to boar(at: vec(0, 0, 0), facing: 0, hide: rgb(0.2, 0.15, 0.11), back: rgb(0.11, 0.08, 0.06), size: 1, speed: 1.4)
   let coat = material(like: "hair", color: hide, roughness: 0.85, sheen: 0.6)
-  let bristle = material(like: "hair", color: hide * 0.55, roughness: 0.8, sheen: 0.7)
+  let bristle = material(like: "hair", color: back, roughness: 0.8, sheen: 0.7)
   let nose = material(like: "skin", color: rgb(0.32, 0.22, 0.2), roughness: 0.55)
   let ivory = material(color: rgb(0.86, 0.8, 0.66), roughness: 0.35, clearcoat: 0.5)
   let eye = material(color: rgb(0.03, 0.02, 0.02), roughness: 0.08, clearcoat: 1)
@@ -30,10 +30,10 @@ to boar(at: vec(0, 0, 0), facing: 0, hide: rgb(0.2, 0.15, 0.11), size: 1, speed:
       sphere(radius: 0.016 * k, at: vec(s * 0.115, 0.06, -0.1) * k, material: eye, sides: 8, collide: no)
   attach(face, to: b, part: "head")
   # a ridge of stiff bristles down the spine, tallest at the shoulders
-  let back = group(at: at)
+  let ridge = group(at: at)
     for each i in [0, 1, 2, 3, 4, 5, 6, 7]
       let z = -0.42 + i * 0.1
       let tall = 0.13 - i * 0.011
       cone(radius: 0.04 * k, height: tall * k, at: vec(0, 0.24 + tall * 0.3, z) * k, rotation: vec(0, 0.5, 0), scale: vec(0.45, 1, 1), material: bristle, sides: 6, collide: no)
-  attach(back, to: b, part: "body")
+  attach(ridge, to: b, part: "body")
   return b

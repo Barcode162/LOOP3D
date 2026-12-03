@@ -1,4 +1,5 @@
 // The game kit (engine/game) and its words (words_game.cpp).
+#include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -6,6 +7,7 @@
 #include "engine/game/fight.h"
 #include "engine/game/hero.h"
 #include "engine/game/mind.h"
+#include "engine/project/project.h"
 #include "engine/script/scene_api.h"
 #include "tests/test.h"
 
@@ -253,4 +255,47 @@ attach tusk, to: b, part: "head", at: vec(0, 0, -0.25)
   const Transform& head = st.beasts[0].body->head;
   CHECK(length(p.position - (head.position + head.rotation.rotate(Vec3(0, 0, -0.25)))) < 1e-4f);
   CHECK(length(p.position - Vec3(0, 0, -0.25)) > 3);  // not left where it was made
+}
+
+// Swordbound's Training Yard, as it is in its folder: the hero's sword, health
+// and combo come from the project's tables, and swinging at a dummy takes its
+// health in the sword's own blows (6, or 12 on a crit)
+TEST(game_swordbound_yard_fights_from_its_tables) {
+  const std::string path = "projects/swordbound/places/yard.loop";
+  std::string src;
+  CHECK(readSceneSource(path, src));
+  script::Vm vm;
+  script::Stage st;
+  script::installStandardLibrary(vm);
+  script::installSceneApi(vm, st);
+  st.folder = "projects/swordbound/places/";
+  bool ok = vm.load(src, path);
+  for (auto& p : vm.problems()) std::printf("    %s\n", p.text().c_str());
+  CHECK(ok);
+  if (!ok) return;
+  CHECK(st.play.hasHero);
+  CHECK(st.play.arena.count() == 5);  // the hero, three dummies, the boar
+  const game::Fighter& me = st.play.arena.fighter(0);
+  CHECK_NEAR(me.power, 6, 1e-6);      // weapons.iron_longsword.damage
+  CHECK_NEAR(me.crit, 0.12, 1e-6);
+  CHECK_NEAR(me.maxHealth, 110, 1e-6);  // 100 + 10 a level, at level 1
+  CHECK(st.play.hero.combo.size() == 4);
+  CHECK_NEAR(st.play.hero.combo[0].windup, 5.0 / 30, 1e-5);
+  CHECK(st.play.arena.fighter(4).name == "Thicket Boar");
+  CHECK_NEAR(st.play.arena.fighter(4).maxHealth, 50, 1e-6);
+  // run up to the middle dummy, then hold Attack for two seconds
+  const double tick = 1.0 / 120;
+  for (int i = 0; i < 600 && st.play.hero.feet.z > 2.7f; ++i) {
+    st.play.input.move = Vec2(0, 1);
+    vm.update(tick), st.update(static_cast<float>(tick));
+  }
+  st.play.input.move = Vec2(0);
+  for (int i = 0; i < 240; ++i) {
+    st.play.input.attack = true;
+    st.play.input.attackPressed = i % 20 == 0;
+    vm.update(tick), st.update(static_cast<float>(tick));
+  }
+  float lost = 100000 - st.play.arena.fighter(2).health;
+  CHECK(lost >= 4 * 6);
+  CHECK(std::fmod(lost, 6.0f) < 1e-3f);
 }
