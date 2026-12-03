@@ -29,6 +29,7 @@ struct HeroSpec {
   float buffer = 0.15f;      // a press this long before a recovery still carries the combo
   float skillCooldown = 2;
   float swingMove = 0.35f;   // share of speed while swinging
+  float stepIn = 1.2f;       // a swing at a foe this far out of reach steps the hero in to meet it
   float blockMove = 0.45f;   // share of speed while blocking
   float respawnAfter = 3;    // seconds down before it stands again (0: the game decides)
 };
@@ -71,7 +72,8 @@ class Hero {
   // One step: the controls, then moving through the world (`move` slides along
   // walls; `ground` is the height of the floor under a point, or NaN).
   void step(float dt, const HeroInput& in, Arena& arena, const Mover& move, const std::function<float(Vec3)>& ground);
-  Vec3 aimAt(const Arena& arena, Vec3 want) const;  // a foe close to `want` within reach, else `want`
+  // a foe close to `want` within reach (or the one locked on), else `want`; `target` gets which (-1: none)
+  Vec3 aimAt(const Arena& arena, Vec3 want, int* target = nullptr) const;
 
  private:
   void startSwing(Arena& arena, const HeroInput& in, int index);

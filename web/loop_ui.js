@@ -170,6 +170,7 @@ window.LoopUI = (() => {
     for (const m of text.matchAll(/\bmodel\s*\(?\s*(?:file:\s*)?"([^"]+\.glb)"/g)) names.add(m[1]);
     try { M.FS.mkdirTree('/scene/models'); } catch (e) {}
     await loadSurfaces(M, text);
+    await loadData(M, text);
     if (names.size) names.add('materials.json');  // the models' real values, if the site has them
     // the recording page (claude.ai serves no model files) has each model as
     // text beside where it would be: <name>.glb.json = {"glb": "<base64>"}
@@ -193,6 +194,21 @@ window.LoopUI = (() => {
     // at a time keeps the bar's 167 from all being in memory at once
     let next = 0;
     await Promise.all([0, 1, 2, 3].map(async () => { while (next < list.length) await one(list[next++]); }));
+  }
+
+  // The data tables a script reads (`data("weapons.json")`): the site keeps every project's data/ flat in
+  // scenes/data/, and the engine looks in its scene folder's data/ (/scene/data), as it does on a computer.
+  async function loadData(M, text) {
+    const names = new Set();
+    for (const m of text.matchAll(/\bdata\s*\(?\s*(?:file:\s*)?"([\w.-]+\.json)"/g)) names.add(m[1]);
+    if (!names.size) return;
+    try { M.FS.mkdirTree('/scene/data'); } catch (e) {}
+    await Promise.all([...names].map(async (name) => {
+      try {
+        const r = await fetch('scenes/data/' + encodeURIComponent(name));
+        if (r.ok) M.FS.writeFile('/scene/data/' + name, new Uint8Array(await r.arrayBuffer()));  // else the script says which is missing
+      } catch (e) {}
+    }));
   }
 
   // The library's surfaces a script names (`material: "oak"`, `like: "linen"`): on a computer the engine

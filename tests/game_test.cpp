@@ -299,3 +299,30 @@ TEST(game_swordbound_yard_fights_from_its_tables) {
   CHECK(lost >= 4 * 6);
   CHECK(std::fmod(lost, 6.0f) < 1e-3f);
 }
+
+// a swing at a foe just out of reach steps the hero in and lands; one far off doesn't chase it
+TEST(game_hero_steps_in_to_a_foe_just_out_of_reach) {
+  for (float away : {3.2f, 6.0f}) {
+    Arena arena;
+    Rng rng(5);
+    Hero h;
+    Fighter me;
+    me.team = 1;
+    h.fighter = arena.add(me);
+    Fighter post;
+    post.team = 2, post.health = post.maxHealth = 1000, post.radius = 0.3f, post.position = Vec3(0, 0, -away);
+    int target = arena.add(post);
+    Swing s;  // reach 2.2 m
+    h.combo = {s};
+    HeroInput in;
+    in.attackPressed = true;
+    for (int i = 0; i < 120; ++i) {
+      h.step(1.0f / 120, in, arena, flatMove, flatGround), arena.update(1.0f / 120, rng);
+      in.attackPressed = false;
+    }
+    bool near = away < 4;
+    CHECK((arena.fighter(target).health < 1000) == near);
+    if (near) CHECK(h.feet.z < -0.5f && h.feet.z > -away + 0.3f);  // stepped in, stopped short
+    else CHECK(std::fabs(h.feet.z) < 0.05f);
+  }
+}

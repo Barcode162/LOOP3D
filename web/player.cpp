@@ -492,11 +492,14 @@ Camera walkCamera(float dt, float alpha) {
 // the held buttons (presses were put there by loop_action as they came).
 void heroControls() {
   Stage::Play& P = g.stage->play;
-  Vec2 m = g.move;
-  if (g.keys[0]) m.y += 1;
-  if (g.keys[1]) m.y -= 1;
-  if (g.keys[2]) m.x -= 1;
-  if (g.keys[3]) m.x += 1;
+  // keys run (a stick short of its edge): on a computer Shift sprints, while on
+  // the phone the stick pushed to its edge does
+  Vec2 k{0};
+  if (g.keys[0]) k.y += 1;
+  if (g.keys[1]) k.y -= 1;
+  if (g.keys[2]) k.x -= 1;
+  if (g.keys[3]) k.x += 1;
+  Vec2 m = g.move + (length(k) > 0 ? normalize(k) * 0.9f : Vec2(0));
   if (length(m) > 1) m = normalize(m);
   P.input.move = m;
   P.input.yaw = g.yaw;

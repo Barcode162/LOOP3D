@@ -83,6 +83,15 @@ for manifest, p in manifests:
             if png.stem not in owner:
                 (site / p["name"]).mkdir(exist_ok=True)
                 shutil.copy(png, site / p["name"] / png.name)
+    # data tables (data/*.json) the scenes read with data(...), flat in scenes/data/ (names unique across projects)
+    data_dir = folder / build.get("dataDir", "data")
+    if data_dir.is_dir():
+        (out / "data").mkdir(exist_ok=True)
+        for table in sorted(data_dir.glob("*.json")):
+            dst = out / "data" / table.name
+            if dst.exists() and dst.read_bytes() != table.read_bytes():
+                sys.exit(f"data table '{table.name}' differs between projects (names must be unique)")
+            shutil.copy(table, dst)
     # models (.glb) the scenes place, flat in scenes/models/ (names unique across projects)
     models_dir = folder / build.get("modelsDir", "models")
     if models_dir.is_dir():

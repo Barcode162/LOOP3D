@@ -22,10 +22,14 @@ Hero::Hero() {
   stamina.delay = 0.8f;
 }
 
-Vec3 Hero::aimAt(const Arena& arena, Vec3 want) const {
+Vec3 Hero::aimAt(const Arena& arena, Vec3 want, int* target) const {
+  if (target) *target = -1;
   if (lockTarget >= 0 && lockTarget < arena.count() && arena.fighter(lockTarget).alive) {
     Vec3 d = flat(arena.fighter(lockTarget).position - feet);
-    if (lengthSq(d) > 1e-6f) return normalize(d);
+    if (lengthSq(d) > 1e-6f) {
+      if (target) *target = lockTarget;
+      return normalize(d);
+    }
   }
   // a gentle hand: the nearest foe within reach and in front of where you're turned
   const Fighter& me = arena.fighter(fighter);
@@ -44,6 +48,7 @@ Vec3 Hero::aimAt(const Arena& arena, Vec3 want) const {
     if (score > bestScore) bestScore = score, best = i;
   }
   if (best < 0) return want;
+  if (target) *target = best;
   return normalize(flat(arena.fighter(best).position - feet));
 }
 
@@ -52,11 +57,19 @@ void Hero::startSwing(Arena& arena, const HeroInput& in, int index) {
   Vec3 camFwd{std::sin(in.yaw), 0, -std::cos(in.yaw)}, camRight{std::cos(in.yaw), 0, std::sin(in.yaw)};
   Vec3 moveDir = camFwd * in.move.y + camRight * in.move.x;
   Vec3 want = length(moveDir) > 0.3f && !drawn ? normalize(moveDir) : drawn ? camFwd : f.forward();
-  Vec3 dir = aimAt(arena, want);
+  int target = -1;
+  Vec3 dir = aimAt(arena, want, &target);
   facing = yawOf(dir);
   f.facing = facing;
   comboAt = index;
-  arena.strike(fighter, combo[static_cast<size_t>(index)]);  // it commits when its window opens
+  // a foe just out of reach: the swing carries the hero in to meet it (over its window), stopping short of its skin
+  Swing sw = combo[static_cast<size_t>(index)];
+  if (target >= 0) {
+    const Fighter& t = arena.fighter(target);
+    float gap = length(flat(t.position - feet)) - t.radius - std::max(0.3f, sw.reach - 0.5f);
+    if (gap > sw.lunge) sw.lunge = std::min(gap, spec.stepIn);
+  }
+  arena.strike(fighter, sw);  // it commits when its window opens
   act = Act::kSwing, actT = 0;
   sinceSwing = 0, sinceCombat = 0;
   queued = false;
