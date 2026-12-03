@@ -22,8 +22,8 @@ struct Config {
     bool pauseHidden = true;
     float res = 0;  // 0 automatic, else held at this share of full size
     float ratioPhone = 2, ratioHigh = 2, ratioUltra = 1;  // with frame blending upscaling: the screen's sharpness, drawn smaller
-    float sharpen = 0.25f;  // a light sharpening after the blending upscales
-    float floor = 0.5f, floorUltra = 0.35f;
+    float sharpen = 0.4f;   // sharpening after the blending upscales (contrast-limited: no halos)
+    float floor = 0.65f, floorUltra = 0.35f;  // Phone never below 1.3 pixels a point: under that the picture smears
     float slowGpu = 110, climbUnder = 100;  // % of the frame budget
     float calm = 3;                          // seconds steady before climbing
     int msaa = 4;

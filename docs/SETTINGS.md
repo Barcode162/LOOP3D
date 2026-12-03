@@ -72,9 +72,9 @@ roadmap (docs/TUNING.md); **needs you** is your call.
 | Hold resolution | `render.res` | 0 | 0 … 1 | live · script | `setting "render.res", 0` | 0 = automatic (climbs while the GPU keeps up, drops when it doesn't). Any other value holds it there, to compare costs fairly. |
 | Pixel density cap: Phone | `render.ratioPhone` | 2 | 0.5 … 3 x | live · script | `setting "render.ratioPhone", 2` | The picture's sharpness in pixels per screen point. Frame blending fills it in from a smaller drawing, so 2 costs little more than 1 to draw. |
 | Pixel density cap: High | `render.ratioHigh` | 2 | 0.5 … 3 x | live · script | `setting "render.ratioHigh", 2` | most pixels per screen point on High |
-| Sharpening after upscaling | `render.sharpen` | 0.25 | 0 … 1 | live · script | `setting "render.sharpen", 0.25` | A light sharpening of the picture frame blending fills in from a smaller drawing. |
+| Sharpening after upscaling | `render.sharpen` | 0.4 | 0 … 1 | live · script | `setting "render.sharpen", 0.4` | A light sharpening of the picture frame blending fills in from a smaller drawing. |
 | Pixel density cap: Ultra | `render.ratioUltra` | 1 | 0.5 … 3 x | live · script | `setting "render.ratioUltra", 1` | most pixels per screen point on Ultra |
-| Lowest automatic resolution | `render.floor` | 0.5 | 0.35 … 1 | live · script | `setting "render.floor", 0.5` | lowest automatic resolution (Phone and High) |
+| Lowest automatic resolution | `render.floor` | 0.65 | 0.35 … 1 | live · script | `setting "render.floor", 0.65` | lowest automatic resolution (Phone and High) |
 | Lowest automatic resolution (Ultra) | `render.floorUltra` | 0.35 | 0.35 … 1 | live · script | `setting "render.floorUltra", 0.35` | lowest automatic resolution on Ultra |
 | Too slow when the GPU takes | `render.slowGpu` | 110 | 50 … 300 % of a frame | live · script | `setting "render.slowGpu", 110` | Over this share of the frame budget: drop the resolution. |
 | Climb if the next size fits under | `render.climbUnder` | 100 | 30 … 150 % of a frame | live · script | `setting "render.climbUnder", 100` | climb only if the bigger size would still fit under this % of the budget |
