@@ -4,6 +4,9 @@
 made in Unreal. Everything is judged on the user's iPhone: smooth first, then beautiful. Phases run in order; a
 phase is done when its "done when" is true on the phone.
 
+**2026-12-03: the restart.** The engine is being rebuilt on new foundations (`docs/FOUNDATION.md`); its
+section 6 is the order now. Everything below is the old engine's plan, kept as history.
+
 ## Needs you
 - **Play on your recording page** (any time, as long as you like): https://claude.ai/artifact/EPvB3EZadvnepQiTiTUXpT.
   Every scene you play is timed and saved for Claude; say "check my runs". Best first: the bar (in the scene
