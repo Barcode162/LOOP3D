@@ -5,6 +5,13 @@ The work so far is on **`main`**: the user asked for everything to be pushed the
 not finished, and none of it is published yet. The branch `claude/new-session-07j0uz` holds the same.
 Delete this file when SB ships.
 
+## To pick this up in a new chat
+1. Don't make a new claim: SB is this job. Write your chat's branch on the `branch:` line of `work/claims/SB.md`,
+   check in with `python3 tools/claims.py beat SB working "picked up in a new chat: <what you are on>"`, and push
+   that to `main` at once (the board shows the newest copy).
+2. Everything so far is on `main`, so start your branch from it. Run the quick checks from CLAUDE.md before each push.
+3. If yours is the only chat working, tell the user so; then you may push each checked step to `main` yourself.
+
 ## The user's word (2026-12-03)
 - **"Upgrade everything."** Upgrade Loop3D in place (`docs/FOUNDATION.md`); never a second engine. Keep the
   moving lamp light and raise it (the Dark Room's soft lamp shadows that follow a moving lamp; LOG 2026-11-24).
