@@ -103,6 +103,7 @@ void registerMaterials(Vm& vm);
 void registerShapes(Vm& vm);
 void registerNature(Vm& vm);
 void registerWorld(Vm& vm);
+void registerGame(Vm& vm);
 void registerLand(Vm& vm);
 void registerLight(Vm& vm);
 void registerCamera(Vm& vm);

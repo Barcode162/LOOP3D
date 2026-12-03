@@ -242,9 +242,12 @@ void Stage::update(float dt) {
   // critters and people: steer, animate, and lay the body's shapes along the bones
   MeterScope peopleTime(Part::kPeople);
   updateCritters(dt);
+  if (play.arena.count() > 0) updatePlay(dt);  // the fight decides; the bodies below show it
   for (Person& per : people) {
     anim::Animator& a = *per.animator;
-    if (per.walking) {
+    // a fighter holds still while a blow lands (the hit-stop)
+    const float pdt = per.fighter >= 0 && play.hitStop > 0 ? 0.0f : dt;
+    if (per.walking && !(per.fighter >= 0 && per.fighter < static_cast<int>(play.mindOf.size()) && play.mindOf[per.fighter] >= 0)) {
       Vec3 d = per.walkTo - a.position;
       d.y = 0;
       float dist = length(d);
@@ -253,8 +256,10 @@ void Stage::update(float dt) {
       a.velocity = dist > 0.04f ? d / dist * std::min(want, dist / std::max(dt, 1e-4f)) : Vec3(0);
       if (dist <= 0.04f) per.walking = false, a.velocity = Vec3(0);
     }
-    a.update(dt);
+    a.update(pdt);
     auto w = a.world();
+    if (per.moves) per.moves->apply(w, *per.skeleton, per.act, a.facing, pdt);
+    if (!riders.empty()) per.joints = w;
     for (auto& [pi, bones] : per.parts) {
       Placed& p = placed[pi];
       Vec3 from = w[bones.first].position, to = bones.second >= 0 ? w[bones.second].position : from + w[bones.first].rotation.rotate({0, 0.12f, 0});
@@ -266,6 +271,8 @@ void Stage::update(float dt) {
       updateTransform(pi);
     }
   }
+  if (!beasts.empty()) updateBeasts(dt);
+  if (!riders.empty()) updateRiders();
   ++steps;  // this step is done: what moved in it blends from here
 }
 
@@ -1105,6 +1112,7 @@ void installSceneApi(Vm& vm, Stage& stage) {
   words::registerStory(vm);
   words::registerRenders(vm);
   words::registerAnim(vm);
+  words::registerGame(vm);
 }
 
 }  // namespace loop::script

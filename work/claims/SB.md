@@ -8,5 +8,5 @@ touch:    projects/swordbound, engine/game, engine/anim/moves.h, engine/anim/mov
 pictures: no
 expected: 600
 started:  2026-12-03T10:11Z
-updated:  2026-12-03T10:54Z
-note:     paused for a new chat: the fight kit, its words and the phone's fight screen are done and checked on branch claude/new-session-07j0uz; next: boar, dummy and sword in the library, projects/swordbound, data on the web, docs, browser check, publish. Read work/HANDOFF-SB.md on that branch.
+updated:  2026-12-03T21:55Z
+note:     paused for a new chat: the fight kit, its words and the phone's fight screen are on main (checked, not yet seen in a browser, not published); next: boar, dummy and sword in the library, projects/swordbound, data on the web, docs, browser check, publish. Read work/HANDOFF-SB.md. LOG: 2026-12-03 Swordbound P1 begun: the engine's fight kit (fighters, swings, minds, hero, beasts, riders), its words and the phone's fight screen

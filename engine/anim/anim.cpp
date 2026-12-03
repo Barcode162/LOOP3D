@@ -141,7 +141,7 @@ void Animator::update(float dt) {
   sit_ += ((sitting ? 1.0f : 0.0f) - sit_) * (1 - std::exp(-3 * dt));
   breath_ += dt * kTwoPi / 4.2f;  // ~14 breaths a minute
   // face where you're going, smoothly
-  if (targetSpeed > 0.2f) {
+  if (faceVelocity && targetSpeed > 0.2f) {
     float want = std::atan2(velocity.x, -velocity.z);
     float diff = std::remainder(want - facing, kTwoPi);
     facing += diff * (1 - std::exp(-8 * dt));
@@ -194,6 +194,11 @@ void Animator::update(float dt) {
   // ---- legs: feet follow a stepping path and are planted with IK
   auto w = world();
   Vec3 fwd{std::sin(facing), 0, -std::cos(facing)};
+  // the feet step the way the body goes: forward when it faces where it goes;
+  // to the side or back when something else turns it (a fighter's side-step)
+  if (targetSpeed > 0.05f) stepDir_ = normalize(vlerp(stepDir_, Vec3(velocity.x, 0, velocity.z) / targetSpeed, 1 - std::exp(-12 * dt)));
+  if (lengthSq(stepDir_) < 1e-6f) stepDir_ = fwd;
+  Vec3 step = faceVelocity ? fwd : stepDir_;
   for (int side = 0; side < 2; ++side) {
     int* leg = side == 0 ? legL_ : legR_;
     float p = ph + (side == 0 ? 0 : kPi);
@@ -202,7 +207,7 @@ void Animator::update(float dt) {
     float liftAmt = std::max(0.0f, std::sin(p));
     float along = walkAmt * c * stride * 0.25f;
     Vec3 hip = w[leg[0]].position;
-    Vec3 foot{hip.x + fwd.x * along, 0, hip.z + fwd.z * along};
+    Vec3 foot{hip.x + step.x * along, 0, hip.z + step.z * along};
     float gy = ground ? ground(foot.x, foot.z) + lift : groundY;
     foot.y = gy + 0.08f * k + walkAmt * liftAmt * lerp(0.08f, 0.18f, run) * k;
     if (sit_ > 0.01f) foot = vlerp(foot, Vec3(hip.x + fwd.x * 0.45f * k, gy + 0.08f * k, hip.z + fwd.z * 0.45f * k), sit_);
@@ -227,8 +232,10 @@ void Animator::update(float dt) {
     if (walkAmt > 0.3f && onFootstep && prev < 0.75f && fp >= 0.75f) onFootstep(side, Vec3(foot.x, gy, foot.z), clamp(speed_ / 3, 0.2f, 1.0f));
   }
   lastFootPhase_ = phase_;
-  position += Vec3(velocity.x, 0, velocity.z) * dt;
-  position.y = groundY;
+  if (moveItself) {
+    position += Vec3(velocity.x, 0, velocity.z) * dt;
+    position.y = groundY;
+  }
 }
 
 }  // namespace loop::anim

@@ -54,6 +54,11 @@ struct Player {
   float yaw = 0, pitch = 0, yawTarget = 0, pitchTarget = 0;
   Vec2 move{0};  // -1..1 from keys or the thumb
   bool keys[8] = {};
+  // a scene with a hero (the game kit): the fight's held buttons (attack,
+  // block, sprint), and whether the view has been put behind the hero yet
+  bool held[3] = {};
+  bool heroView = false;
+  std::string hud;  // the fight's bars and numbers for the page, this frame
   std::string pendingScript, problems;
   bool autoplay = false;
   int frames = 0;
@@ -359,6 +364,8 @@ void startScript(const std::string& src) {
   g.yaw = g.yawTarget = std::atan2(f.x, -f.z);
   g.pitch = g.pitchTarget = std::asin(clamp(f.y, -1.0f, 1.0f));
   g.vel = Vec3(0);
+  g.heroView = false;
+  for (bool& h : g.held) h = false;
   // each scene gets the slider's step in its own recipe (Ultra stays Ultra)
   if (g.detail) {
     int q = applyDetail(g.detail, sceneDetailStyle());
@@ -480,6 +487,126 @@ Camera walkCamera(float dt, float alpha) {
   return c;
 }
 
+// ---- a hero (the game kit): the player steers a body from behind instead of walking as the eye
+// The controls into the hero's input: the stick or keys, where the view looks,
+// the held buttons (presses were put there by loop_action as they came).
+void heroControls() {
+  Stage::Play& P = g.stage->play;
+  Vec2 m = g.move;
+  if (g.keys[0]) m.y += 1;
+  if (g.keys[1]) m.y -= 1;
+  if (g.keys[2]) m.x -= 1;
+  if (g.keys[3]) m.x += 1;
+  if (length(m) > 1) m = normalize(m);
+  P.input.move = m;
+  P.input.yaw = g.yaw;
+  P.input.attack = g.held[0];
+  P.input.block = g.held[1];
+  P.input.sprint = g.held[2] || g.keys[4];
+}
+// The view over the hero's shoulder: it turns with the look controls, swings
+// round to a locked foe, comes in front of walls, and shakes when blows land.
+Camera heroCamera(float dt, float alpha) {
+  Stage& s = *g.stage;
+  Stage::Play& P = s.play;
+  if (!g.heroView) {  // behind the hero, looking a little down, the first time
+    g.heroView = true;
+    g.yaw = g.yawTarget = P.hero.facing;
+    g.pitch = g.pitchTarget = -0.22f;
+  }
+  if (P.hero.lockTarget >= 0 && P.hero.lockTarget < P.arena.count()) {
+    Vec3 d = P.arena.fighter(P.hero.lockTarget).position - P.hero.feet;
+    if (d.x * d.x + d.z * d.z > 0.25f) {
+      float want = std::atan2(d.x, -d.z);
+      g.yawTarget += std::remainder(want - g.yawTarget, kTwoPi) * (1 - std::exp(-5 * dt));
+      g.pitchTarget += (-0.28f - g.pitchTarget) * (1 - std::exp(-2 * dt));
+    }
+  }
+  g.pitchTarget = clamp(g.pitchTarget, P.camera.minPitch, P.camera.maxPitch);
+  float kLook = 1 - std::exp(-config().camera.smoothing * dt);
+  g.yaw += (g.yawTarget - g.yaw) * kLook;
+  g.pitch += (g.pitchTarget - g.pitch) * kLook;
+  P.camera.yaw = g.yaw, P.camera.pitch = g.pitch;
+  Vec3 feet = vlerp(P.heroWas, P.hero.feet, alpha);
+  P.camera.place(feet, dt, [&s](Vec3 from, Vec3 to) {
+    Vec3 d = to - from;
+    float len = length(d);
+    if (len < 1e-4f) return len;
+    auto h = s.world.raycast(Ray{from, d / len}, len);
+    return h.hit() ? h.t : len;
+  });
+  Camera c = s.scene.camera;
+  c.position = P.camera.eye, c.target = P.camera.look, c.up = Vec3(0, 1, 0);
+  c.positionEnd = Vec3(kInf);
+  if (P.shake > 0) {
+    float t = static_cast<float>(emscripten_get_now() / 1000.0);
+    float k = P.shake * P.shake * 0.05f;
+    Vec3 off{std::sin(t * 71) * k, std::sin(t * 89 + 1.3f) * k, 0};
+    c.position += off, c.target += off * 0.6f;
+  }
+  return c;
+}
+// Where a point is on the view (0..1 across and down); false when behind it.
+bool onView(const Camera& c, Vec3 p, float& x, float& y) {
+  Vec3 f = normalize(c.target - c.position);
+  Vec3 r = normalize(cross(f, c.up));
+  Vec3 u = cross(r, f);
+  Vec3 d = p - c.position;
+  float z = dot(d, f);
+  if (z < 0.2f) return false;
+  float t = std::tan(c.fovY() * 0.5f);
+  x = 0.5f + dot(d, r) / (z * t * g.aspect) * 0.5f;
+  y = 0.5f - dot(d, u) / (z * t) * 0.5f;
+  return x > -0.05f && x < 1.05f && y > -0.05f && y < 1.05f;
+}
+// The fight's bars and numbers as the page draws them (web/index.html, loopHud).
+void heroHud(const Camera& cam) {
+  Stage::Play& P = g.stage->play;
+  const game::Hero& h = P.hero;
+  const game::Fighter& me = P.arena.fighter(h.fighter);
+  char buf[256];
+  auto num = [](float v) { return std::to_string(static_cast<int>(std::lround(v))); };
+  std::string& j = g.hud;
+  j = "{\"h\":[" + num(me.health) + "," + num(me.maxHealth) + "," + num(me.shown) + "],\"s\":[" + num(h.stamina.value) + "," + num(h.stamina.max) + "," +
+      (h.winded ? "1" : "0") + "]";
+  std::snprintf(buf, sizeof buf, ",\"k\":%.2f,\"c\":%d,\"down\":%.2f,\"back\":%.1f", h.hasSkill ? 1 - h.skillWait / std::max(h.spec.skillCooldown, 0.01f) : -1.0f,
+                h.comboAt, me.alive ? -1.0f : h.actT, me.alive ? 0.0f : std::max(0.0f, h.spec.respawnAfter - h.actT));
+  j += buf;
+  // foes worth a bar: struck lately, chasing, or locked on
+  j += ",\"f\":[";
+  bool first = true;
+  for (int i = 0; i < P.arena.count(); ++i) {
+    const game::Fighter& f = P.arena.fighter(i);
+    if (i == h.fighter || !f.alive || !f.hittable || f.team == me.team) continue;
+    int mi = P.mindOf[i];
+    bool engaged = mi >= 0 && (P.minds[mi].state == game::MindState::kChase || P.minds[mi].state == game::MindState::kStrike);
+    bool locked = i == h.lockTarget;
+    if (!locked && !engaged && P.arena.time() - f.lastHurt > 8) continue;
+    if (length(f.position - h.feet) > 30) continue;
+    float x, y;
+    if (!onView(cam, f.position + Vec3(0, f.height + 0.35f, 0), x, y)) continue;
+    std::string name;
+    for (char ch : f.name) name += ch == '"' || ch == '\\' ? '\'' : ch;
+    std::snprintf(buf, sizeof buf, "%s[%.4f,%.4f,%d,%d,%d,\"%s\",%d,%d]", first ? "" : ",", x, y, static_cast<int>(std::ceil(f.health)), static_cast<int>(f.maxHealth),
+                  static_cast<int>(std::ceil(f.shown)), name.c_str(), static_cast<int>(P.bodies[i].level), locked ? 1 : 0);
+    j += buf;
+    first = false;
+  }
+  // numbers rising from blows
+  j += "],\"n\":[";
+  first = true;
+  for (const Stage::Play::Floater& fl : P.floaters) {
+    float x, y;
+    if (!onView(cam, fl.at + Vec3(0, fl.age * 0.9f, 0), x, y)) continue;
+    std::snprintf(buf, sizeof buf, "%s[%.4f,%.4f,%d,%d,%d,%d,%.2f]", first ? "" : ",", x, y, static_cast<int>(fl.amount), fl.crit ? 1 : 0, fl.blocked ? 1 : 0, fl.mine ? 1 : 0,
+                  fl.age);
+    j += buf;
+    first = false;
+  }
+  j += "]}";
+  EM_ASM({ if (window.loopHud) window.loopHud(UTF8ToString($0)); }, j.c_str());
+}
+
 // The work light follows the editor camera, brighter the farther it looks.
 void updateWorkLight(Stage& s, const Camera& cam) {
   bool want = g.workLight && g.editCam;
@@ -542,6 +669,8 @@ bool frameBody(double now) {
   double stepStart = emscripten_get_now();
   // script.tick steps a second; at most script.maxSteps and script.catchUp ms a frame
   const double tick = 1.0 / std::clamp(sc.tick, 30, 480);
+  const bool hero = g.stage->play.hasHero && !g.movie;
+  if (hero) heroControls();
   while (g.accumulator >= tick && steps < sc.maxSteps && (steps < 2 || emscripten_get_now() - stepStart < sc.catchUp)) {
     if (!g.halted) {
       MeterScope scriptTime(Part::kScript);
@@ -560,7 +689,7 @@ bool frameBody(double now) {
   g.alpha = g.paused ? 1.0f : static_cast<float>(g.accumulator / tick);
   // the walking body, on its own fixed steps (real time: it walks while the
   // world is paused or slowed)
-  if (!g.movie) {
+  if (!g.movie && !hero) {
     g.walkAcc = std::min(g.walkAcc + dt, 0.25);
     while (g.walkAcc >= tick) stepWalker(static_cast<float>(tick)), g.walkAcc -= tick;
   }
@@ -608,6 +737,16 @@ bool frameBody(double now) {
     if (len > 0) at = std::min<double>(at, len);
     cam = s.film.at(static_cast<float>(at), s.scene.camera, &shot, &fade);
     if (!s.film.shots[shot].look.empty()) lookByName(s.film.shots[shot].look, look);
+  } else if (hero) {
+    if (s.teleport) {  // move_player(): the hero is carried there
+      Stage::Play& P = s.play;
+      P.hero.feet = P.heroWas = s.teleportTo, P.hero.vel = Vec3(0), P.hero.vy = 0;
+      P.arena.fighter(P.hero.fighter).position = s.teleportTo;
+      Vec3 f = s.teleportLook - s.teleportTo;
+      if (f.x * f.x + f.z * f.z > 1e-6f) g.yaw = g.yawTarget = std::atan2(f.x, -f.z);
+      s.teleport = false;
+    }
+    cam = heroCamera(static_cast<float>(dt), g.alpha);
   } else {
     if (s.teleport) {
       g.pos = g.prevPos = s.teleportTo + Vec3(0, s.sitting ? kSitEyeHeight : 1.6f, 0);
@@ -631,7 +770,8 @@ bool frameBody(double now) {
   g.lastCam = cam;
   updateWorkLight(s, cam);
   g.stage->setListener(cam);
-  g.stage->playerPos = g.movie ? cam.position : g.stage->sitting ? g.stage->sitAt : g.pos - Vec3(0, 1.6f, 0);
+  g.stage->playerPos = g.movie ? cam.position : hero ? s.play.hero.feet : g.stage->sitting ? g.stage->sitAt : g.pos - Vec3(0, 1.6f, 0);
+  if (hero && !g.editCam) heroHud(cam);
   double drawStart = Meter::nowMs();
   bool drawn = g.renderer->draw(cam, look, static_cast<float>(dt), static_cast<float>(g.vm->time()), fade);
   Meter::get().add(Part::kDraw, Meter::nowMs() - drawStart);
@@ -678,6 +818,20 @@ EMSCRIPTEN_KEEPALIVE void loop_key(int code, int down) {
   if (code >= 0 && code < 8) g.keys[code] = down != 0;
 }
 EMSCRIPTEN_KEEPALIVE void loop_move(float x, float y) { g.move = {x, y}; }
+// The fight's buttons (a scene with a hero): 0 attack, 1 block, 2 sprint
+// (held); 3 roll, 4 jump, 5 skill, 6 lock on (pressed). Attack is both: a
+// press swings, holding it carries the combo on.
+EMSCRIPTEN_KEEPALIVE void loop_action(int code, int down) {
+  if (!g.stage) return;
+  game::HeroInput& in = g.stage->play.input;
+  if (code >= 0 && code < 3) g.held[code] = down != 0;
+  if (!down) return;
+  if (code == 0) in.attackPressed = true;
+  else if (code == 3) in.roll = true;
+  else if (code == 4) in.jump = true;
+  else if (code == 5) in.skill = true;
+  else if (code == 6) in.lock = true;
+}
 EMSCRIPTEN_KEEPALIVE void loop_look(float dx, float dy) {
   const Config::Player& pc = config().player;
   g.yawTarget += dx * 0.0045f * pc.look;

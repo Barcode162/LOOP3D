@@ -1,0 +1,235 @@
+// The game kit (engine/game) and its words (words_game.cpp).
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+
+#include "engine/game/fight.h"
+#include "engine/game/hero.h"
+#include "engine/game/mind.h"
+#include "engine/script/scene_api.h"
+#include "tests/test.h"
+
+using namespace loop;
+using namespace loop::game;
+
+namespace {
+// moves over a flat floor at y 0, nothing in the way
+Vec3 flatMove(Vec3 feet, Vec3 move, float) { return Vec3(feet.x + move.x, 0, feet.z + move.z); }
+float flatGround(Vec3) { return 0; }
+// steps an arena until a fighter's swing is over (or a second passes)
+void runSwing(Arena& arena, int f, Rng& rng) {
+  for (int i = 0; i < 240 && arena.striking(f); ++i) arena.update(1.0f / 120, rng);
+}
+}  // namespace
+
+TEST(game_reach_arc_thrust_and_spin) {
+  Swing arc;  // 2.2 m, 110 degrees
+  CHECK(inReach({0, 0, 0}, {0, 0, -1}, arc, {0, 0, -2}, 0.4f));
+  CHECK(inReach({0, 0, 0}, {0, 0, -1}, arc, {1.2f, 0, -1.2f}, 0.4f));  // 45 degrees off: inside 55
+  CHECK(!inReach({0, 0, 0}, {0, 0, -1}, arc, {0, 0, 2}, 0.4f));        // behind
+  CHECK(!inReach({0, 0, 0}, {0, 0, -1}, arc, {0, 0, -3}, 0.4f));       // too far (2.6 to its skin)
+  CHECK(!inReach({0, 0, 0}, {0, 0, -1}, arc, {0, 3, -1}, 0.4f));       // far above
+  Swing thrust;
+  thrust.thrust = true, thrust.reach = 2.6f, thrust.width = 0.45f;
+  CHECK(inReach({0, 0, 0}, {0, 0, -1}, thrust, {0.3f, 0, -2.4f}, 0.3f));
+  CHECK(!inReach({0, 0, 0}, {0, 0, -1}, thrust, {1.5f, 0, -1.5f}, 0.3f));  // to the side of the line
+  Swing spin;
+  spin.all = true;
+  CHECK(inReach({0, 0, 0}, {0, 0, -1}, spin, {0, 0, 2}, 0.4f));  // all round
+}
+
+TEST(game_hits_crits_and_blocks) {
+  Arena arena;
+  Rng rng(7);
+  Fighter a, b;
+  a.power = 6, a.crit = 0, a.team = 1;
+  b.position = {0, 0, -1.5f}, b.health = b.maxHealth = 100, b.team = 2;
+  int ia = arena.add(a), ib = arena.add(b);
+  Swing s;
+  arena.strike(ia, s);
+  runSwing(arena, ia, rng);
+  CHECK_NEAR(arena.fighter(ib).health, 94, 1e-4);  // floor(6 x 1)
+  CHECK(arena.hits.size() == 1);
+  CHECK(!arena.hits[0].crit);
+  arena.hits.clear();
+  // a sure crit doubles it; a skill's factor multiplies first
+  arena.fighter(ia).crit = 1;
+  s.factor = 3.3f;
+  arena.strike(ia, s);
+  runSwing(arena, ia, rng);
+  CHECK_NEAR(arena.fighter(ib).health, 94 - 38, 1e-4);  // floor(6 x 3.3) x 2
+  CHECK(arena.hits.back().crit);
+  // blocking takes 75% away
+  arena.fighter(ia).crit = 0;
+  s.factor = 10;
+  arena.fighter(ib).blocking = true;
+  arena.strike(ia, s);
+  runSwing(arena, ia, rng);
+  CHECK_NEAR(arena.fighter(ib).health, 56 - 15, 1e-4);  // floor(60 x 0.25)
+  CHECK(arena.hits.back().blocked);
+  // a team never hurts itself; each target is struck once a swing
+  arena.fighter(ib).blocking = false;
+  arena.fighter(ib).team = 1;
+  arena.strike(ia, s);
+  runSwing(arena, ia, rng);
+  CHECK_NEAR(arena.fighter(ib).health, 41, 1e-4);
+  // a killing blow puts it down
+  arena.fighter(ib).team = 2;
+  arena.hurt(ib, 500, ia);
+  CHECK(!arena.fighter(ib).alive);
+  CHECK(arena.deaths.size() == 1);
+  arena.revive(ib, {0, 0, -1.5f});
+  CHECK(arena.fighter(ib).alive);
+  CHECK_NEAR(arena.fighter(ib).health, 100, 1e-4);
+}
+
+TEST(game_hero_rolls_sprints_and_combos) {
+  Arena arena;
+  Rng rng(3);
+  Hero h;
+  Fighter f;
+  f.team = 1;
+  h.fighter = arena.add(f);
+  Swing s;
+  h.combo = {s, s, s, s};
+  HeroInput in;
+  // a roll costs 15 and makes it untouchable at first
+  in.roll = true;
+  h.step(1.0f / 120, in, arena, flatMove, flatGround);
+  CHECK(h.act == Hero::Act::kRoll);
+  CHECK_NEAR(h.stamina.value, 85, 0.01);
+  CHECK(arena.fighter(h.fighter).invulnerable > 0.2f);
+  in.roll = false;
+  for (int i = 0; i < 90; ++i) h.step(1.0f / 120, in, arena, flatMove, flatGround), arena.update(1.0f / 120, rng);
+  CHECK(h.act == Hero::Act::kFree);
+  CHECK(length(h.feet) > 3.0f);  // about 4 m
+  // sprinting drains stamina; stopping lets it refill after a moment
+  in.move = {0, 1}, in.sprint = true;
+  float before = h.stamina.value;
+  for (int i = 0; i < 120; ++i) h.step(1.0f / 120, in, arena, flatMove, flatGround), arena.update(1.0f / 120, rng);
+  CHECK(h.stamina.value < before - 5);
+  CHECK(h.speedNow > 8);
+  // holding attack carries the combo on through its hits
+  in = HeroInput();
+  in.attack = true;
+  int highest = -1;
+  for (int i = 0; i < 360; ++i) {
+    h.step(1.0f / 120, in, arena, flatMove, flatGround);
+    arena.update(1.0f / 120, rng);
+    highest = std::max(highest, h.comboAt);
+  }
+  CHECK(highest == 3);
+  // a pause starts it again
+  in.attack = false;
+  for (int i = 0; i < 240; ++i) h.step(1.0f / 120, in, arena, flatMove, flatGround), arena.update(1.0f / 120, rng);
+  in.attackPressed = true;
+  h.step(1.0f / 120, in, arena, flatMove, flatGround);
+  CHECK(h.comboAt == 0);
+}
+
+TEST(game_mind_chases_where_you_were_and_goes_home) {
+  Arena arena;
+  Rng rng(11);
+  Fighter player, boar;
+  player.team = 1, player.position = {0, 0, -6};
+  boar.team = 2, boar.position = {0, 0, 0}, boar.power = 10;
+  int ip = arena.add(player), ib = arena.add(boar);
+  Mind m;
+  m.fighter = ib, m.home = {0, 0, 0};
+  m.spec.notice = 10, m.spec.speed = 5, m.spec.wander = 0;
+  Swing charge;
+  charge.windup = 0.6f, charge.active = 0.3f, charge.recovery = 0.8f, charge.reach = 3, charge.arc = 40, charge.lunge = 3;
+  m.spec.attacks = {charge};
+  std::vector<Mind> minds = {m};
+  bool chased = false, struck = false;
+  for (int i = 0; i < 600; ++i) {
+    updateMinds(minds, arena, flatMove, 1.0f / 120);
+    arena.update(1.0f / 120, rng);
+    chased |= minds[0].state == MindState::kChase;
+    struck |= minds[0].state == MindState::kStrike;
+  }
+  CHECK(chased);
+  CHECK(struck);
+  CHECK(arena.fighter(ip).health < 100);  // standing still, the charge lands
+  // far past its leash it gives up and goes home, healing
+  arena.fighter(ip).position = {0, 0, -200};
+  arena.fighter(ib).health = 20;
+  for (int i = 0; i < 2400; ++i) updateMinds(minds, arena, flatMove, 1.0f / 120), arena.update(1.0f / 120, rng);
+  CHECK(length(arena.fighter(ib).position - Vec3(0, 0, 0)) < 1.0f);
+  CHECK_NEAR(arena.fighter(ib).health, 100, 1e-3);
+}
+
+TEST(game_words_fight_in_a_scene) {
+  script::Vm vm;
+  script::Stage st;
+  script::installStandardLibrary(vm);
+  script::installSceneApi(vm, st);
+  bool ok = vm.load(R"(
+let me = person(at: vec(0, 0, 0))
+let h = hero(me, health: 110, power: 6, crit: 0, combo: [{windup: 0.17 s, active: 0.1 s, recovery: 0.27 s, reach: 2.2 m, arc: 110 deg}])
+let sword = box(size: vec(0.05, 0.9, 0.02), at: vec(0, 0.5, 0))
+attach sword, to: h, part: "right hand"
+let post = box(size: vec(0.4, 1.6, 0.4), at: vec(0, 0.8, -1.6))
+let dummy = fighter(post, name: "Training Dummy", health: 1000)
+let boar = beast(at: vec(12, 0, 0), body: vec(0.55, 0.5, 1.0), legs: 0.35)
+let pig = fighter(boar, name: "Boar", health: 50, power: 10, mind: {notice: 14 m, speed: 7, attacks: [{windup: 0.6 s, active: 0.3 s, recovery: 0.8 s, reach: 3 m, arc: 40 deg, lunge: 3 m}]})
+let hits = 0
+let dummy_hits = 0
+let deaths = 0
+when "hit"
+  hits += 1
+  if event.target == dummy
+    dummy_hits += 1
+when "death"
+  deaths += 1
+)", "fight.loop");
+  for (auto& p : vm.problems()) std::printf("    %s\n", p.text().c_str());
+  CHECK(ok);
+  CHECK(st.play.arena.count() == 3);
+  CHECK(st.play.hasHero);
+  CHECK(st.beasts.size() == 1);
+  CHECK(st.riders.size() == 1);
+  // one press: one swing at the dummy in front
+  st.play.input.attackPressed = true;
+  for (int i = 0; i < 90; ++i) vm.update(1.0 / 120), st.update(1.0f / 120);
+  CHECK_NEAR(st.play.arena.fighter(1).health, 994, 1e-3);
+  CHECK(!st.play.floaters.empty());
+  vm.update(1.0 / 120);
+  CHECK(vm.global("dummy_hits").n == 1);
+  // the sword rides in the hand: near the body, moved since it was made
+  Vec3 swordAt = st.placed[st.riders[0].things[0].first].position;
+  CHECK(length(swordAt - Vec3(0, 1, 0)) < 1.2f);
+  // the boar notices, charges, and the hero takes a blow
+  for (int i = 0; i < 600; ++i) vm.update(1.0 / 120), st.update(1.0f / 120);
+  CHECK(st.play.arena.fighter(0).health < 110);
+  CHECK(vm.global("hits").n >= 2);
+  // the script's own blow puts the boar down; the script hears it
+  CHECK(vm.load("hurt pig, 1000, by: h", "more.loop"));
+  for (int i = 0; i < 4; ++i) vm.update(1.0 / 120), st.update(1.0f / 120);
+  CHECK(!st.play.arena.fighter(2).alive);
+  CHECK(vm.global("deaths").n == 1);
+}
+
+TEST(game_data_reads_a_table) {
+  namespace fs = std::filesystem;
+  fs::path dir = fs::temp_directory_path() / "loop_game_data_test";
+  fs::create_directories(dir / "data");
+  std::ofstream(dir / "data" / "weapons.json") << R"({"longsword": {"reach": 2.2, "combo": [5, 3, 8]}, "names": ["iron", "steel"]})";
+  script::Vm vm;
+  script::Stage st;
+  script::installStandardLibrary(vm);
+  script::installSceneApi(vm, st);
+  st.folder = dir.string() + "/";
+  bool ok = vm.load(R"(
+let w = data("weapons.json")
+let reach = w.longsword.reach
+let frames = w.longsword.combo.length
+let second = w.names[1]
+)", "data.loop");
+  for (auto& p : vm.problems()) std::printf("    %s\n", p.text().c_str());
+  CHECK(ok);
+  CHECK_NEAR(vm.global("reach").n, 2.2, 1e-9);
+  CHECK(vm.global("frames").n == 3);
+  CHECK(vm.show(vm.global("second")) == "steel");
+  fs::remove_all(dir);
+}

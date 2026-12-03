@@ -79,6 +79,13 @@ class Animator {
   float seatHeight = 0.45f;
   std::function<float(float x, float z)> ground;  // ground height (null = 0)
   float lift = 0;  // stand this far above the ground (a ledge, a dais, the air)
+  // Who steers: by default the person turns to face where they go and moves
+  // by `velocity` themselves. A game that moves a body itself (a fighter who
+  // keeps facing their foe while stepping sideways or back) turns these off:
+  // then `facing` and `position` are its, and the feet still step the way the
+  // body is going, so a side-step looks like one.
+  bool faceVelocity = true;
+  bool moveItself = true;
   // Called when a foot lands: which foot (0 left, 1 right), where, how hard.
   std::function<void(int foot, Vec3 at, float strength)> onFootstep;
 
@@ -91,7 +98,7 @@ class Animator {
   const Skeleton& s_;
   Pose pose_, rest_;
   float phase_ = 0, speed_ = 0, sit_ = 0, breath_ = 0, time_ = 0, lastFootPhase_ = 0;
-  Vec3 headDir_{0, 0, -1};
+  Vec3 headDir_{0, 0, -1}, stepDir_{0, 0, -1};
   Spring sway_;
   int pelvis_, spine_, chest_, neck_, head_, armL_[3], armR_[3], legL_[3], legR_[3];
 };

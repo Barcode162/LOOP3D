@@ -12,6 +12,7 @@
 //   look "golden"
 //   render file: "table.png", quality: "cinema"
 #include <deque>
+#include <functional>
 #include <map>
 #include <memory>
 #include <string>
@@ -19,10 +20,15 @@
 
 #include "engine/anim/anim.h"
 #include "engine/anim/clip.h"
+#include "engine/anim/creature.h"
+#include "engine/anim/moves.h"
 #include "engine/anim/skeleton.h"
 #include "engine/anim/skin.h"
 #include "engine/core/json.h"
 #include "engine/audio/audio.h"
+#include "engine/game/fight.h"
+#include "engine/game/hero.h"
+#include "engine/game/mind.h"
 #include "engine/audio/music.h"
 #include "engine/geometry/terrain.h"
 #include "engine/physics/physics.h"
@@ -87,8 +93,89 @@ struct Stage {
     float speed = 1.4f;
     std::string footSurface;  // "" = from the ground's material
     bool visible = true;
+    // a fighter's body (the game kit): its fighting moves over its walk
+    int fighter = -1;
+    std::unique_ptr<anim::Moves> moves;
+    anim::Act act;
+    std::vector<Transform> joints;  // its joints' world places this step (riders follow them)
   };
   std::vector<Person> people;
+  // Four-legged animals (the word `beast`; engine/anim/creature.h): a trunk
+  // and a head (round shapes), and a neck, a tail and four legs (capsules).
+  struct Beast {
+    std::unique_ptr<anim::Creature> body;
+    std::vector<int> parts;  // placed: trunk, head, then the limbs (neck, tail, each leg's two parts)
+    std::vector<float> lengths;  // each limb's length as made (its capsule stretches to what it spans)
+    Vec3 walkTo{0}, was{0};
+    bool walking = false;
+    float speed = 1.2f;
+    bool visible = true;
+    int fighter = -1;
+  };
+  std::vector<Beast> beasts;
+  void updateBeasts(float dt);
+  // Things that ride on a body (the word `attach`): a sword in a hand, a
+  // lantern at a belt, tusks on a boar's head. Each step they go where their
+  // part goes, turned with it; lamps too.
+  struct Rider {
+    std::vector<std::pair<int, Transform>> things;  // placed things, and where each sits in the part's frame
+    std::vector<std::pair<int, Vec3>> lamps;        // lights, and where
+    char on = 'p';  // 'p' a person's bone, 'h' a person's hand (its blade's grip), 'b' a beast's trunk (0) or head (1)
+    int index = -1, part = -1;
+  };
+  std::vector<Rider> riders;
+  bool partFrame(char on, int index, int part, Transform& out) const;
+  void updateRiders();
+  // ---- The game kit (engine/game; its words: words_game.cpp): fighters,
+  // their minds, the hero the player steers, and what shows each of them.
+  struct Play {
+    game::Arena arena;
+    std::vector<game::Mind> minds;
+    std::vector<int> mindOf;  // each fighter's mind, or -1
+    // what shows each fighter: 'p' a person, 'b' a beast, 't' a thing, 'g' a
+    // model, 'n' nothing; a thing rocks back when struck
+    struct Body {
+      char kind = 'n';
+      int index = -1;
+      float flinch = 0, downFor = 0, level = 0;
+      Vec3 restAt{0};
+      Quat restTurn;
+      std::vector<std::pair<int, Transform>> restParts;  // a model's parts where they stand
+      anim::Spring rock;
+    };
+    std::vector<Body> bodies;
+    bool hasHero = false;
+    game::Hero hero;
+    game::HeroInput input;  // the controls, set by the player each frame (presses wait for a step to take them)
+    game::FollowCamera camera;
+    Vec3 heroWas{0};        // the hero's feet one step ago (the camera blends between)
+    int hands = 1;          // the hero's blades: 1 in one hand, 2 in both, 3 one in each
+    float blade = 1.0f;     // their length (metres)
+    // numbers that rise from a hit and fade
+    struct Floater {
+      Vec3 at{0};
+      float age = 0, amount = 0;
+      bool crit = false, blocked = false, heal = false, mine = false;  // mine: the hero was hit
+    };
+    std::vector<Floater> floaters;
+    std::vector<int> sparks;  // placed: glowing beads flashed where blows land
+    std::vector<float> sparkAge;
+    int nextSpark = 0;
+    float hitStop = 0;  // seconds the fight holds still (a blow landing)
+    float shake = 0;    // how hard the view shakes (it fades)
+    float hitStopTime = 0.06f, hitStopCrit = 0.1f;
+    Rng rng{0x2545f4914f6cdd1dULL};
+  };
+  Play play;
+  // The fight's step, before the bodies are laid out: the controls, the
+  // minds, the swings and what they hit (hits and deaths go to the script).
+  void updatePlay(float dt);
+  // Events for the script (set by the words): "hit", "death", "stand".
+  std::function<void(const char* event, const game::Hit* hit, int fighter)> gameEvent;
+  // Moves a walking body through the world (sliding along walls, stepping up
+  // ledges); `feet` on the floor. The floor under a point (NaN: none).
+  Vec3 moveBody(Vec3 feet, Vec3 move, float radius, float height) const;
+  float floorAt(Vec3 feet) const;
   // A model of several parts (a tree's bark and leaves, a flower, a log, a
   // whole meadow of grass): one handle moves or hides them all.
   // The word `group` makes one too: everything placed in its block (things,

@@ -230,7 +230,14 @@ bool Vm::equal(const Value& a, const Value& b) const {
     case Type::kVec: return a.v[0] == b.v[0] && a.v[1] == b.v[1] && a.v[2] == b.v[2];
     case Type::kObj:
       if (a.isString() && b.isString()) return a.str() == b.str();
-      return a.o == b.o;
+      if (a.o == b.o) return true;
+      // two handles to the same engine thing (the boar a `hit` event names is the boar)
+      if (a.o->kind == ObjKind::kThing && b.o->kind == ObjKind::kThing) {
+        const Thing* ta = static_cast<const Thing*>(a.o);
+        const Thing* tb = static_cast<const Thing*>(b.o);
+        return ta->cls == tb->cls && ta->id == tb->id;
+      }
+      return false;
   }
   return false;
 }
