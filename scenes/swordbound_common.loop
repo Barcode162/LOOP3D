@@ -1,0 +1,53 @@
+# Swordbound's shared words: the data tables, the hero, a class's combo, and the foes from the mob table.
+# Every number comes from data/ (rules, classes, weapons, mobs), so changing a table changes the game.
+use "longsword"
+use "boar"
+use "training_dummy"
+
+let rules = data("rules.json")
+let classes = data("classes.json")
+let weapons = data("weapons.json")
+let mobs = data("mobs.json")
+
+# a class's combo as swings: its frames (at 30 a second) for timing, its reach and arc, each hit's own path
+to class_combo(name)
+  let c = classes[name]
+  let combo = []
+  for each p in c.combo
+    let s = {windup: c.frames[0] / 30, active: c.frames[1] / 30, recovery: c.frames[2] / 30, reach: c.reach, arc: c.arc * 1 deg}
+    if c.thrust: s.thrust = yes
+    for each k in p
+      if k == "from" or k == "to" or k == "tilt"
+        s[k] = p[k] * 1 deg
+      else
+        s[k] = p[k]
+    combo.push(s)
+  return combo
+
+# the hero: a grey stand-in body, a weapon from the table, health from its level, speeds from the rules
+to make_hero(at, weapon_id, level: 1)
+  let w = weapons[weapon_id]
+  let c = classes[w.class]
+  let body = person(at: at, height: 1.8, skin: rgb(0.55, 0.55, 0.56), shirt: rgb(0.42, 0.42, 0.44), trousers: rgb(0.3, 0.3, 0.32))
+  let health = rules.combat.health.base + rules.combat.health.per_level * level
+  let h = hero(body, name: "Wayfarer", health: health, power: w.damage, crit: w.crit, stamina: rules.stamina.max, combo: class_combo(w.class), hands: c.hands, blade: c.reach / 2.2, cadence: 1 / c.swings_per_s, home: at, walk: rules.speeds_mps.walk, run: rules.speeds_mps.run, sprint: rules.speeds_mps.sprint, jump: rules.jump_m, respawn: rules.death.respawn_s)
+  attach(longsword(), to: h, part: "right hand")
+  return h
+
+# a foe from the mob table: its body, its health and blow, its mind (notice, chase delay, leash, attacks)
+# (P1 has one body, the boar; each mob gets its own as the floors are built)
+to spawn_mob(id, at, facing: 0)
+  let m = mobs[id]
+  let body = boar(at: at, facing: facing, hide: rgb(0.24, 0.17, 0.11), back: rgb(0.2, 0.27, 0.12), size: 0.9)
+  let attacks = []
+  for each a in m.mind.attacks
+    let lunge = 0
+    if m.arch == "charger": lunge = a.reach_m
+    attacks.push({windup: a.windup_s, active: a.active_s, recovery: a.recover_s, reach: a.reach_m, arc: a.arc_deg * 1 deg, damage: a.damage_x, lunge: lunge})
+  let mind = {notice: m.mind.notice_m, speed: m.mind.speed_mps, chase_delay: m.mind.chase_delay_s, leash: m.mind.leash_m, give_up: m.mind.give_up_s, attacks: attacks}
+  return fighter(body, name: m.name, health: m.hp, power: m.damage, level: m.level, mind: mind)
+
+# a foe comes back where it began, its table's seconds after it falls
+to respawn_later(f, id)
+  after mobs[id].respawn_s * 1 s
+    revive f

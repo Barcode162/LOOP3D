@@ -1,0 +1,285 @@
+{
+ "combat": {
+  "crit_multiplier": 2,
+  "upgrade_k": {
+   "common": 0.04,
+   "uncommon": 0.04,
+   "rare": 0.04,
+   "legendary": 0.05,
+   "mythic": 0.06
+  },
+  "block_taken": 0.25,
+  "health": {
+   "base": 100,
+   "per_level": 10,
+   "plus_defense": true
+  },
+  "regen_cap": 2.0,
+  "health_regen_base_per_s": 0.01,
+  "stamina_regen_base_per_s": 0.12,
+  "stamina_regen_delay_s": 0.8,
+  "combo_reset_s": 0.8,
+  "combo_buffer_ms": 150,
+  "hitstop_ms": 60,
+  "hitstop_crit_ms": 100,
+  "skill_stagger_s": 0.3
+ },
+ "stamina": {
+  "max": 100,
+  "skill": 35,
+  "block_raise": 5,
+  "block_cooldown_s": 1,
+  "roll": 15,
+  "roll_s": 0.6,
+  "roll_m": 4,
+  "roll_iframes_s": 0.25,
+  "sprint_per_s": 8,
+  "sprint_speed_x": 1.5,
+  "winded_until": 20
+ },
+ "speeds_mps": {
+  "walk": 2,
+  "run": 6,
+  "sprint": 9
+ },
+ "jump_m": 1.2,
+ "class_factor": {
+  "longsword": 1.22,
+  "greatsword": 1.88,
+  "katana": 1.29,
+  "rapier": 1.0
+ },
+ "crit": {
+  "longsword": 0.12,
+  "greatsword": 0.18,
+  "katana": 0.15,
+  "rapier": 0.11
+ },
+ "rarity_factor": {
+  "common": 1.0,
+  "uncommon": 1.2,
+  "rare": 1.5,
+  "legendary": 2.0,
+  "mythic": 2.6
+ },
+ "defense_factor": {
+  "armor": 1.0,
+  "shield": 0.6,
+  "charm": 0.3
+ },
+ "formulas": {
+  "base": "5 + 0.17*L^2",
+  "weapon": "round(base(L)*class*rarity)",
+  "defense": "round(factor*(10+0.7*L^2)*rarity)",
+  "exp_next": "round(20*L^1.7)",
+  "mob_exp": "round(hp*0.075*(L/6)^-0.3)",
+  "mob_hit": "boss_hit*0.17*(0.67/0.17)^rank",
+  "mob_gild_mid": "boss_gild_mid*(0.06+0.09*rank) +-40%",
+  "boss_hit_f4_up": "well_geared(top)*(0.15+0.10*(floor-4)/6)",
+  "well_geared": "100+10*L+2.2*1.2*(10+0.7*L^2)"
+ },
+ "respawn_s": {
+  "mob": 30,
+  "mini": 45,
+  "boss": 90,
+  "palace_mob": 20
+ },
+ "mind": {
+  "chase_delay_s": 0.4,
+  "leash_m": 35,
+  "give_up_s": 8,
+  "types": {
+   "charger": {
+    "notice_m": 14,
+    "speed_mps": 7,
+    "windup_s": 0.6,
+    "reach_m": 3,
+    "arc_deg": 40,
+    "active_s": 0.3,
+    "recover_s": 0.8
+   },
+   "pack": {
+    "notice_m": 16,
+    "speed_mps": 7.5,
+    "windup_s": 0.5,
+    "reach_m": 2.2,
+    "arc_deg": 60,
+    "active_s": 0.2,
+    "recover_s": 0.6
+   },
+   "tank": {
+    "notice_m": 10,
+    "speed_mps": 4.5,
+    "windup_s": 0.8,
+    "reach_m": 3,
+    "arc_deg": 120,
+    "active_s": 0.3,
+    "recover_s": 1.0
+   },
+   "guard": {
+    "notice_m": 12,
+    "speed_mps": 5,
+    "windup_s": 0.7,
+    "reach_m": 2.6,
+    "arc_deg": 90,
+    "active_s": 0.25,
+    "recover_s": 0.8
+   },
+   "shell": {
+    "notice_m": 8,
+    "speed_mps": 4,
+    "windup_s": 0.6,
+    "reach_m": 1.8,
+    "arc_deg": 70,
+    "active_s": 0.2,
+    "recover_s": 0.7
+   },
+   "flyer": {
+    "notice_m": 18,
+    "speed_mps": 6,
+    "windup_s": 0.6,
+    "reach_m": 2.5,
+    "arc_deg": 50,
+    "active_s": 0.25,
+    "recover_s": 0.8
+   },
+   "swarm": {
+    "notice_m": 12,
+    "speed_mps": 6.5,
+    "windup_s": 0.4,
+    "reach_m": 1.5,
+    "arc_deg": 60,
+    "active_s": 0.15,
+    "recover_s": 0.5
+   },
+   "ambush": {
+    "notice_m": 8,
+    "speed_mps": 8,
+    "windup_s": 0.5,
+    "reach_m": 3,
+    "arc_deg": 60,
+    "active_s": 0.25,
+    "recover_s": 0.9
+   },
+   "ranged": {
+    "notice_m": 20,
+    "speed_mps": 4,
+    "windup_s": 0.8,
+    "reach_m": 14,
+    "arc_deg": 20,
+    "active_s": 0.3,
+    "recover_s": 1.0
+   },
+   "caster": {
+    "notice_m": 16,
+    "speed_mps": 4,
+    "windup_s": 0.9,
+    "reach_m": 12,
+    "arc_deg": 30,
+    "active_s": 0.3,
+    "recover_s": 1.1
+   },
+   "support": {
+    "notice_m": 16,
+    "speed_mps": 4,
+    "windup_s": 0.9,
+    "reach_m": 8,
+    "arc_deg": 360,
+    "active_s": 0.3,
+    "recover_s": 1.2
+   },
+   "leaper": {
+    "notice_m": 14,
+    "speed_mps": 6.5,
+    "windup_s": 0.6,
+    "reach_m": 5,
+    "arc_deg": 50,
+    "active_s": 0.25,
+    "recover_s": 0.9
+   }
+  }
+ },
+ "death": {
+  "respawn_s": 3,
+  "loses": "nothing"
+ },
+ "unlocks": {
+  "block": 1,
+  "class_skills": 21,
+  "heal": 50
+ },
+ "price": {
+  "anchors": [
+   [
+    1,
+    100
+   ],
+   [
+    5,
+    255
+   ],
+   [
+    9,
+    450
+   ],
+   [
+    21,
+    2750
+   ],
+   [
+    36,
+    9000
+   ],
+   [
+    43,
+    18000
+   ]
+  ],
+  "above_43_per_level": 1.13,
+  "last_shop_level": 65,
+  "above_65": "same as 65",
+  "round": {
+   "below_1000": 5,
+   "else": 50
+  }
+ },
+ "sell": {
+  "share": 0.2,
+  "tier_x": {
+   "common": 1,
+   "uncommon": 1.5,
+   "rare": 2.5,
+   "legendary": 5
+  },
+  "material_share": 0.01,
+  "catalyst_share": 0.1
+ },
+ "drops": {
+  "mob_common": 0.04,
+  "mob_uncommon": 0.02,
+  "pack": 0.02,
+  "relic": 0.0001,
+  "tome_mob": 0.00083056,
+  "tome_boss": 0.0025,
+  "boss_uncommon": 0.06,
+  "boss_rare_shield": 0.03,
+  "boss_rare_weapon": 0.01,
+  "boss_legendary": 0.001,
+  "boss_token": 0.25,
+  "boss_catalyst": 0.02,
+  "boss_scroll": 0.03,
+  "mini_rare": 0.03,
+  "mini_uncommon": 0.03,
+  "mini_scroll": 0.015
+ },
+ "day": {
+  "length_min": 48,
+  "windows_min": 3,
+  "windows": [
+   "dawn",
+   "noon",
+   "dusk",
+   "midnight"
+  ]
+ }
+}

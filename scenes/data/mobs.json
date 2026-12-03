@@ -1,0 +1,353 @@
+{
+ "thicket_boar": {
+  "name": "Thicket Boar",
+  "kind": "mob",
+  "floor": 1,
+  "level": 2,
+  "arch": "charger",
+  "hp": 50,
+  "damage": 10,
+  "exp": 4,
+  "gild": [
+   1,
+   5
+  ],
+  "respawn_s": 30,
+  "beh": "Charges in straight lines; teaches the roll",
+  "look": "Small round boar with a bristly moss-green back and stubby tusks",
+  "mind": {
+   "type": "charger",
+   "notice_m": 14,
+   "speed_mps": 7,
+   "chase_delay_s": 0.4,
+   "leash_m": 35,
+   "give_up_s": 8,
+   "attacks": [
+    {
+     "id": "charge",
+     "name": "charge",
+     "reach_m": 3,
+     "arc_deg": 40,
+     "windup_s": 0.6,
+     "active_s": 0.3,
+     "recover_s": 0.8,
+     "damage_x": 1.0,
+     "weight": 2
+    }
+   ]
+  }
+ },
+ "shore_crab": {
+  "name": "Shore Crab",
+  "kind": "mob",
+  "floor": 1,
+  "level": 3,
+  "arch": "shell",
+  "hp": 65,
+  "damage": 10,
+  "exp": 6,
+  "gild": [
+   1,
+   5
+  ],
+  "respawn_s": 30,
+  "beh": "Pinch and shell guard; the best first farm",
+  "look": "Sand-coloured crab with a spiral shell on its back and one big claw",
+  "mind": {
+   "type": "shell",
+   "notice_m": 8,
+   "speed_mps": 4,
+   "chase_delay_s": 0.4,
+   "leash_m": 35,
+   "give_up_s": 8,
+   "attacks": [
+    {
+     "id": "pinch",
+     "name": "pinch",
+     "reach_m": 1.8,
+     "arc_deg": 70,
+     "windup_s": 0.6,
+     "active_s": 0.2,
+     "recover_s": 0.7,
+     "damage_x": 1.0,
+     "weight": 2
+    }
+   ]
+  }
+ },
+ "glade_wolf": {
+  "name": "Glade Wolf",
+  "kind": "mob",
+  "floor": 1,
+  "level": 5,
+  "arch": "pack",
+  "hp": 120,
+  "damage": 20,
+  "exp": 10,
+  "gild": [
+   3,
+   5
+  ],
+  "respawn_s": 30,
+  "beh": "Hunts in pairs",
+  "look": "Lean grey wolf with green-tipped fur and amber eyes",
+  "mind": {
+   "type": "pack",
+   "notice_m": 16,
+   "speed_mps": 7.5,
+   "chase_delay_s": 0.4,
+   "leash_m": 35,
+   "give_up_s": 8,
+   "attacks": [
+    {
+     "id": "lunging_bite",
+     "name": "lunging bite",
+     "reach_m": 2.2,
+     "arc_deg": 60,
+     "windup_s": 0.5,
+     "active_s": 0.2,
+     "recover_s": 0.6,
+     "damage_x": 1.0,
+     "weight": 2
+    }
+   ]
+  }
+ },
+ "ironhide_bear": {
+  "name": "Ironhide Bear",
+  "kind": "mob",
+  "floor": 1,
+  "level": 7,
+  "arch": "tank",
+  "hp": 200,
+  "damage": 35,
+  "exp": 16,
+  "gild": [
+   5,
+   10
+  ],
+  "respawn_s": 30,
+  "beh": "Two attacks: swipe and slam",
+  "look": "Brown bear with iron-grey plates of hardened hide on its shoulders and red eyes",
+  "mind": {
+   "type": "tank",
+   "notice_m": 10,
+   "speed_mps": 4.5,
+   "chase_delay_s": 0.4,
+   "leash_m": 35,
+   "give_up_s": 8,
+   "attacks": [
+    {
+     "id": "swipe",
+     "name": "swipe",
+     "reach_m": 3,
+     "arc_deg": 120,
+     "windup_s": 0.8,
+     "active_s": 0.3,
+     "recover_s": 1.0,
+     "damage_x": 1.0,
+     "weight": 2
+    },
+    {
+     "id": "slam",
+     "name": "slam",
+     "reach_m": 3,
+     "arc_deg": 120,
+     "windup_s": 1.0,
+     "active_s": 0.3,
+     "recover_s": 1.2,
+     "damage_x": 1.4,
+     "weight": 1
+    }
+   ]
+  }
+ },
+ "ruin_sentry": {
+  "name": "Ruin Sentry",
+  "kind": "mob",
+  "floor": 1,
+  "level": 9,
+  "arch": "guard",
+  "hp": 275,
+  "damage": 25,
+  "exp": 20,
+  "gild": [
+   10,
+   15
+  ],
+  "respawn_s": 30,
+  "beh": "Raises its shield; punish after it swings",
+  "look": "Walking suit of mossy stone armor with a tower shield and a short sword",
+  "mind": {
+   "type": "guard",
+   "notice_m": 12,
+   "speed_mps": 5,
+   "chase_delay_s": 0.4,
+   "leash_m": 35,
+   "give_up_s": 8,
+   "attacks": [
+    {
+     "id": "shield_slam",
+     "name": "shield slam",
+     "reach_m": 2.6,
+     "arc_deg": 90,
+     "windup_s": 0.7,
+     "active_s": 0.25,
+     "recover_s": 0.8,
+     "damage_x": 1.0,
+     "weight": 2
+    },
+    {
+     "id": "sword_cut",
+     "name": "sword cut",
+     "reach_m": 2.6,
+     "arc_deg": 90,
+     "windup_s": 0.9,
+     "active_s": 0.25,
+     "recover_s": 1.0,
+     "damage_x": 1.4,
+     "weight": 1
+    }
+   ]
+  }
+ },
+ "barrow_knight": {
+  "name": "Barrow Knight",
+  "kind": "mob",
+  "floor": 1,
+  "level": 11,
+  "arch": "guard",
+  "hp": 450,
+  "damage": 40,
+  "exp": 30,
+  "gild": [
+   10,
+   20
+  ],
+  "respawn_s": 30,
+  "beh": "Spear thrusts; three guard the hall",
+  "look": "Tall dark-iron knight with a spear, a tattered green cape and a glowing visor slit",
+  "mind": {
+   "type": "guard",
+   "notice_m": 12,
+   "speed_mps": 5,
+   "chase_delay_s": 0.4,
+   "leash_m": 35,
+   "give_up_s": 8,
+   "attacks": [
+    {
+     "id": "spear_thrust",
+     "name": "spear thrust",
+     "reach_m": 2.6,
+     "arc_deg": 90,
+     "windup_s": 0.7,
+     "active_s": 0.25,
+     "recover_s": 0.8,
+     "damage_x": 1.0,
+     "weight": 2
+    },
+    {
+     "id": "sweep",
+     "name": "sweep",
+     "reach_m": 2.6,
+     "arc_deg": 90,
+     "windup_s": 0.9,
+     "active_s": 0.25,
+     "recover_s": 1.0,
+     "damage_x": 1.4,
+     "weight": 1
+    }
+   ]
+  }
+ },
+ "alpha_fangmaw": {
+  "name": "Alpha Fangmaw",
+  "kind": "mini",
+  "floor": 1,
+  "level": 10,
+  "hp": 1500,
+  "damage": 25,
+  "exp": 70,
+  "gild": [
+   20,
+   46
+  ],
+  "respawn_s": 45,
+  "look": "Huge white wolf with a scarred muzzle and a necklace of fang-shaped stones",
+  "mind": {
+   "type": "mini",
+   "notice_m": 20,
+   "speed_mps": 6.5,
+   "chase_delay_s": 0.4,
+   "leash_m": 35,
+   "give_up_s": 8,
+   "attacks": [
+    {
+     "id": "leaping_bite",
+     "name": "Leaping Bite",
+     "text": "a leap of 6 m, 0.7 s wind-up",
+     "windup_s": 0.7,
+     "phase": false,
+     "damage_x": 1.0
+    },
+    {
+     "id": "howl",
+     "name": "Howl",
+     "text": "calls two Glade Wolves, once every 30 s",
+     "windup_s": 30.0,
+     "phase": false,
+     "damage_x": 1.25
+    }
+   ]
+  }
+ },
+ "gorran": {
+  "name": "Gorran the Bandit King",
+  "kind": "boss",
+  "floor": 1,
+  "level": 12,
+  "hp": 3500,
+  "damage": 60,
+  "exp": 170,
+  "gild": [
+   75,
+   105
+  ],
+  "respawn_s": 90,
+  "look": "Hulking bandit in a patched red tunic with a crown of bent nails, a rusted axe and a round shield",
+  "mind": {
+   "type": "boss",
+   "notice_m": 20,
+   "speed_mps": 5,
+   "chase_delay_s": 0.4,
+   "leash_m": 35,
+   "give_up_s": 8,
+   "attacks": [
+    {
+     "id": "axe_sweep",
+     "name": "Axe Sweep",
+     "text": "a 140° arc, 0.9 s wind-up",
+     "windup_s": 0.9,
+     "phase": false,
+     "damage_x": 1.0
+    },
+    {
+     "id": "shield_bash",
+     "name": "Shield Bash",
+     "text": "2.5 m, stuns 0.5 s, 0.7 s wind-up",
+     "windup_s": 0.5,
+     "phase": false,
+     "damage_x": 1.25
+    },
+    {
+     "id": "war_cry",
+     "name": "War Cry",
+     "text": "at half health his knights deal +20% and a fourth joins",
+     "windup_s": null,
+     "phase": true,
+     "damage_x": null
+    }
+   ]
+  }
+ }
+}

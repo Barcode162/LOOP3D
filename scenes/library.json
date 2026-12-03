@@ -200,6 +200,16 @@
   "what": "a steel pedal bin with a soft-close lid"
  },
  {
+  "about": "boar(at, facing, hide, back, size, speed) makes a beast (it walks, trots, winds up, charges and falls) and attaches its snout, tusks, ears and eyes to its head and a ridge of bristles (coloured `back`) to its back. It faces -z at facing 0. Gives back the beast, so `fighter(boar(at: ...), health: 60)` makes it fight. `size` scales it (1: 0.85 m at the shoulder).",
+  "credit": "J Production, made in Loop3D",
+  "from": "Swordbound, the Training Yard (2026-12-03)",
+  "kind": "model",
+  "licence": "our own work, free for every J Production project",
+  "name": "boar",
+  "place": "boar(AT)",
+  "what": "a wild boar: a heavy bristled body on short legs, a long snout, upturned tusks and pricked ears"
+ },
+ {
   "about": "book_glasses(at, turn) lays it on `at`: the book 0.24 x 0.16 m.",
   "credit": "J Production, made in Loop3D",
   "from": "The Loft (2026-11-18)",
@@ -608,6 +618,16 @@
   "name": "laundry_basket",
   "place": "laundry_basket(AT)",
   "what": "a tall woven laundry basket with a lid, a shirt sleeve caught under it"
+ },
+ {
+  "about": "longsword(at, turn, steel, grip, blade) makes it round its grip (where the hand closes), its blade up along +y and its edges along +z, so `attach(sword, to: hero, part: \"right hand\")` puts it in the hand as it is. `steel` is the blade's metal (\"iron\", \"steel\"), `grip` the leather's colour, `blade` its length (0.9 m: 1.15 m pommel to point).",
+  "credit": "J Production, made in Loop3D",
+  "from": "Swordbound, the Training Yard (2026-12-03)",
+  "kind": "model",
+  "licence": "our own work, free for every J Production project",
+  "name": "longsword",
+  "place": "longsword(AT)",
+  "what": "a longsword: a long two-edged blade, a cross guard, a leather grip and a wheel pommel"
  },
  {
   "about": "lounge_chair(at, turn, leather, wood) stands it on `at`, facing -z: 0.84 m wide, 0.85 m tall at the back.",
@@ -1468,6 +1488,16 @@
   "name": "timber_joists",
   "place": "timber_joists(AT, width: 9, depth: 12, top: 6, spacing: 0.6, timber: \"oak\", seed: 1)",
   "what": "a ceiling of boards laid on joists, seen from below as ribs"
+ },
+ {
+  "about": "training_dummy(at, turn, straw, sack) stands one on `at`, its face towards -z: an oak post on crossed feet, a straw body bound with rope, arms out to the sides and a sack head tied at the neck (1.75 m tall). As a fighter's body it rocks on its feet when struck and settles.",
+  "credit": "J Production, made in Loop3D",
+  "from": "Swordbound, the Training Yard (2026-12-03)",
+  "kind": "piece",
+  "licence": "our own work, free for every J Production project",
+  "name": "training_dummy",
+  "place": "training_dummy(AT)",
+  "what": "a straw training dummy on a post, with a sack head and straw arms, for practising blows"
  },
  {
   "about": "window_seat(at, length, wood, cushion, cover) stands it on `at` (the middle of its back, on the floor, against the glass). It runs `length` along x and 0.55 m towards -z, 0.45 m high (0.53 m with the cushion). A recessed dark plinth carries an oak box whose front is cut into flat drawer fronts about 0.9 m wide with thin shadow gaps; the top is one thick board with a softly rounded front edge. With `cushion: yes` an 8 cm seat cushion with rounded edges lies on it. The `seat` socket is the top, at (at.x, 0.45, at.z - 0.275).",

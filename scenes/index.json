@@ -391,6 +391,31 @@
    }
   },
   {
+   "name": "swordbound",
+   "title": "Swordbound",
+   "description": "",
+   "start": "yard",
+   "scenes": [
+    {
+     "name": "yard",
+     "title": "Swordbound: the Training Yard",
+     "still": false
+    }
+   ],
+   "library": [
+    "swordbound_common"
+   ],
+   "order": 100,
+   "settings": {
+    "cam.shake": 0,
+    "cam.smoothing": 18
+   },
+   "build": {
+    "scenesDir": "places",
+    "libraryDir": "places"
+   }
+  },
+  {
    "name": "template",
    "title": "New Project",
    "description": "",

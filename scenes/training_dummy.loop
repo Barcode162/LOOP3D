@@ -1,0 +1,39 @@
+# training_dummy · a straw training dummy on a post, with a sack head and straw arms, for practising blows
+# training_dummy(at, turn, straw, sack) stands one on `at`, its face towards -z: an oak post on crossed feet, a straw
+# body bound with rope, arms out to the sides and a sack head tied at the neck (1.75 m tall). As a fighter's body it
+# rocks on its feet when struck and settles.
+#
+# kind: piece
+# place: training_dummy(AT)
+# credit: J Production, made in Loop3D
+# licence: our own work, free for every J Production project
+# from: Swordbound, the Training Yard (2026-12-03)
+# tags: dummy, target, training, straw, yard, fight
+# size: chair
+# seeds: none, the same every time
+to training_dummy(at: vec(0, 0, 0), turn: 0, straw: rgb(0.7, 0.57, 0.3), sack: rgb(0.52, 0.43, 0.3))
+  let wood = material(like: "old wood")
+  let hay = material(like: "fabric", color: straw, roughness: 0.95, sheen: 0.5)
+  let cloth = material(like: "fabric", color: sack, roughness: 0.95, sheen: 0.3)
+  let rope = material(color: rgb(0.36, 0.27, 0.16), roughness: 0.9)
+  let g = group(at: at, turn: turn)
+    # crossed feet and the post
+    box(size: vec(0.8, 0.08, 0.11), at: vec(0, 0.04, 0), round: 0.01, material: wood)
+    box(size: vec(0.11, 0.08, 0.8), at: vec(0, 0.04, 0), round: 0.01, material: wood)
+    cylinder(radius: 0.05, height: 1.5, at: vec(0, 0.75, 0), material: wood, sides: 12)
+    # the straw body, swelling at the chest, bound with rope
+    lathe([vec(0.05, 0), vec(0.17, 0.04), vec(0.21, 0.22), vec(0.2, 0.4), vec(0.15, 0.52), vec(0.06, 0.57), vec(0, 0.58)], segments: 16, at: vec(0, 0.86, 0), material: hay)
+    for each y in [0.98, 1.2]
+      ring(radius: 0.205, thickness: 0.012, at: vec(0, y, 0), material: rope, sides: 16)
+    for each k in [0, 1, 2, 3, 4, 5]
+      cone(radius: 0.035, height: 0.12, at: vec(sin(k * 1.047) * 0.13, 0.82, cos(k * 1.047) * 0.13), rotation: vec(0, 3.1416, 0), material: hay, sides: 6, collide: no)
+    # arms out to the sides, a tuft of straw at each end
+    capsule(radius: 0.055, height: 0.95, at: vec(0, 1.3, 0), rotation: vec(0, 0, 1.5708), material: hay, sides: 10, collide: no)
+    for each s in [-1, 1]
+      ring(radius: 0.056, thickness: 0.01, at: vec(s * 0.38, 1.3, 0), rotation: vec(0, 0, 1.5708), material: rope, sides: 10)
+      cone(radius: 0.06, height: 0.12, at: vec(s * 0.53, 1.3, 0), rotation: vec(0, 0, s * -1.5708), material: hay, sides: 8, collide: no)
+    # the sack head, tied at the neck
+    sphere(radius: 0.13, at: vec(0, 1.6, 0), scale: vec(1, 1.12, 0.95), material: cloth, sides: 18, collide: no)
+    ring(radius: 0.06, thickness: 0.014, at: vec(0, 1.47, 0), material: rope, sides: 12)
+    cone(radius: 0.05, height: 0.07, at: vec(0, 1.75, 0), material: cloth, sides: 8, collide: no)
+  return g

@@ -1,0 +1,81 @@
+# Swordbound P1: the Training Yard. A packed-earth yard in morning sun, three straw dummies to learn the
+# longsword's four-hit combo on, and a Thicket Boar out in the field beyond the fence. The hero, the sword,
+# the boar and every number come from swordbound_common (and so from data/).
+use "swordbound_common"
+title "Swordbound: the Training Yard"
+
+sky "physical", haze: 0.3
+sun elevation: 38 deg, toward: 140 deg
+fog density: 0.004, top: 30, color: rgb(0.8, 0.85, 0.9)
+sound "birds", volume: 0.35
+sound "wind", volume: 0.15
+
+# ---- the land: grass all round, the yard's packed earth, a fence with its gap to the north
+ground 160, material: "grass"
+let earth = material(like: "soil", color: rgb(0.42, 0.33, 0.24), roughness: 0.95)
+box size: vec(26, 0.04, 24), at: vec(0, 0.02, 0), material: earth, collide: no
+let rail = material(like: "old wood")
+to fence_run(a, b)
+  let d = b - a
+  let n = round(length(d) / 2.6)
+  for i from 0 to n
+    let p = a + d * (i / n)
+    box size: vec(0.14, 1.2, 0.14), at: p + vec(0, 0.6, 0), material: rail
+  let mid = (a + b) / 2
+  let turn = atan(d.x, d.z)
+  for each y in [0.55, 1.0]
+    box size: vec(0.06, 0.1, length(d)), at: mid + vec(0, y, 0), turn: turn, material: rail
+fence_run(vec(-13, 0, 12), vec(-3, 0, 12))
+fence_run(vec(3, 0, 12), vec(13, 0, 12))
+fence_run(vec(-13, 0, -12), vec(-13, 0, 12))
+fence_run(vec(13, 0, -12), vec(13, 0, 12))
+fence_run(vec(-13, 0, -12), vec(-4, 0, -12))
+fence_run(vec(4, 0, -12), vec(13, 0, -12))
+
+# trees round the field, and a few rocks
+for each t in [vec(-20, 0, -30), vec(-28, 0, -12), vec(22, 0, -26), vec(30, 0, -6), vec(-24, 0, 18), vec(26, 0, 20), vec(-8, 0, -40), vec(12, 0, -42)]
+  tree(kind: "oak", at: t, height: 9, variant: round(abs(t.x)) % 4)
+rock size: 1.2, at: vec(-9, 0, -24), seed: 3, material: "mossy stone"
+rock size: 0.8, at: vec(8, 0, -30), seed: 7, material: "mossy stone"
+
+# ---- the Spire Gate (a stand-in: two stone pillars and a lintel in the south fence's gap): where the hero stands up again
+let gate_stone = material(like: "stone", color: rgb(0.55, 0.53, 0.5))
+let gate_glow = material(color: rgb(0.5, 0.7, 1.0), glow: rgb(0.5, 0.75, 1.0) * 30)
+for each s in [-1, 1]
+  box size: vec(0.7, 4, 0.7), at: vec(s * 2.3, 2, 12.6), material: gate_stone, round: 0.05
+box size: vec(5.4, 0.6, 0.9), at: vec(0, 4.3, 12.6), material: gate_stone, round: 0.05
+box size: vec(3.8, 0.06, 0.06), at: vec(0, 3.9, 12.6), material: gate_glow, collide: no
+let gate = vec(0, 0, 9)
+
+# ---- the hero: the grey stand-in with the iron longsword (data: weapons.iron_longsword)
+let h = make_hero(gate, "iron_longsword", level: 1)
+
+# ---- three straw dummies in a row, facing the gate
+let dummies = []
+for each x in [-4, 0, 4]
+  let d = training_dummy(at: vec(x, 0, 1), turn: 180 deg)
+  dummies.push(fighter(d, name: "Training Dummy", health: 100000))
+
+# ---- the Thicket Boar, out in the field (data: mobs.thicket_boar)
+let pig = spawn_mob("thicket_boar", vec(0, 0, -24), facing: 180 deg)
+
+# ---- Captain Rusk's lessons
+line "Captain Rusk", "Walk to a dummy. Tap Attack, or click, to swing. Keep going for a four-hit combo."
+let dummy_hits = 0
+let told_defence = no
+when "hit"
+  if event.by == h
+    for each d in dummies
+      if event.target == d
+        dummy_hits += 1
+    if dummy_hits >= 6 and not told_defence
+      told_defence = yes
+      line "Captain Rusk", "Good. Hold Block, or right click: it takes most of a hit. Roll with the Roll button, or F."
+      after 6 s
+        line "Captain Rusk", "The boar in the field chases where you were. Walk circles round it and its charge misses."
+when "death"
+  if event.fighter == pig
+    line "Captain Rusk", "Clean work. It'll be back in thirty seconds."
+    respawn_later(pig, "thicket_boar")
+  else if event.fighter == h
+    line "Captain Rusk", "Up you get. The gate brings you back."
