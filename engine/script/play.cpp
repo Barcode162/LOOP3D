@@ -300,26 +300,28 @@ bool Stage::partFrame(char on, int index, int part, Transform& out) const {
 }
 
 void Stage::updateRiders() {
-  for (Rider& r : riders) {
-    Transform at;
-    bool shown = partFrame(r.on, r.index, r.part, at);
-    for (auto& [pi, off] : r.things) {
-      Placed& p = placed[pi];
-      if (!shown) {
-        if (p.visible) p.visible = false, updateTransform(pi);
-        continue;
-      }
-      p.visible = true;
-      p.position = at.position + at.rotation.rotate(off.position);
-      p.quat = at.rotation * off.rotation;
-      p.useQuat = true;
-      updateTransform(pi);
+  for (Rider& r : riders) updateRider(r);
+}
+
+void Stage::updateRider(Rider& r) {
+  Transform at;
+  bool shown = partFrame(r.on, r.index, r.part, at);
+  for (auto& [pi, off] : r.things) {
+    Placed& p = placed[pi];
+    if (!shown) {
+      if (p.visible) p.visible = false, updateTransform(pi);
+      continue;
     }
-    for (auto& [li, off] : r.lamps) {
-      if (li < 0 || li >= static_cast<int>(scene.lights.size()) || !shown) continue;
-      scene.lights[li].position = at.position + at.rotation.rotate(off);
-      ++lightsVersion;
-    }
+    p.visible = true;
+    p.position = at.position + at.rotation.rotate(off.position);
+    p.quat = at.rotation * off.rotation;
+    p.useQuat = true;
+    updateTransform(pi);
+  }
+  for (auto& [li, off] : r.lamps) {
+    if (li < 0 || li >= static_cast<int>(scene.lights.size()) || !shown) continue;
+    scene.lights[li].position = at.position + at.rotation.rotate(off);
+    ++lightsVersion;
   }
 }
 

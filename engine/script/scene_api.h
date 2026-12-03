@@ -126,6 +126,7 @@ struct Stage {
   std::vector<Rider> riders;
   bool partFrame(char on, int index, int part, Transform& out) const;
   void updateRiders();
+  void updateRider(Rider& r);  // one rider onto its part, now
   // ---- The game kit (engine/game; its words: words_game.cpp): fighters,
   // their minds, the hero the player steers, and what shows each of them.
   struct Play {

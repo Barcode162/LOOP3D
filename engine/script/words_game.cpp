@@ -601,6 +601,8 @@ void registerGame(Vm& vm) {
           r.lamps.push_back({li, off.position + off.rotation.rotate(unturn.rotate(s.scene.lights[li].position - g.position))});
     }
     s.riders.push_back(std::move(r));
+    // it sits on its part at once (a hand's grip is only known once the body has moved)
+    if (s.riders.back().on != 'h') s.updateRider(s.riders.back());
     return Value();
   }, "attach(thing, to: body, part, at, turn): a shape or a model rides on a body's part: a sword in \"right hand\", a lantern at the \"pelvis\", "
      "tusks on a beast's \"head\" (made round the place it is attached at)");

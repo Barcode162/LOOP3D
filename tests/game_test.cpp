@@ -233,3 +233,24 @@ let second = w.names[1]
   CHECK(vm.show(vm.global("second")) == "steel");
   fs::remove_all(dir);
 }
+
+// a bug fixed (2026-12-03): what is attached to a beast sat where it was made
+// until the first frame; it sits on its part from the moment it is attached
+TEST(game_attach_sits_on_its_part_at_once) {
+  script::Vm vm;
+  script::Stage st;
+  script::installStandardLibrary(vm);
+  script::installSceneApi(vm, st);
+  bool ok = vm.load(R"(
+let b = beast(at: vec(5, 0, 3), head: vec(0.3, 0.3, 0.4))
+let tusk = sphere(radius: 0.02, collide: no)
+attach tusk, to: b, part: "head", at: vec(0, 0, -0.25)
+)", "attach.loop");
+  for (auto& p : vm.problems()) std::printf("    %s\n", p.text().c_str());
+  CHECK(ok);
+  CHECK(st.riders.size() == 1);
+  const script::Stage::Placed& p = st.placed[st.riders[0].things[0].first];
+  const Transform& head = st.beasts[0].body->head;
+  CHECK(length(p.position - (head.position + head.rotation.rotate(Vec3(0, 0, -0.25)))) < 1e-4f);
+  CHECK(length(p.position - Vec3(0, 0, -0.25)) > 3);  // not left where it was made
+}
