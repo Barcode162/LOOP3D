@@ -8,5 +8,5 @@ touch:    projects/swordbound, engine/game, engine/anim/moves.h, engine/anim/mov
 pictures: no
 expected: 600
 started:  2026-12-03T10:11Z
-updated:  2026-12-03T23:11Z
-note:     P1 playable: the Training Yard (projects/swordbound) with the boar, dummies and longsword from the library, data tables from the private pack (keep-list only) on the web; checked in a browser; publishing next. LOG: 2026-12-03 Swordbound P1: the Training Yard playable on the phone (hero, longsword combo from the tables, dummies, Thicket Boar), the fight kit's words, data on the web, step-in swings
+updated:  2026-12-03T23:20Z
+note:     P1 published: the Training Yard is live (#yard) and on the recording page; waiting for the owner to play it (the P1 gate); then P2. LOG: 2026-12-03 Swordbound P1 live: the Training Yard on the phone (grey hero, longsword combo from the tables, dummies, Thicket Boar), the fight kit's words, data tables on the web, step-in swings, keys run

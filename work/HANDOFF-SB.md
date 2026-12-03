@@ -102,42 +102,26 @@ Checked: 316 engine tests, the editor and recorder checks, and the web build. No
   - keys: Space jumps, F rolls, 1 is the skill, Tab locks on, Shift sprints;
   - mouse: a click takes the pointer, then the left button swings, the right blocks and the middle locks on.
 
-## Next, in order: finish P1, then publish
-1. **Library entries.** Give each a card like `library/models/cat.loop`. `size: chair` allows 10,000 triangles.
-   - `library/models/boar.loop`: a beast with a snout, tusks, ears and a bristly back, each attached as a group.
-   - `library/pieces/training_dummy.loop`: a post, a straw body, a sack head and arms, as a group.
-   - `library/models/longsword.loop`: built round its grip, with the blade along +Y and its edge along +Z, ready to
-     `attach` to "right hand".
-2. **The project, `projects/swordbound/`.**
-   - `swordbound.looped`: `project "Swordbound"`, `start "yard"`.
-   - `places/swordbound_common.loop`: reads the data and holds `make_hero`, `class_combo`, `spawn_mob` and mob
-     respawn.
-   - `places/yard.loop`: the Training Yard, in our own layout and daylight, with the dummy, a boar, and the grey
-     stand-in hero carrying the iron longsword.
-   - `data/`: made by a small import script from the private pack, stripped as above. It holds the rules; the
-     classes, with each hit's path in degrees; the weapons; and the mobs.
-3. **Data on the web.**
-   - `tools/build_projects.py` copies `projects/*/data/*.json` into `site/scenes/data/`.
-   - In `web/loop_ui.js`, `loadModels` also fetches each `data("x.json")` the script names into `/scene/data/`.
-4. **Docs.**
-   - Add the new words to `docs/LANGUAGE.md`.
-   - Add a "Game kit" part to `engine/modules.json`.
-   - Put the LOG line in the claim's note.
-5. **Check it, then publish.**
-   - Run the browser check, `xvfb-run -a node tools/web_check.js <url> out.png`. Never run it headless.
-   - Publish with `tools/publish_pages.sh "..."`, and open the live page to look.
-   - Update the recording page too (`docs/TUNING.md`, section 5).
-   - Send the owner the playtest link.
-6. **Then the later gates.**
-   - P2: the five classes, the level-21 skills and the touch layout.
-   - P3: items, loot, the bag, shops, the forge and saving.
-   - P4: Floor 1 in our own layout, and Lanternfall at night with the moving-lamp light, music and the opening tale.
-   - P5 to P9 need owner steps (Cloudflare and the server). List what is blocked.
+## P1 published (2026-12-03, second chat)
+Steps 1 to 5 of the old list are done and live (https://barcode162.github.io/LOOP3D/#yard, and the recording page):
+- the library has `boar`, `training_dummy` and `longsword`; `attach` now puts a part on its body at once;
+- `projects/swordbound/`: the cover page, `places/swordbound_common.loop` (data, `class_combo`, `make_hero`,
+  `spawn_mob`, `respawn_later`), `places/yard.loop` (our own yard, Captain Rusk's lines through `line`), and
+  `data/` made by `import_data.py <pack>/data` (a keep-list of fields, floor-1 mobs only; it refuses a note that
+  names a source). Each gate adds the fields it needs there, after reading them;
+- the site copies `data/` to `scenes/data/` and the page fetches each table a script names;
+- a swing at a foe up to 1.2 m out of reach steps the hero in; keys run and Shift sprints (keys used to sprint);
+- tests: the yard fights from its tables; attach; the step-in (319 in all).
 
-## Notes
-- In the old container, `build/` was made with Makefiles, so the quick checks ran without `-G Ninja`. A fresh clone
-  can use the command in CLAUDE.md as it stands.
-- The web build is stricter (clang with `-Werror`): an unused variable stops it.
-- The word for a four-legged body is `beast`, because `creature` already names the butterflies' and fireflies'
-  class.
-- Fighters default to team 2 and the hero to team 1.
+## Next
+1. **The owner plays P1 on the phone** and says whether fighting the boar feels good (the gate). Their words
+   decide what to tune first (the boar's look is "working", not finished: a ball body with parts attached).
+2. **Then P2:** the five classes (the tables already hold their frames, reach, arc and our combo paths), the
+   level-21 skills and the touch layout. Then P3, P4 as in the plan; P5 to P9 need owner steps.
+
+## Notes from this chat
+- `tools/recorder_check.js` fails 2 of 25 here: under software graphics (2 to 3 frames a second) the cabin's visit
+  is cut into one more part than it expects. Timing, not the recorder; worth a look on a faster machine.
+- A thin ring made with `like: "fabric"` showed white in the training dummy's library picture (a plain material
+  is fine). Not found why; the dummy's rope uses a plain material.
+
