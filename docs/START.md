@@ -19,9 +19,10 @@ reply short: what changed, what to look at on the phone, what's next, and "a new
 
 ## 3. Where we are (the deployer rewrites this section each time it ships; keep it under 15 lines)
 *Last written 2026-12-03.*
-- **The restart (2026-12-03, the owner's word):** the engine is being rebuilt on new foundations.
-  `docs/FOUNDATION.md` is the plan, read right after NORTH; it replaces the priorities below, `docs/PIPELINE.md`
-  and PLAN's order (all kept as history). **Next: goal 1 (the new engine opens on the phone), on the owner's go.**
+- **The upgrade and Swordbound (2026-12-03, the owner's word, the reins):** the engine is upgraded in place to
+  the bar in `docs/FOUNDATION.md` (read right after NORTH; it replaces the priorities below, `docs/PIPELINE.md`
+  and PLAN's order), keeping the moving lamp light the owner liked. Swordbound is being built in full
+  (`projects/swordbound/`; the plan pack is in the private `Barcode162/SwordBound` repo).
 - **Top priority: the Loft** (`projects/loft/`, PLAN "Now"). Goals 1 to 8 are in: the shell, night, the upper
   floor and stair, stair strips, the bones, pools of warm light, the city through the glass, furnished from 62
   library entries, and the room mirrored in the glass (M60). Lamp work is 25 against the Phone budget's 24 (the

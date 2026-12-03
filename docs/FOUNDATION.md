@@ -4,9 +4,13 @@ The owner's word, 2026-12-03: *completely restart, because the lighting is wrong
 vision, so Loop3D becomes far more than it is. Use what's here as a stepping stone, but replace it: new
 foundations made of better material.*
 
-**Status: proposed 2026-12-03, waiting for the owner's go on goal 1.** Once agreed, this page is the plan: it
-comes after `docs/NORTH.md` and before everything else. `docs/PIPELINE.md` and the order in `PLAN.md` belong to
-the old engine and are kept as history.
+**Status: agreed 2026-12-03, as an upgrade.** The owner's second word, the same day: *"I worked on a moving
+light that looked good in motion, I liked it, so let's upgrade everything; and go ahead and make the game
+fully."* So the engine is **upgraded in place**, not thrown away: every part is measured against the bar below,
+the good parts are kept and raised, the weak ones are replaced. The first thing kept is the moving lamp light
+(the Dark Room: soft lamp shadows that follow a moving lamp, bounced light that keeps up with it). Swordbound is
+built on the engine at the same time, and its needs set the order. This page comes after `docs/NORTH.md`;
+`docs/PIPELINE.md` and the order in `PLAN.md` are kept as history.
 
 ## 1. Why restart (the cause, not the symptom)
 
@@ -73,47 +77,42 @@ Measured against the best that exists, reaching for what nobody has done (NORTH 
 5. **Physics:** bodies and characters, then grass and gravel that scatter and stay where they fall.
 6. **Language:** Looped Script keeps its words; the machinery that reads them is rebuilt on the new core.
 7. **Editor and assistant:** on the phone, the right tool at the right time; plain words become clean script.
-8. **Projects come back.** Swordbound is first: its training yard proves motion and combat. Its plan pack is in
-   the private `Barcode162/SwordBound` repo. Bar3D, Echoes of Ardane and the rest follow.
+8. **Swordbound, alongside all of it** (the owner: "make the game fully"). Its plan pack is in the private
+   `Barcode162/SwordBound` repo; the game is `projects/swordbound/`. Each layer above is proven in its scenes:
+   the training yard proves motion and combat, Lanternfall at night proves the moving lamp light.
 
 ## 5. What carries over (the stepping stone) and what's replaced
 
 - **Kept:** NORTH and the working rules; the test scenes (the measuring set); the Looped Script language and every
   library and project recipe (text is the source, so they come back to life on the new engine); the lessons in
   `LOG.md`; the recording page and the phone timings; the checks and publishing tools, updated.
-- **Replaced:** the engine's code: renderer, frame, graphics-chip layer and world core first, the rest as their
-  turn comes.
-- **The old engine** is frozen in its own folder (`v1/`) as a reference and never extended. The public player
-  keeps showing it until the new engine beats it. Then it's removed, though the history keeps it forever (tag
-  `v1`).
+- **Kept and raised first:** the moving lamp light the owner liked (soft lamp shadows that follow a moving lamp,
+  bounced light that keeps up), the walking body, the sound synth and music, people, skeletons and clips.
+- **Upgraded in place:** each part of the engine is measured (its score against film, its time on the phone);
+  what falls short is rebuilt to the bar of sections 2 and 3, one part at a time, and the old code it replaces
+  is removed in the same goal (the history keeps it forever). There is never a second engine beside the first.
 
-## 6. The first goals (one at a time, each with the owner's go)
+## 6. The light upgrade, layer by layer
 
-1. **The new engine opens on the phone:** one grey ball on a floor under one lamp, with a small panel showing how
-   many milliseconds each step of the frame took. *Idea: a frame is a list of steps sharing 16.7 ms.*
-2. **The ruler:** the film renderer draws the same scene the exact way, and a switch on the phone flips between
-   live and exact, with the difference score. *Idea: you can't judge light by eye alone, so you compare it with
-   the exact answer.*
-3. **Real light units and a real camera**, through the film look. *Idea: light has real sizes, and the camera
-   decides how bright it looks.*
-4. **Every material:** five balls from rough to mirror, in plastic and in metal, each within 2 of film. *Idea: one
-   formula for how every surface returns light.*
-5. **Soft shadows** from a lamp you can move. *Idea: a shadow's edge softens with distance from what casts it.*
-6. **Sun and sky** from one model of the air, at any hour. *Idea: the sky's colour and the sunlight are the same
+The ruler (the film renderer and `loop score`) and the phone's step timings (the Budget page) already exist, so
+the upgrade starts at the layers. Each is scored against film with only that layer's light switched on.
+
+1. **Every material:** five balls from rough to mirror, in plastic and in metal, each within 2 of film, in real
+   light units through the film look. *Idea: one formula for how every surface returns light.*
+2. **Lamp shadows,** starting from the moving lamp the owner liked: soft edges that widen with distance, for
+   every lamp. *Idea: a shadow's edge softens with distance from what casts it.*
+3. **Sun and sky** from one model of the air, at any hour. *Idea: the sky's colour and the sunlight are the same
    air.*
-7. **The world's shape** (the distance field). *Idea: light needs the shape, not every leaf.*
-8. **The first bounce:** a red wall tints the floor and corners darken right, close to film. *Idea: bounced light
-   is most of what makes a room look real.*
-
-After that: many bounces with moving lamps, reflections, fog, then sharpness and 60 fps in the test room and the
-Glade.
+4. **The world's shape** (the distance field). *Idea: light needs the shape, not every leaf.*
+5. **Bounced light** from the shape, many bounces, keeping up with moving lamps. *Idea: bounced light is most of
+   what makes a room look real.*
+6. **Reflections, fog, then sharpness and 60 fps** in the test room, the Glade and Swordbound's fields.
 
 ## 7. For builders: the technical shape
 
-**Where things go.** The new engine takes the usual places (`engine/`, `web/`, `tools/`, `tests/`); the old one
-moves to `v1/` at goal 1. `library/` and `projects/` stay where they are. New parts: `engine/core`,
-`engine/gpu`, `engine/frame`, `engine/light`, `engine/film`, then `engine/world`, `motion`, `physics`, `audio`,
-`script` as their turn comes. Update `CLAUDE.md` (where things are, the quick checks) in the same goal.
+**Where things go.** Upgrades happen where the parts already live (`engine/`, `web/`, `tools/`, `tests/`); a
+part rebuilt to the bar replaces the old one in the same goal. New engine pieces for games (the role-playing kit
+Swordbound needs: health, hits, meters, minds, loot, saving) go in `engine/game/` and never name a project.
 
 **Frame plan, iPhone 15 Pro Max, 16.7 ms of graphics-chip time.** These are design targets, timed on the phone
 from goal 1; the frame plan sets the drawing size from measured times.

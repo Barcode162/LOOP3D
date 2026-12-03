@@ -4,8 +4,8 @@
 made in Unreal. Everything is judged on the user's iPhone: smooth first, then beautiful. Phases run in order; a
 phase is done when its "done when" is true on the phone.
 
-**2026-12-03: the restart.** The engine is being rebuilt on new foundations (`docs/FOUNDATION.md`); its
-section 6 is the order now. Everything below is the old engine's plan, kept as history.
+**2026-12-03: the upgrade and Swordbound.** The engine is upgraded in place to the bar in `docs/FOUNDATION.md`
+(its section 6 is the light's order) while Swordbound is built in full (`projects/swordbound/`). Everything below is the old engine's plan, kept as history.
 
 ## Needs you
 - **Play on your recording page** (any time, as long as you like): https://claude.ai/artifact/EPvB3EZadvnepQiTiTUXpT.
