@@ -48,6 +48,7 @@ struct Swing {
   // blades: 2; each strike can hit a target again).
   float from = 70, to = -45, tilt = 0;
   int strikes = 1;
+  bool fromHand = false;  // a drawn stroke: the blade starts where the hand is and goes the way of `tilt`
   float length() const { return windup + active + recovery; }
 };
 

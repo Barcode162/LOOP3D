@@ -500,8 +500,19 @@ Camera walkCamera(float dt, float alpha) {
 // ---- a hero (the game kit): the player steers a body from behind instead of walking as the eye
 // The controls into the hero's input: the stick or keys, where the view looks,
 // the held buttons (presses were put there by loop_action as they came).
+// Where the hero's sword hand is now, as an aim (degrees round the body): the sword in hand picks up from it.
+Vec2 heroHandAim() {
+  const Stage::Play& P = g.stage->play;
+  if (P.hero.fighter < 0 || P.hero.fighter >= static_cast<int>(P.bodies.size())) return g.aim;
+  const Stage::Play::Body& b = P.bodies[static_cast<size_t>(P.hero.fighter)];
+  if (b.kind != 'p' || b.index < 0 || b.index >= static_cast<int>(g.stage->people.size())) return g.aim;
+  const Stage::Person& per = g.stage->people[static_cast<size_t>(b.index)];
+  return per.moves ? per.moves->handAim : g.aim;
+}
 void heroControls() {
   Stage::Play& P = g.stage->play;
+  // a stroke's cut moves the sword hand itself: steering picks up wherever the cut leaves it
+  if (g.arm && P.hero.act == game::Hero::Act::kSwing) g.aim = heroHandAim();
   // keys run (a stick short of its edge): on a computer Shift sprints, while on
   // the phone the stick pushed to its edge does
   Vec2 k{0};
@@ -858,7 +869,7 @@ EMSCRIPTEN_KEEPALIVE void loop_move(float x, float y) { g.move = {x, y}; }
 // The sword in hand (held: the right mouse button): the view holds still and the mouse steers the sword hand.
 EMSCRIPTEN_KEEPALIVE void loop_arm(int down) {
   if (!g.stage || !g.stage->play.hasHero) return;
-  if (down && !g.arm) g.aim = Vec2(25, 5);  // from the guard
+  if (down && !g.arm) g.aim = heroHandAim();  // from where the hand is
   g.arm = down != 0;
 }
 // A stroke: 0 it begins, 1 it goes on, 2 it ends (and is read as a sword move); screen pixels.

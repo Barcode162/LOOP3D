@@ -79,6 +79,39 @@ TEST(anim_person_looks_at_things) {
   CHECK(faceDir.x > 0.5f);
 }
 
+TEST(anim_a_drawn_cut_starts_where_the_hand_is_and_goes_the_way_drawn) {
+  // the owner's word: the swing starts from where the hand is, not from a set pose
+  Skeleton s = humanSkeleton();
+  Animator body(s);
+  body.update(1.0f / 60);
+  for (float tilt : {180.0f, -90.0f}) {  // drawn to the left; drawn down
+    Moves m;
+    Act act;
+    act.free = true, act.aimYaw = 70, act.aimPitch = 40;  // held out up to the right
+    for (int i = 0; i < 60; ++i) {
+      auto w = body.world();
+      m.apply(w, s, act, 0, 1.0f / 60);
+    }
+    CHECK(std::fabs(m.handAim.x - 70) < 4 && std::fabs(m.handAim.y - 40) < 4);  // the hand reports where it is
+    const Vec3 held = m.weapon[0].position;
+    act = Act();
+    act.kind = Act::kSwing, act.fromHand = true, act.holding = true, act.tilt = tilt, act.from = -70, act.to = 60;
+    act.windup = 0.07f, act.active = 0.11f, act.recovery = 0.25f;
+    Vec3 end(0);
+    float strayed = 0;  // the farthest the hand goes from where it was held while the cut gets going
+    for (int i = 0; i * (1.0f / 60) < act.windup + act.active + act.recovery; ++i) {
+      act.t = static_cast<float>(i) / 60;
+      auto w = body.world();
+      m.apply(w, s, act, 0, 1.0f / 60);
+      if (act.t < act.windup * 0.8f) strayed = std::max(strayed, length(m.weapon[0].position - held));
+      if (act.t <= act.windup + act.active) end = m.weapon[0].position;
+    }
+    CHECK(strayed < 0.1f);  // no jump to a wind-up
+    if (tilt > 0) CHECK(end.x < held.x - 0.3f);  // on round to the left
+    else CHECK(end.y < held.y - 0.3f);           // down
+  }
+}
+
 TEST(anim_free_sword_goes_where_it_is_steered) {
   Skeleton s = humanSkeleton();
   Animator body(s);

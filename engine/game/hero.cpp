@@ -77,7 +77,7 @@ Swing Hero::strokeSwing(const Gesture& g) const {
   // 90 up, 180 to the left, -90 down from overhead), the blade from that way's far side to its near side
   float tilt = static_cast<float>(((way % 8) + 8) % 8) * 45;
   if (tilt > 180) tilt -= 360;
-  s.tilt = tilt, s.from = -70, s.to = 60;
+  s.tilt = tilt, s.from = -70, s.to = 60, s.fromHand = true;  // from the hand where it is (anim::Act::fromHand)
   s.arc = 40 + 80 * std::abs(std::cos(radians(tilt)));  // a chop is narrow, a flat cut sweeps wide
   s.factor = base.factor * g.power;
   s.active = 0.11f, s.recovery = 0.2f + 0.12f * g.power;

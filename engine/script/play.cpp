@@ -190,6 +190,7 @@ void Stage::updatePlay(float dt) {
         act.windup = s->swing.windup, act.active = s->swing.active, act.recovery = s->swing.recovery;
         act.from = s->swing.from, act.to = s->swing.to, act.tilt = s->swing.tilt;
         act.thrust = s->swing.thrust, act.all = s->swing.all, act.strikes = s->swing.strikes;
+        act.fromHand = s->swing.fromHand, act.holding = i == hero && P.hero.freeArm;
       } else act.kind = anim::Act::kNone;
     } else if (b.kind == 'b') {
       Beast& be = beasts[b.index];

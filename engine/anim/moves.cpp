@@ -110,6 +110,56 @@ void Moves::apply(std::vector<Transform>& joints, const Skeleton& s, const Act& 
         cutting = t >= s0 && t < s1;
         continue;
       }
+      if (a.fromHand && side == 0) {
+        // a drawn stroke: from the hand where it is, on round the body the way the stroke went
+        auto world = [&](Vec3 l) { return r * l.x + up * l.y + f * l.z; };
+        const Vec3 C = P + up * (0.14f * k);
+        const float radius = reachOut * 1.05f;
+        if (!wasSwing_ || t < lastT_) {
+          Vec3 h = hand_[0].value - C;
+          h = lengthSq(h) > 1e-8f ? normalize(h) : f;
+          const Vec3 hl{dot(h, r), dot(h, up), dot(h, f)};
+          Vec3 m{std::cos(radians(a.tilt)), std::sin(radians(a.tilt)), 0};
+          m = m - hl * dot(m, hl);
+          if (lengthSq(m) < 1e-4f) m = Vec3(0, 0, 1) - hl * hl.z;  // the hand already points the way: cut forward
+          if (lengthSq(m) < 1e-4f) m = Vec3(1, 0, 0);
+          m = normalize(m);
+          // as far as it goes before it heads behind the body or down into the legs
+          float sweep = 0, z = hl.z, y = hl.y;
+          while (sweep < std::max(40.0f, a.to - a.from)) {
+            const float th = radians(sweep + 5);
+            const Vec3 d = hl * std::cos(th) + m * std::sin(th);
+            if ((d.z < -0.25f && d.z < z) || (d.y < -0.8f && d.y < y)) break;
+            z = d.z, y = d.y, sweep += 5;
+          }
+          cutFrom_ = hl, cutWay_ = m, cutSweep_ = std::max(sweep, 35.0f);
+        }
+        auto along = [&](float deg) {
+          const float th = radians(deg);
+          return world(cutFrom_ * std::cos(th) + cutWay_ * std::sin(th));
+        };
+        float th = cutSweep_, back = 0;  // back: how far it has gone back to the guard
+        if (ts < s0) {
+          const float u = clamp01(ts / std::max(s0, 1e-3f));
+          th = cutSweep_ * 0.08f * u * u;  // getting going
+        } else if (ts < s1) {
+          const float e = easeOut((ts - s0) / (s1 - s0));
+          th = cutSweep_ * (0.08f + 0.92f * e);
+          lean = 0.12f * std::sin(kPi * e);
+          cutting = true;
+        } else {
+          const float e = smooth((ts - s1) / std::max(len - s1, 1e-3f));
+          if (a.holding) th = cutSweep_ - 8 * e;  // it settles where the cut ended
+          else back = e;
+          lean = 0.06f * (1 - e);
+        }
+        const Vec3 d = along(th);
+        want[0] = vlerp(C + d * radius, guardHand[0], back);
+        wantDir[0] = nlerp(normalize(d + up * 0.06f), guardDir[0], back);
+        twist = std::clamp(std::atan2(dot(d, r), dot(d, f)) * 0.35f, -0.6f, 0.6f) * (1 - back);
+        planeNormal[0] = normalize(cross(world(cutFrom_), world(cutWay_)));
+        continue;
+      }
       const float from = a.from, to = a.to;
       const float twistK = std::cos(radians(a.tilt));  // the body turns into a flat cut, not into a chop
       Vec3 start = P + along(from) * reachOut + up * (0.05f * k);
@@ -147,6 +197,14 @@ void Moves::apply(std::vector<Transform>& joints, const Skeleton& s, const Act& 
     dir_[side].update(wantDir[side], halfLife, dt);
   }
   first_ = false;
+  wasSwing_ = a.kind == Act::kSwing && !a.free && !a.block, lastT_ = a.t;
+  {
+    // the sword hand as an aim round the shoulders (the free sword's sphere)
+    const Vec3 d = hand_[0].value - (P + up * (0.14f * k));
+    const float fz = dot(d, f), rx = dot(d, r), uy = dot(d, up);
+    handAim = Vec2(std::clamp(degrees(std::atan2(rx, fz)), -110.0f, 130.0f),
+                   std::clamp(degrees(std::atan2(uy, std::sqrt(fz * fz + rx * rx))), -60.0f, 85.0f));
+  }
   if (a.free) {
     // the edge leads: the blade's flat lies across the way it moves (kept while it is still)
     const Vec3 y = lengthSq(dir_[0].value) > 1e-6f ? normalize(dir_[0].value) : wantDir[0];

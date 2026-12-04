@@ -35,6 +35,10 @@ struct Act {
   // leading wherever it moves
   bool free = false;
   float aimYaw = 25, aimPitch = 5;
+  // a drawn stroke's cut: the blade starts where the sword hand is and carries on the way `tilt` says (0 to
+  // the right, 90 up, 180 left, -90 down) round the body, `to - from` degrees at most; `holding`: the player
+  // still has the sword in hand, so it stays where the cut ends instead of going back to the guard
+  bool fromHand = false, holding = false;
 };
 
 class Moves {
@@ -44,6 +48,8 @@ class Moves {
   // each blade's grip is, its blade along +Y and its edge along +Z.
   void apply(std::vector<Transform>& joints, const Skeleton& s, const Act& a, float facing, float dt);
   Transform weapon[2];
+  // where the sword hand is now, as the free sword's aim (Act::aimYaw, aimPitch): steering picks up from it
+  Vec2 handAim{25, 5};
 
  private:
   bool ready_ = false;
@@ -53,6 +59,10 @@ class Moves {
   Spring hand_[2], dir_[2];
   float twist_ = 0, lean_ = 0;
   Vec3 freeEdge_{0, 1, 0};  // the free sword's edge plane: across the way it last moved
+  // the cut a stroke started (Act::fromHand), round the body (x right, y up, z forward): from, the way, how far
+  Vec3 cutFrom_{0, 0, 1}, cutWay_{1, 0, 0};
+  float cutSweep_ = 0, lastT_ = 0;
+  bool wasSwing_ = false;
   bool first_ = true;
 };
 
