@@ -8,5 +8,5 @@ touch:    projects/swordbound, engine/game, engine/anim/moves.h, engine/anim/mov
 pictures: no
 expected: 600
 started:  2026-12-03T10:11Z
-updated:  2026-12-04T00:30Z
-note:     Quality pass done and published: sharp, clean screen, icon controls and Interact, land, fence, boat. LOG: 2026-12-04 The owner's quality list: sharper picture, a clean screen (menu icon, no numbers), icon thumb buttons and a floating stick, an Interact button (usable), the yard in rolling hills with woods, meadow, a split-rail fence and a stone gate, Captain Rusk to talk to, a real boat (loft)
+updated:  2026-12-04T04:25Z
+note:     Ground and roads published (47e7947). LOG: 2026-12-04 The owner: the ground looks mushy, no real road. Crisp library ground surfaces (meadow_ground, trodden_earth, dirt_road); the word road (follows and levels the land, grassy wandering edges, plants keep off) and on_road; the yard gets a dirt road out of the gate over the hills and a footpath across the field (47e7947)
