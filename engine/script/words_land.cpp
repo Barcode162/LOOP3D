@@ -98,6 +98,7 @@ void registerLand(Vm& vm) {
     Vec3 clearAt = a.vec(-1, "clear_around", c);
     const HeightMap* h = s.terrains.empty() ? nullptr : &s.terrains.back();
     Rng rng(static_cast<uint64_t>(a.num(-1, "seed", 3)));
+    Rng own(static_cast<uint64_t>(a.num(-1, "seed", 3)) * 7919 + 17);
     auto pts = poissonDisk(radius * 2, spacing, static_cast<uint32_t>(a.num(-1, "seed", 3)));
     bool conifer = kind == "pine" || kind == "fir" || kind == "spruce";
     int bark = materialFrom(a.vm, a.vm.text("bark"));
@@ -115,15 +116,17 @@ void registerLand(Vm& vm) {
     for (Vec2 p : pts) {
       Vec3 w{c.x + p.x, 0, c.z + p.y};
       if (length(Vec2(p.x, p.y)) > radius) continue;
-      // the clearing's edge is ragged, as a wood's is, but no tree stands inside the clearing asked for
-      if (clearing > 0 && length(Vec2(w.x - clearAt.x, w.z - clearAt.z)) < clearing * (1 + 0.3f * rng.uniform())) continue;
+      if (clearing > 0 && length(Vec2(w.x - clearAt.x, w.z - clearAt.z)) < clearing) continue;
       if (h && h->slope(w.x, w.z) > maxSlope) continue;
       w.y = h ? h->height(w.x, w.z) - 0.2f : c.y;
       auto [b, l] = treeMeshes(s, kind, rng.below(4), f32(a.num(-1, "leaf_size", 1)), f32(a.num(-1, "detail", 1)));
-      float tall = 0.7f + 0.6f * rng.uniform(), wide = tall * (0.8f + 0.4f * rng.uniform());
-      Mat4 xf = Mat4::trs(w, Quat::axisAngle({0, 1, 0}, rng.uniform() * kTwoPi), Vec3(wide, tall, wide * (0.9f + 0.2f * rng.uniform())));
+      // the same trees in the same places as ever (rng); each one's own width and
+      // shade come from a second stream (own), so a scene's woods keep their layout
+      Quat turn = Quat::axisAngle({0, 1, 0}, rng.uniform() * kTwoPi);
+      float tall = 0.7f + 0.6f * rng.uniform(), wide = tall * (0.86f + 0.28f * own.uniform());
+      Mat4 xf = Mat4::trs(w, turn, Vec3(wide, tall, wide * (0.92f + 0.16f * own.uniform())));
       s.scene.add(b, bark, xf);
-      s.scene.add(l, shades[rng.below(3)], xf);
+      s.scene.add(l, shades[own.below(3)], xf);
       ++count;
     }
     ++s.version;
