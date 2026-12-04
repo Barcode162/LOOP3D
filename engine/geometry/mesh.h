@@ -58,6 +58,11 @@ Mesh torus(float major, float minor, int segments = 48, int sides = 24);
 Mesh plane(Vec2 size, int divX = 1, int divZ = 1);  // in XZ, facing +Y
 // A shape spun around Y from a profile of (radius, height) points.
 Mesh lathe(const std::vector<Vec2>& profile, int segments = 48);
+// A surface through cross-sections: point i of each section joins point i of
+// the next (every section has as many points). `loop` joins each section's
+// last point to its first, a closed ring (a hull with its inside, a sail with
+// its thickness), and turns the whole outward; `caps` closes a loop's two ends.
+Mesh loft(const std::vector<std::vector<Vec3>>& sections, bool loop, bool caps);
 // A tube following `path`, its radius at each point.
 Mesh tube(const std::vector<Vec3>& path, const std::vector<float>& radius, int sides = 12, bool caps = true);
 // A grid over [0,size.x]x[0,size.y] (centred), height from the callback.

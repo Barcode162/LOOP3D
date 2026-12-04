@@ -1,0 +1,47 @@
+# split_rail_fence · a post-and-rail fence of split oak: hewn posts that lean a little, rough rails between them, weathered grey to brown
+# split_rail_fence(a, b, height, rails, span, seed) runs one from a to b, each post set on the land under it (so it climbs hills),
+# rails passing through the posts; no two posts or rails alike. Gives back the fence (one group). Leave a gap by running two.
+#
+# kind: piece
+# place: split_rail_fence(AT, AT + vec(6, 0, 0))
+# credit: J Production, made in Loop3D
+# licence: our own work, free for every J Production project
+# from: Swordbound, the Training Yard (2026-12-04)
+# tags: fence, rail, post, wood, field, farm, yard, outdoor
+# size: sofa
+# seeds: seed: the same seed, the same fence
+
+# 0..1, the same for the same numbers
+to fence_hash(i, k, s)
+  let h = abs(sin(i * 12.9898 + k * 78.233 + s * 37.719) * 43758.5453)
+  return h % 1
+
+to split_rail_fence(a, b, height: 1.15, rails: 2, span: 2.4, seed: 1)
+  let d = b - a
+  let run = length(vec(d.x, 0, d.z))
+  let n = max(1, round(run / span))
+  let woods = [material(like: "old wood", color: rgb(0.46, 0.41, 0.35), roughness: 0.92), material(like: "old wood", color: rgb(0.38, 0.36, 0.33), roughness: 0.95), material(like: "old wood", color: rgb(0.5, 0.39, 0.28), roughness: 0.9)]
+  let g = group(at: a, turn: atan(d.x, d.z))
+    # the land's height under each post, from the start's
+    let ys = []
+    for i from 0 to n
+      let p = a + d * (i / n)
+      ys.push(height_at(p) - a.y)
+    for i from 0 to n
+      let z = run * i / n
+      let tall = height * (0.94 + 0.12 * fence_hash(i, 1, seed))
+      let lean = (fence_hash(i, 2, seed) - 0.5) * 0.07
+      let wood = woods[round(fence_hash(i, 3, seed) * 2)]
+      # the post, sunk 0.15 m, with its top cut to a shallow point to shed the rain
+      box(size: vec(0.15 + 0.03 * fence_hash(i, 4, seed), tall + 0.15, 0.13), at: vec(0, ys[i] + tall / 2 - 0.075, z), rotation: vec(fence_hash(i, 5, seed) * 0.3 - 0.15, lean, lean * 0.6), round: 0.025, material: wood)
+      cone(radius: 0.11, height: 0.07, at: vec(0, ys[i] + tall + 0.03, z), rotation: vec(0.785, lean, lean * 0.6), sides: 4, material: wood, collide: no)
+    # the rails, split rounds (five-sided), one per height between each pair of posts, sagging a touch
+    for i from 0 to n - 1
+      let z = run * (i + 0.5) / n
+      let y0 = (ys[i] + ys[i + 1]) / 2
+      let pitch = atan(ys[i + 1] - ys[i], run / n)
+      for r from 0 to rails - 1
+        let up = height * (0.42 + 0.42 * r / max(1, rails - 1)) - 0.02 * fence_hash(i, 10 + r, seed)
+        let thick = 0.055 + 0.018 * fence_hash(i, 20 + r, seed)
+        cylinder(radius: thick, height: run / n + 0.22, at: vec((fence_hash(i, 30 + r, seed) - 0.5) * 0.03, y0 + up, z), rotation: vec(0, 1.5708 - pitch, 0), scale: vec(0.85 + 0.3 * fence_hash(i, 40 + r, seed), 1, 0.78), sides: 5, material: woods[round(fence_hash(i, 50 + r, seed) * 2)])
+  return g

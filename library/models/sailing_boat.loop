@@ -1,36 +1,134 @@
-# sailing_boat · a small wooden boat with a mast, a sail and a lamp at its bow
-# sailing_boat(at, turn) places one and gives it back; move_boat(boat, at,
-# turn) moves the whole boat (its hull, deck, mast, sail and lamp together),
-# rocking gently on the water.
+# sailing_boat · a small clinker-built sailing boat: lapped oak planks, a pointed bow and stern, thwarts, a mast with a gaff sail, a lamp at the bow
+# sailing_boat(at, turn) places one and gives it back; move_boat(boat, at, turn) moves the whole boat (hull, rig, sail and lamp
+# together), bobbing gently on the water. Its bow points along -z at turn 0; the waterline is at `at`'s height. 5.2 m long.
 #
 # kind: model
 # place: sailing_boat(at: AT)
 # credit: J Production, made in Loop3D
 # licence: our own work, free for every J Production project
-# from: The Lantern Isle (2026-11-06)
-# tags: boat, water, wood, sail, lamp
+# from: The Lantern Isle (2026-11-06), rebuilt with a lofted hull for Swordbound's quality bar (2026-12-04)
+# tags: boat, water, wood, sail, lamp, clinker
 # size: sofa
 # sockets: light
+# seeds: none, the same every time
 
-let boat_hull = material(like: "old wood", color: rgb(0.3, 0.2, 0.13))
-let boat_deck = material(like: "floorboards", color: rgb(0.42, 0.32, 0.22), roughness: 0.85)
-let boat_sail = material(like: "fabric", color: rgb(0.86, 0.82, 0.74))
+let boat_oak = material(like: "oak", color: rgb(0.52, 0.34, 0.2), roughness: 0.55)
+let boat_dark = material(like: "oak", color: rgb(0.3, 0.2, 0.12), roughness: 0.6)
+let boat_deck = material(like: "floorboards", color: rgb(0.5, 0.4, 0.28), roughness: 0.8)
+let boat_spar = material(like: "pine", color: rgb(0.62, 0.46, 0.3), roughness: 0.5)
+let boat_sail = material(like: "linen", color: rgb(0.88, 0.82, 0.7))
+let boat_rope = material(color: rgb(0.52, 0.44, 0.32), roughness: 0.9)
+let boat_iron = material(like: "iron", color: rgb(0.16, 0.15, 0.14), roughness: 0.5)
 let boat_lamp = material(color: rgb(1, 0.6, 0.25), glow: rgb(1.0, 0.62, 0.28) * 9000)
 
+# the hull's shape at t (-1 the bow, 1 the stern): its half beam, the gunwale's height and the keel's
+to boat_half_beam(t)
+  let tt = t * t
+  return 0.875 * (0.5 * (1 - tt) + 0.5 * (1 - tt * tt)) * (1 + 0.08 * t)
+to boat_top(t)
+  return 0.42 + 0.36 * t * t
+to boat_keel(t)
+  return -0.34 + 0.24 * t * t * t * t
+# a point on the hull at t, round the section by angle a (0 the keel, ±90° the gunwales), pushed out by `off`
+to boat_point(t, a, off, w)
+  let top = boat_top(t)
+  let deep = top - boat_keel(t)
+  return vec(w * sin(a) + off * sin(a), top - deep * cos(a) - off * cos(a), t * 2.6)
+
+# a rope or spar from p to q (a thin cylinder turned to lie along them; p and q differ in y and z only)
+to boat_line(p, q, radius, mat)
+  let d = q - p
+  return cylinder(radius: radius, height: length(d), at: (p + q) / 2, rotation: vec(0, atan(d.z, d.y), 0), sides: 6, material: mat, collide: no)
+
 to sailing_boat(at: vec(0, 0, 0), turn: 0)
-  let parts = []
-  parts.push({shape: box(size: vec(1.8, 0.7, 5), at: vec(0, 0, 0), material: boat_hull, round: 0.2, collide: no), offset: vec(0, 0.2, 0)})
-  parts.push({shape: box(size: vec(1.4, 0.08, 4.2), at: vec(0, 0, 0), material: boat_deck, collide: no), offset: vec(0, 0.56, 0)})
-  parts.push({shape: cylinder(0.07, 4.5, at: vec(0, 0, 0), material: boat_hull, collide: no), offset: vec(0, 2.8, 0.4)})
-  parts.push({shape: box(size: vec(0.04, 3.2, 2.2), at: vec(0, 0, 0), material: boat_sail, collide: no), offset: vec(0, 3.0, -0.7)})
-  let lamp = sphere(0.06, at: vec(0, 0, 0), material: boat_lamp, collide: no)
-  parts.push({shape: lamp, offset: vec(0, 1.0, 2.4)})
-  let boat = {parts: parts, lamp: lamp}
+  let strakes = 5
+  let lap = 0.016
+  let lamp = nothing
+  let g = group(at: at, turn: turn)
+    # ---- the hull: five lapped planks a side (each lower edge proud of the plank below), a smooth inside, one closed skin
+    let sections = []
+    for k from 0 to 24
+      let t = -1 + k / 12
+      let w = boat_half_beam(t)
+      let ring = []
+      # port, from the gunwale down to the keel: each plank's top edge, then its proud lower edge
+      for s from strakes - 1 to 0
+        ring.push(boat_point(t, -90 deg * (s + 1) / strakes + 0.6 deg, 0, w))
+        ring.push(boat_point(t, -90 deg * s / strakes, lap, w))
+      # starboard, from the keel up
+      for s from 0 to strakes - 1
+        if s > 0
+          ring.push(boat_point(t, 90 deg * s / strakes, lap, w))
+        ring.push(boat_point(t, 90 deg * (s + 1) / strakes - 0.6 deg, 0, w))
+      let wi = max(0, w - 0.035)
+      for j from 0 to 8
+        let a = 90 deg - j * 22.5 deg
+        let p = boat_point(t, a, 0, wi)
+        ring.push(vec(p.x, max(p.y, boat_keel(t) + 0.05), p.z))
+      sections.push(ring)
+    loft(sections, loop: yes, material: boat_oak, collide: no)
+    # the gunwale rails along the sheer, port and starboard
+    for each side in [-1, 1]
+      let rail = []
+      for k from 0 to 24
+        let t = -1 + k / 12
+        let x = side * boat_half_beam(t)
+        let y = boat_top(t)
+        let z = t * 2.6
+        rail.push([vec(x - 0.03, y - 0.02, z), vec(x + 0.03, y - 0.02, z), vec(x + 0.03, y + 0.035, z), vec(x - 0.03, y + 0.035, z)])
+      loft(rail, loop: yes, material: boat_dark, collide: no)
+    # stem and stern posts, standing a hand above the sheer
+    for each e in [-1, 1]
+      box(size: vec(0.07, 0.36, 0.1), at: vec(0, boat_top(e) + 0.02, e * 2.6), rotation: vec(0, e * 0.25, 0), round: 0.02, material: boat_dark, collide: no)
+    # floorboards and three thwarts (seats)
+    box(size: vec(0.6, 0.03, 2.6), at: vec(0, -0.2, 0.1), material: boat_deck, collide: no)
+    for each t in [-0.42, 0.08, 0.56]
+      let w = boat_half_beam(t) * 0.93
+      box(size: vec(w * 2, 0.045, 0.24), at: vec(0, boat_top(t) - 0.2, t * 2.6), round: 0.01, material: boat_oak, collide: no)
+    # ---- the rig: a tapered mast stepped through the fore thwart, a boom and a gaff
+    let mz = -0.42 * 2.6
+    let foot = boat_top(-0.42) + 0.45
+    lathe([vec(0.06, 0), vec(0.055, 2.6), vec(0.038, 4.7), vec(0, 4.72)], segments: 10, at: vec(0, -0.25, mz), material: boat_spar, collide: no)
+    let throat = vec(0, foot + 2.9, mz + 0.05)
+    let peak = vec(0, foot + 3.9, mz + 2.3)
+    let clew = vec(0, foot - 0.05, mz + 2.75)
+    boat_line(vec(0, foot - 0.08, mz + 0.05), clew + vec(0, -0.03, 0.1), 0.035, boat_spar)
+    boat_line(throat + vec(0, 0.04, 0), peak + vec(0, 0.04, 0.1), 0.03, boat_spar)
+    # the sail: four-sided, bellied out to starboard, a little less towards its head; a thin closed skin
+    let sail = []
+    for k from 0 to 8
+      let h = k / 8
+      let luff = vec(0, foot + h * 2.9, mz + 0.08)
+      let leech = clew + (peak - clew) * h
+      let front = []
+      let back = []
+      for j from 0 to 8
+        let f = j / 8
+        let p = luff + (leech - luff) * f
+        let belly = 0.28 * sin(f * 180 deg) * (1 - 0.35 * h) * (0.6 + 0.4 * sin(h * 180 deg + 30 deg))
+        front.push(vec(belly + 0.006, p.y, p.z))
+        back.push(vec(belly - 0.006, p.y, p.z))
+      let ring = front
+      for j from 8 to 0
+        ring.push(back[j])
+      sail.push(ring)
+    loft(sail, loop: yes, material: boat_sail, collide: no)
+    # stays from the masthead to the stem and the stern, the halyard down the mast
+    let head = vec(0, 4.4, mz)
+    boat_line(head, vec(0, boat_top(-1) + 0.1, -2.62), 0.007, boat_rope)
+    boat_line(head, vec(0, boat_top(1) + 0.1, 2.62), 0.007, boat_rope)
+    # ---- the rudder hung on the stern post, its tiller over the after thwart
+    box(size: vec(0.04, 0.95, 0.36), at: vec(0, -0.02, 2.78), rotation: vec(0, 0.12, 0), round: 0.015, material: boat_oak, collide: no)
+    boat_line(vec(0, boat_top(1) + 0.05, 2.72), vec(0, boat_top(0.6) + 0.12, 1.6), 0.022, boat_dark)
+    # ---- the lamp at the bow, on an iron crook
+    boat_line(vec(0, boat_top(-0.95) - 0.1, -2.42), vec(0, boat_top(-0.95) + 0.55, -2.42), 0.012, boat_iron)
+    cylinder(radius: 0.06, height: 0.02, at: vec(0, boat_top(-0.95) + 0.36, -2.42), sides: 10, material: boat_iron, collide: no)
+    cone(radius: 0.065, height: 0.07, at: vec(0, boat_top(-0.95) + 0.52, -2.42), sides: 10, material: boat_iron, collide: no)
+    lamp = sphere(0.05, at: vec(0, boat_top(-0.95) + 0.43, -2.42), material: boat_lamp, collide: no)
+  let boat = {group: g, lamp: lamp, at: at}
   move_boat(boat, at, turn: turn)
   return boat
 
 to move_boat(boat, at, turn: 0)
-  for each p in boat.parts
-    let o = p.offset
-    p.shape.position = at + vec(o.x * cos(turn) + o.z * sin(turn), o.y + 0.08 * sin(time() * 1.3), o.z * cos(turn) - o.x * sin(turn))
-    p.shape.turn = turn
+  boat.group.position = at + vec(0, 0.06 * sin(time() * 1.3), 0)
+  boat.group.turn = turn

@@ -1,4 +1,5 @@
 // The world words: shapes (registered by installSceneApi, scene_api.cpp).
+#include <cstring>
 #include "engine/geometry/shape_edit.h"
 #include "engine/script/words_internal.h"
 
@@ -105,6 +106,42 @@ void registerShapes(Vm& vm) {
     int m = cachedMesh(stageOf(a.vm), key, [&] { return shapes::lathe(prof, segments); });
     return place(a, m, 'b', Vec3(maxR * 2, hi - lo, maxR * 2));
   }, "lathe(profile: [vec(radius, height), ...], segments: 32, at, turn, material, name, collide): a vase, bowl or column spun round the up axis from its outline; a point at radius 0 closes that end");
+  vm.native("loft", [](Args& a) {
+    // a list of sections, each a list of points (the same number in each)
+    const Value* sv = a.get(0, "sections");
+    List* list = sv ? sv->as<List>() : nullptr;
+    if (!list || list->items.size() < 2)
+      a.vm.fail("loft needs sections: a list of two or more sections, each a list of points, like loft [[vec(-1, 0, 0), vec(1, 0, 0)], [vec(-1, 0, 2), vec(1, 0, 2)]]");
+    std::vector<std::vector<Vec3>> sec;
+    uint64_t hash = 1469598103934665603ull;
+    Vec3 lo{1e30f}, hi{-1e30f};
+    for (size_t k = 0; k < list->items.size(); ++k) {
+      List* pts = list->items[k].as<List>();
+      if (!pts) a.vm.fail("loft section " + std::to_string(k + 1) + " is not a list of points");
+      if (k > 0 && pts->items.size() != sec[0].size())
+        a.vm.fail("loft section " + std::to_string(k + 1) + " has " + std::to_string(pts->items.size()) + " points, and the first has " +
+                  std::to_string(sec[0].size()) + ": every section needs as many");
+      if (pts->items.size() < 2) a.vm.fail("a loft section needs two or more points");
+      sec.emplace_back();
+      for (size_t i = 0; i < pts->items.size(); ++i) {
+        if (!pts->items[i].isVec()) a.vm.fail("loft section " + std::to_string(k + 1) + ", point " + std::to_string(i + 1) + " is not a vec(x, y, z)");
+        Vec3 p = pts->items[i].asVec();
+        sec.back().push_back(p);
+        lo = Vec3(std::min(lo.x, p.x), std::min(lo.y, p.y), std::min(lo.z, p.z)), hi = Vec3(std::max(hi.x, p.x), std::max(hi.y, p.y), std::max(hi.z, p.z));
+        for (float f : {p.x, p.y, p.z}) {
+          uint32_t bits;
+          std::memcpy(&bits, &f, 4);
+          hash = (hash ^ bits) * 1099511628211ull;
+        }
+      }
+    }
+    bool loop = a.flag(-1, "loop", false), caps = a.flag(-1, "caps", false);
+    std::string key = "loft " + std::to_string(hash) + " " + std::to_string(sec.size()) + (loop ? " loop" : "") + (caps ? " caps" : "");
+    int m = cachedMesh(stageOf(a.vm), key, [&] { return shapes::loft(sec, loop, caps); });
+    return place(a, m, 'b', hi - lo);
+  }, "loft(sections: [[vec, ...], ...], loop: no, caps: no, at, turn, rotation, material, collide): a surface skinned through cross-sections "
+     "(point i of each joins point i of the next): a hull, a canoe, a sail, a blade; loop: yes closes each section into a ring and faces it "
+     "out; caps: yes closes a loop's two ends");
   vm.native("model", [](Args& a) {
     std::string file = a.text(0, "file", "");
     if (file.empty()) a.vm.fail("model needs a file, like model \"stool.glb\", at: vec(0, 0, 0)");

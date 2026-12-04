@@ -290,6 +290,49 @@ Mesh lathe(const std::vector<Vec2>& prof, int seg) {
   return m;
 }
 
+Mesh loft(const std::vector<std::vector<Vec3>>& sec, bool loop, bool caps) {
+  Mesh m;
+  if (sec.size() < 2 || sec[0].size() < 2) return m;
+  size_t n = sec[0].size(), cols = loop ? n + 1 : n;  // a loop repeats its first point, for its seam's uvs
+  std::vector<float> along(sec.size(), 0);           // v: how far along the sections, by their middles
+  auto middle = [&](size_t k) { Vec3 c{0}; for (const Vec3& p : sec[k]) c = c + p; return c / static_cast<float>(n); };
+  for (size_t k = 1; k < sec.size(); ++k) along[k] = along[k - 1] + length(middle(k) - middle(k - 1));
+  for (size_t k = 0; k < sec.size(); ++k) {
+    std::vector<float> round(cols, 0);  // u: how far round the section
+    for (size_t i = 1; i < cols; ++i) round[i] = round[i - 1] + length(sec[k][i % n] - sec[k][i - 1]);
+    for (size_t i = 0; i < cols; ++i)
+      m.addVertex(sec[k][i % n], {0, 1, 0}, {round[i] / std::max(round.back(), 1e-6f), along[k] / std::max(along.back(), 1e-6f)});
+  }
+  for (size_t k = 0; k + 1 < sec.size(); ++k)
+    for (size_t i = 0; i + 1 < cols; ++i) {
+      uint32_t a = static_cast<uint32_t>(k * cols + i), b = a + static_cast<uint32_t>(cols);
+      m.addQuad(a, b, b + 1, a + 1);
+    }
+  if (loop && caps)
+    for (size_t k : {size_t(0), sec.size() - 1}) {
+      uint32_t c = m.addVertex(middle(k), {0, 1, 0}, {0.5f, 0.5f}), base = static_cast<uint32_t>(k * cols);
+      for (size_t i = 0; i < n; ++i) {
+        uint32_t a = base + static_cast<uint32_t>(i), b = base + static_cast<uint32_t>(i + 1);
+        if (k == 0) m.addTriangle(c, a, b);
+        else m.addTriangle(c, b, a);
+      }
+    }
+  // a closed ring faces out whichever way its points were listed: by the sign of its volume
+  if (loop) {
+    double vol = 0;
+    Vec3 o = middle(0);
+    for (size_t t = 0; t + 2 < m.indices.size(); t += 3) {
+      Vec3 p0 = m.positions[m.indices[t]] - o, p1 = m.positions[m.indices[t + 1]] - o, p2 = m.positions[m.indices[t + 2]] - o;
+      vol += dot(p0, cross(p1, p2));
+    }
+    if (vol < 0)
+      for (size_t t = 0; t + 2 < m.indices.size(); t += 3) std::swap(m.indices[t + 1], m.indices[t + 2]);
+  }
+  m.computeNormals();
+  m.computeTangents();
+  return m;
+}
+
 static void disk(Mesh& m, float r, float y, int seg, bool up) {
   Vec3 n{0, up ? 1.0f : -1.0f, 0};
   uint32_t c = m.addVertex({0, y, 0}, n, {0.5f, 0.5f});

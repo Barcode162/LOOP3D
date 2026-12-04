@@ -223,6 +223,49 @@ TEST(a_tap_reaches_the_script) {
   CHECK(m && m->find("at") && length(m->find("at")->asVec() - Vec3(0, 0.5f, 105)) < 0.01f);
 }
 
+// usable(): a place the player can use; the nearest one in reach names the
+// Interact button, and Use says which it was for. A scene that listens for Use
+// is known to (so a plain Use button can show).
+TEST(usable_places_name_the_interact_button) {
+  Vm vm;
+  Stage st;
+  installStandardLibrary(vm);
+  installSceneApi(vm, st);
+  CHECK(vm.load("let gate = usable(vec(0, 0, 0), label: \"Open\")\n"
+                "let man = usable(vec(3, 0, 0), label: \"Talk\", within: 1.5)\n"
+                "let used = -1\nwhen \"use\"\n  used = event\n", "use.loop"));
+  CHECK(vm.listens("use") && !vm.listens("tap"));
+  CHECK(st.usables.size() == 2 && st.usables[1].label == "Talk");
+  st.playerPos = Vec3(10, 0, 0);
+  CHECK(st.nearestUsable() == -1);           // nothing in reach
+  st.playerPos = Vec3(1.2f, 0, 0);
+  CHECK(st.nearestUsable() == 0);            // the gate (the man's reach is 1.5)
+  st.playerPos = Vec3(2.2f, 5, 0.3f);
+  CHECK(st.nearestUsable() == 1);            // the man; height doesn't count
+  vm.emit("use", Value::number(st.nearestUsable()));
+  vm.update(0.01);
+  CHECK_NEAR(vm.global("man").n, 1, 1e-9);
+  CHECK_NEAR(vm.global("used").n, 1, 1e-9);
+}
+
+// terrain(flat: r): a level yard in the hills, at the land's height in its
+// middle, easing back into the hills past its edge.
+TEST(terrain_can_hold_a_flat_yard) {
+  Vm vm;
+  Stage st;
+  installStandardLibrary(vm);
+  installSceneApi(vm, st);
+  CHECK(vm.load("terrain size: 200, height: 20, seed: 4, erosion: no, detail: 129, flat: 15, flat_edge: 10\n", "flat.loop"));
+  CHECK(st.terrains.size() == 1);
+  const auto& t = st.terrains.back();
+  for (float x : {-12.0f, 0.0f, 9.0f})
+    for (float z : {-10.0f, 0.0f, 11.0f})
+      if (x * x + z * z < 14 * 14) CHECK(std::fabs(t.height(x, z)) < 0.05f);  // level, at 0 (the middle)
+  float rough = 0;
+  for (int k = 0; k < 16; k++) rough = std::max(rough, std::fabs(t.height(std::cos(k * 0.39f) * 60, std::sin(k * 0.39f) * 60)));
+  CHECK(rough > 0.5f);  // the hills are still there further out
+}
+
 // Sitting: move_player(sitting: yes) keeps the player on a seat; a plain move_player ends it.
 TEST(the_player_can_sit) {
   Vm vm;

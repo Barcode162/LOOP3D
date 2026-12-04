@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 
 #include "engine/core/random.h"
@@ -106,6 +107,32 @@ TEST(noise_ranges) {
   CHECK_NEAR(noise::perlin(Vec3{3, 4, 5}), 0, 1e-6);  // zero on lattice points
   auto c = noise::worley({0.3f, 0.2f, 0.9f});
   CHECK(c.f1 <= c.f2);
+}
+
+// loft: sections skinned in order; a loop faces outward whichever way its points go
+TEST(loft_skins_sections_and_faces_out) {
+  for (int flip = 0; flip < 2; ++flip) {
+    std::vector<std::vector<Vec3>> sec;
+    for (int k = 0; k < 4; ++k) {
+      std::vector<Vec3> ring = {{-1, -1, float(k)}, {1, -1, float(k)}, {1, 1, float(k)}, {-1, 1, float(k)}};
+      if (flip) std::reverse(ring.begin(), ring.end());
+      sec.push_back(ring);
+    }
+    Mesh m = shapes::loft(sec, true, true);
+    CHECK(m.triangleCount() == 3 * 4 * 2 + 2 * 4);  // 3 bands of 4 quads, two capped ends
+    int out = 0, faces = 0;
+    for (size_t t = 0; t + 2 < m.indices.size(); t += 3) {
+      Vec3 a = m.positions[m.indices[t]], b = m.positions[m.indices[t + 1]], c = m.positions[m.indices[t + 2]];
+      Vec3 n = cross(b - a, c - a), mid = (a + b + c) / 3.0f;
+      if (length(n) < 1e-6f) continue;
+      ++faces;
+      if (dot(n, mid - Vec3(0, 0, 1.5f)) > 0) ++out;
+    }
+    CHECK(faces > 0 && out == faces);
+  }
+  // open: as many points as given, no caps
+  Mesh open = shapes::loft({{{0, 0, 0}, {1, 0, 0}}, {{0, 0, 1}, {1, 0, 1}}}, false, false);
+  CHECK(open.vertexCount() == 4 && open.triangleCount() == 2);
 }
 
 TEST(terrain_erosion_carves) {
