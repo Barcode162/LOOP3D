@@ -60,6 +60,11 @@ bool makeProject(const std::string& templateDir, const std::string& projectsDir,
 // A scene's text with each `use "common"` line replaced by that script (from
 // the same folder, once each, its own `use` lines brought in too); a missing
 // one becomes a line that says so.
+// A file another project keeps, found by name in every project beside the library (projects/<name>/), in
+// each of `subs` of it in turn ("places", "data", "" for the project's own folder), projects in name order.
+// The web player has every project's scenes and tables in one folder, so this is the same on both: one
+// project builds on another's places (the World on Swordbound's yard). "" when none has it.
+std::string findInProjects(const std::string& dir, const std::string& file, const std::vector<std::string>& subs);
 std::string expandUses(const std::string& src, const std::string& dir, std::vector<std::string>& seen);
 // A scene file's whole text, its shared scripts brought in. False if the file
 // can't be read.

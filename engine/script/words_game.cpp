@@ -4,6 +4,7 @@
 // its step on the stage is play.cpp. Nothing here names a game.
 #include <cmath>
 
+#include "engine/project/project.h"
 #include "engine/script/words_internal.h"
 
 namespace loop::script::words {
@@ -694,7 +695,9 @@ void registerGame(Vm& vm) {
     std::string above = s.folder;
     while (!above.empty() && above.back() == '/') above.pop_back();
     above = directoryOf(above);
-    std::vector<std::string> tries = {joinPath(s.folder, file), joinPath(joinPath(s.folder, "data"), file), joinPath(joinPath(above, "data"), file)};
+    // (then another project's data/: a project built on another's places reads its tables)
+    std::vector<std::string> tries = {joinPath(s.folder, file), joinPath(joinPath(s.folder, "data"), file), joinPath(joinPath(above, "data"), file),
+                                      findInProjects(s.folder, file, {"data"})};
     for (const std::string& path : tries) {
       std::string text;
       if (!readText(path, text)) continue;

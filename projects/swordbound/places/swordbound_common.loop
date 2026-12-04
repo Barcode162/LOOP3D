@@ -3,6 +3,8 @@
 use "longsword"
 use "boar"
 use "training_dummy"
+use "split_rail_fence"
+use "lintel"
 
 let rules = data("rules.json")
 let classes = data("classes.json")
@@ -66,3 +68,57 @@ to spawn_mob(id, at, facing: 0)
 to respawn_later(f, id)
   after mobs[id].respawn_s * 1 s
     revive f
+
+# ---- the Training Yard, as a place: put it anywhere on level land (`at`: its middle, on the ground). A trodden
+# floor inside a split-rail fence (a gap north to the field, the gate's gap south), the Spire Gate (a stand-in:
+# two stone columns, a band of blue light) where the hero stands up again, Captain Rusk by it, three straw
+# dummies and a Thicket Boar out in the field to the north. Its own scene (yard) and the World both place it.
+let yard_lessons = ["Walk to a dummy. Tap Attack, or click, to swing. Keep going for a four-hit combo.", "Hold the right mouse button: the sword is in your hand. Hold left, draw a stroke and let go: it swings that way, harder the faster you draw. On the phone, swipe from the Attack button.", "Draw a circle, a square or a U, cross two slashes like an X, or go up, down, left, right: each is a special.", "Hold Block, or Q: it takes most of a hit. Roll with the Roll button, or F.", "The boar in the field chases where you were. Walk circles round it and its charge misses."]
+to training_yard(at)
+  cylinder(radius: 14.6, height: 0.03, at: at + vec(0, 0.012, 0), scale: vec(1, 1, 0.9), sides: 48, material: "trodden_earth", collide: no)
+  for each f in [[-13, 12, -3.2, 12, 1], [3.2, 12, 13, 12, 2], [-13, -12, -13, 12, 3], [13, 12, 13, -12, 4], [-13, -12, -4, -12, 5], [4, -12, 13, -12, 6]]
+    split_rail_fence(at + vec(f[0], 0, f[1]), at + vec(f[2], 0, f[3]), seed: f[4])
+  let gate_stone = material(like: "ruin stone", color: rgb(0.6, 0.58, 0.54))
+  let gate_glow = material(color: rgb(0.5, 0.7, 1.0), glow: rgb(0.5, 0.75, 1.0) * 30)
+  box size: vec(6.2, 0.22, 1.6), at: at + vec(0, 0.1, 12.6), material: gate_stone, round: 0.06
+  for each s in [-1, 1]
+    box size: vec(1.0, 0.4, 1.0), at: at + vec(s * 2.3, 0.4, 12.6), material: gate_stone, round: 0.05
+    column(at: at + vec(s * 2.3, 0.58, 12.6), height: 3.6, radius: 0.32, seed: 2 if s < 0 else 5, material: gate_stone)
+  lintel(at + vec(-2.3, 4.4, 12.6), at + vec(2.3, 4.4, 12.6), height: 0.5, depth: 0.9, material: gate_stone)
+  box size: vec(3.6, 0.05, 0.05), at: at + vec(0, 3.95, 12.6), material: gate_glow, collide: no
+  # Captain Rusk, by the gate: talk to him for the lessons again
+  person(at: at + vec(2.3, 0, 9.9), height: 1.84, facing: 220 deg,
+    skin: material(like: "skin", color: rgb(0.58, 0.42, 0.32)),
+    shirt: material(like: "leather", color: rgb(0.3, 0.2, 0.13)), trousers: material(like: "wool", color: rgb(0.22, 0.22, 0.24)))
+  let rusk = usable(at + vec(2.3, 0, 9.9), label: "Talk", within: 2.6)
+  # three straw dummies in a row, facing the gate; the boar out in the field (data: mobs.thicket_boar)
+  let dummies = []
+  for each x in [-4, 0, 4]
+    dummies.push(fighter(training_dummy(at: at + vec(x, 0, 1), turn: 180 deg), name: "Training Dummy", health: 100000))
+  let pig = spawn_mob("thicket_boar", at + vec(0, 0, -24), facing: 180 deg)
+  line "Captain Rusk", yard_lessons[0]
+  return {middle: at, gate: at + vec(0, 0, 9), rusk: rusk, dummies: dummies, pig: pig, lesson: 1, hits: 0, told: no}
+
+# the yard's lessons: what Rusk says when talked to, when the dummies are hit, and when someone falls
+to yard_talk(y)
+  line "Captain Rusk", yard_lessons[y.lesson]
+  y.lesson = (y.lesson + 1) % yard_lessons.length
+to yard_hit(y, hero, event)
+  if event.by != hero
+    return
+  for each d in y.dummies
+    if event.target == d
+      y.hits += 1
+  if y.hits >= 6 and not y.told
+    y.told = yes
+    line "Captain Rusk", "Good. Now hold the right mouse button: the sword is in your hand. Hold left, draw a stroke and let go: it swings the way you drew, harder the faster. On the phone, swipe from Attack."
+    after 7 s
+      line "Captain Rusk", "Draw a circle, a square or a U, cross two slashes like an X, or go up, down, left, right: specials. Block with Q."
+    after 15 s
+      line "Captain Rusk", "The boar in the field chases where you were. Walk circles round it and its charge misses."
+to yard_fell(y, hero, event)
+  if event.fighter == y.pig
+    line "Captain Rusk", "Clean work. It'll be back in thirty seconds."
+    respawn_later(y.pig, "thicket_boar")
+  else if event.fighter == hero
+    line "Captain Rusk", "Up you get. The gate brings you back."

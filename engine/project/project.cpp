@@ -256,6 +256,24 @@ bool makeProject(const std::string& templateDir, const std::string& projectsDir,
   return true;
 }
 
+std::string findInProjects(const std::string& dir, const std::string& file, const std::vector<std::string>& subs) {
+  if (file.empty() || file.find('/') != std::string::npos || file.find("..") != std::string::npos) return "";
+  const std::string lib = findLibrary(dir);
+  if (lib.empty()) return "";
+  std::error_code ec;
+  const std::filesystem::path root = std::filesystem::path(lib).parent_path().parent_path() / "projects";
+  std::vector<std::filesystem::path> projects;
+  for (const auto& e : std::filesystem::directory_iterator(root, ec))
+    if (e.is_directory(ec)) projects.push_back(e.path());
+  std::sort(projects.begin(), projects.end());
+  for (const auto& p : projects)
+    for (const std::string& sub : subs) {
+      const std::filesystem::path f = sub.empty() ? p / file : p / sub / file;
+      if (std::filesystem::is_regular_file(f, ec)) return f.string();
+    }
+  return "";
+}
+
 std::string expandUses(const std::string& src, const std::string& dir, std::vector<std::string>& seen) {
   std::string out, line;
   size_t i = 0;
@@ -267,12 +285,13 @@ std::string expandUses(const std::string& src, const std::string& dir, std::vect
     if (a != std::string::npos && line.compare(a, 5, "use \"") == 0) {
       size_t q = line.find('"', a + 5);
       std::string name = line.substr(a + 5, q - a - 5);
-      // the scene's own folder first, then the library
+      // the scene's own folder first, then the library, then another project's places
       std::string file = joinPath(dir, name + ".loop"), text;
       std::error_code ec;
       if (!std::filesystem::is_regular_file(file, ec)) {
-        std::string lib = libraryEntryPath(findLibrary(dir), name);
-        if (!lib.empty()) file = lib;
+        std::string found = libraryEntryPath(findLibrary(dir), name);
+        if (found.empty()) found = findInProjects(dir, name + ".loop", {"places", ""});
+        if (!found.empty()) file = found;
       }
       if (std::find(seen.begin(), seen.end(), file) == seen.end()) {
         seen.push_back(file);

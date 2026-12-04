@@ -127,7 +127,7 @@ window.LOOP_WORDS = {
 "surface": "surface(name, tile, project, space, along, seed, base: {…}, vary: {…}, coat: {…}, coat2: {…}, wear: {…}, dirt: {…}, detail: {…}, sheen, clearcoat, subsurface, …): a material written as layers in real sizes",
 "tan": "tan",
 "tempo": "tempo(bpm, swing): how fast the music goes (beats a minute, 4 steps a beat) and its shuffle (0 straight .. 0.5)",
-"terrain": "terrain(size, height, ridges, seed, erosion, island, flat, flat_around, flat_edge, material): land carved by rain; island: yes sinks its edges into a sea at height 0; flat: 20 levels a place 20 m round flat_around (a yard, a square) and eases it into the hills",
+"terrain": "terrain(size, height, ridges, seed, erosion, island, flat, flat_around, flat_edge, material): land carved by rain; island: yes sinks its edges into a sea at height 0; flat: 20 levels a place 20 m round flat_around (a yard, a square) and eases it into the hills; flat: [{at, radius, edge}, …] levels several (a world's places)",
 "text": "text",
 "time": "time(): seconds since the start",
 "title": "title \"The Last Ember\"",

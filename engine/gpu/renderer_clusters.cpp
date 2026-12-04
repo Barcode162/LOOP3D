@@ -7,60 +7,69 @@ void GpuRenderer::uploadClusters(const Scene& scene) {
   std::vector<const Mesh*> meshes;
   for (const Mesh& m : scene.meshes) meshes.push_back(&m);
   Cook::shared().cookAll(meshes);
-  std::vector<float> verts;
-  std::vector<uint32_t> idx;
-  std::vector<ClusterU> clusters;
-  std::vector<MeshInfoU> info;
   const std::vector<char> marked = meshesInSurfaces(scene);
+  // every mesh's tree first, so the pool's room is known: it is written once, in place. (Built up in pieces
+  // that grow by doubling and then copied into one, a forest's pool wanted several times its own size at once:
+  // more than the web player's 1 GB holds.)
+  std::vector<std::shared_ptr<const ClusterTree>> trees(scene.meshes.size());
+  size_t vertCount = 0, idxCount = 0, clusterCount = 0;
+  for (size_t mi = 0; mi < scene.meshes.size(); ++mi) {
+    const Mesh& m = scene.meshes[mi];
+    trees[mi] = marked[mi] ? Cook::shared().clustersKeepingMarks(m) : Cook::shared().clusters(m);
+    vertCount += m.positions.size() + trees[mi]->extraPositions.size();
+    clusterCount += trees[mi]->clusters.size();
+    for (const Cluster& cl : trees[mi]->clusters) idxCount += cl.count * 3;
+  }
+  // one pool (WebGPU promises only 8 buffers a stage): where the corners and the clusters start, the
+  // vertices (9 words each), the corners, the clusters
+  std::vector<uint32_t> all(2 + vertCount * 9 + idxCount + clusterCount * 16);
+  uint32_t* vOut = all.data() + 2;
+  uint32_t* iOut = vOut + vertCount * 9;
+  all[0] = static_cast<uint32_t>(2 + vertCount * 9);
+  all[1] = static_cast<uint32_t>(all[0] + idxCount);
+  auto vertex = [&](Vec3 p, Vec3 n, Vec2 uv, float mark) {
+    const float f[9] = {p.x, p.y, p.z, n.x, n.y, n.z, uv.x, uv.y, mark};
+    std::memcpy(vOut, f, sizeof f);
+    vOut += 9;
+  };
+  std::vector<ClusterU> clusters;
+  clusters.reserve(clusterCount);
+  std::vector<MeshInfoU> info;
+  info.reserve(scene.meshes.size());
+  uint32_t base = 0, corner = 0;
   for (size_t mi = 0; mi < scene.meshes.size(); ++mi) {
     const Mesh& m = scene.meshes[mi];
     // drawn in a surface: the tree whose simpler levels keep where its marks change
-    auto tree = marked[mi] ? Cook::shared().clustersKeepingMarks(m) : Cook::shared().clusters(m);
+    const ClusterTree& tree = *trees[mi];
     std::shared_ptr<const Marks> mk = marked[mi] ? Cook::shared().marks(m) : nullptr;
-    uint32_t base = static_cast<uint32_t>(verts.size() / 9);
-    info.push_back({static_cast<uint32_t>(clusters.size()), static_cast<uint32_t>(tree->clusters.size()), base, 0});
-    for (size_t i = 0; i < m.positions.size(); ++i) {
-      Vec3 n = i < m.normals.size() ? m.normals[i] : Vec3{0, 1, 0};
-      Vec2 uv = i < m.uvs.size() ? m.uvs[i] : Vec2{};
-      verts.insert(verts.end(), {m.positions[i].x, m.positions[i].y, m.positions[i].z, n.x, n.y, n.z, uv.x, uv.y, packedMarks(mk.get(), i)});
-    }
+    info.push_back({static_cast<uint32_t>(clusters.size()), static_cast<uint32_t>(tree.clusters.size()), base, 0});
+    for (size_t i = 0; i < m.positions.size(); ++i)
+      vertex(m.positions[i], i < m.normals.size() ? m.normals[i] : Vec3{0, 1, 0}, i < m.uvs.size() ? m.uvs[i] : Vec2{}, packedMarks(mk.get(), i));
     // the thinned pieces' bigger corners, after the mesh's own (each with its source's marks)
-    for (size_t k = 0; k < tree->extraPositions.size(); ++k) {
-      uint32_t i = tree->extraSource[k];
-      Vec3 p = tree->extraPositions[k], n = i < m.normals.size() ? m.normals[i] : Vec3{0, 1, 0};
-      Vec2 uv = i < m.uvs.size() ? m.uvs[i] : Vec2{};
-      verts.insert(verts.end(), {p.x, p.y, p.z, n.x, n.y, n.z, uv.x, uv.y, packedMarks(mk.get(), i)});
+    for (size_t k = 0; k < tree.extraPositions.size(); ++k) {
+      uint32_t i = tree.extraSource[k];
+      vertex(tree.extraPositions[k], i < m.normals.size() ? m.normals[i] : Vec3{0, 1, 0}, i < m.uvs.size() ? m.uvs[i] : Vec2{}, packedMarks(mk.get(), i));
     }
-    for (const Cluster& c : tree->clusters) {
+    for (const Cluster& cl : tree.clusters) {
       ClusterU u;
-      u.bounds = c.bounds, u.lod = c.lodSphere, u.parent = c.parentSphere;
-      u.error = c.error, u.parentError = c.parentError >= kInf ? 3.0e38f : c.parentError;
-      u.first = static_cast<uint32_t>(idx.size()), u.count = c.count;
-      for (uint32_t k = 0; k < c.count * 3; ++k) idx.push_back(base + tree->indices[c.first + k]);
+      u.bounds = cl.bounds, u.lod = cl.lodSphere, u.parent = cl.parentSphere;
+      u.error = cl.error, u.parentError = cl.parentError >= kInf ? 3.0e38f : cl.parentError;
+      u.first = corner, u.count = cl.count;
+      for (uint32_t k = 0; k < cl.count * 3; ++k) *iOut++ = base + tree.indices[cl.first + k];
+      corner += cl.count * 3;
       clusters.push_back(u);
     }
-    if (!m.pulls.empty()) poolSkin(m, mi, base, *tree, clusters, info.back().clusterFirst);
+    if (!m.pulls.empty()) poolSkin(m, mi, base, tree, clusters, info.back().clusterFirst);
+    base += static_cast<uint32_t>(m.positions.size() + tree.extraPositions.size());
   }
+  trees.clear();
   auto send = [&](wgpu::Buffer& b, const void* data, size_t bytes) {
     if (b) b.Destroy();
     b = buffer(std::max<size_t>(bytes, 16), wgpu::BufferUsage::Storage | wgpu::BufferUsage::CopyDst);
     if (bytes) queue_.WriteBuffer(b, 0, data, (bytes + 3) & ~size_t(3));
   };
-  // one pool (WebGPU promises only 8 buffers a stage): where the corners and
-  // the clusters start, the vertices, the corners, the clusters
-  std::vector<uint32_t> all(2);
-  all.reserve(2 + verts.size() + idx.size() + clusters.size() * 16);
-  for (float f : verts) {
-    uint32_t u;
-    std::memcpy(&u, &f, 4);
-    all.push_back(u);
-  }
-  all[0] = static_cast<uint32_t>(all.size());
-  all.insert(all.end(), idx.begin(), idx.end());
-  all[1] = static_cast<uint32_t>(all.size());
   poolClusterWord_ = all[1];
-  const uint32_t* cw = reinterpret_cast<const uint32_t*>(clusters.data());
-  all.insert(all.end(), cw, cw + clusters.size() * 16);
+  std::memcpy(all.data() + all[1], clusters.data(), clusters.size() * sizeof(ClusterU));
   send(poolVerts_, all.data(), all.size() * 4);
   send(poolMeshes_, info.data(), info.size() * sizeof(MeshInfoU));
   poolClusters_ = poolVerts_;

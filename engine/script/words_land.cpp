@@ -51,11 +51,31 @@ void registerLand(Vm& vm) {
     for (int z = 0; z < h.resolution(); ++z)
       for (int x = 0; x < h.resolution(); ++x) h.at(x, z) -= mid;
     // flat: a level place (a yard, a town's square) of that radius round
-    // flat_around, at the land's height there, easing into the hills over `flat_edge`
-    float flat = f32(a.num(-1, "flat", 0));
-    if (flat > 0) {
-      Vec3 fc = a.vec(-1, "flat_around", {});
-      float edge = std::max(1.0f, f32(a.num(-1, "flat_edge", flat * 0.8)));
+    // flat_around, at the land's height there, easing into the hills over `flat_edge`;
+    // or a list of them, each {at, radius, edge} (a world's places)
+    struct Pad {
+      Vec3 at;
+      float radius, edge;
+    };
+    std::vector<Pad> pads;
+    if (const Value* fv = a.get(-1, "flat"); fv && fv->as<List>()) {
+      List* fl = fv->as<List>();
+      for (size_t i = 0; i < fl->items.size(); ++i) {
+        Table* m = fl->items[i].as<Table>();
+        const Value* at = m ? m->find("at") : nullptr;
+        const Value* rv = m ? m->find("radius") : nullptr;
+        if (!at || !at->isVec() || !rv || !rv->isNumber())
+          a.vm.fail("flat place " + std::to_string(i + 1) + " needs an at and a radius", "flat: [{at: vec(0, 0, 0), radius: 20, edge: 16}]");
+        const Value* ev = m->find("edge");
+        const float r = static_cast<float>(rv->n);
+        pads.push_back({at->asVec(), r, std::max(1.0f, ev && ev->isNumber() ? static_cast<float>(ev->n) : r * 0.8f)});
+      }
+    } else if (float flat = f32(a.num(-1, "flat", 0)); flat > 0) {
+      pads.push_back({a.vec(-1, "flat_around", {}), flat, std::max(1.0f, f32(a.num(-1, "flat_edge", flat * 0.8)))});
+    }
+    for (const Pad& pad : pads) {
+      const Vec3 fc = pad.at;
+      const float flat = pad.radius, edge = pad.edge;
       float level = h.height(fc.x, fc.z);
       int n = h.resolution();
       for (int z = 0; z < n; ++z)
@@ -76,7 +96,8 @@ void registerLand(Vm& vm) {
     ++s.version;
     return Value::object(a.vm.newThing(&kTerrainClass, static_cast<int>(s.terrains.size() - 1)));
   }, "terrain(size, height, ridges, seed, erosion, island, flat, flat_around, flat_edge, material): land carved by rain; island: yes sinks its "
-     "edges into a sea at height 0; flat: 20 levels a place 20 m round flat_around (a yard, a square) and eases it into the hills");
+     "edges into a sea at height 0; flat: 20 levels a place 20 m round flat_around (a yard, a square) and eases it into the hills; "
+     "flat: [{at, radius, edge}, …] levels several (a world's places)");
   vm.native("road", [](Args& a) {
     Stage& s = stageOf(a.vm);
     const Value* pv = a.get(0, "through");

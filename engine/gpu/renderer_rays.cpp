@@ -39,6 +39,12 @@ void GpuRenderer::emptyRayScene() {
 
 void GpuRenderer::buildRayMeshes(const Scene& scene) {
   if (meshRoot_.size() >= scene.meshes.size()) return;
+  // room for every new triangle at once: grown by doubling, the lists would want twice their size for a moment
+  // (a forest's hundreds of MB, more than the web player's 1 GB holds beside the rest)
+  size_t newTris = 0;
+  for (size_t mi = meshRoot_.size(); mi < scene.meshes.size(); ++mi) newTris += scene.meshes[mi].indices.size() / 3;
+  rayTrisCpu_.reserve(rayTrisCpu_.size() + newTris);
+  rayBlasCpu_.reserve(rayBlasCpu_.size() + newTris / 2 + 64);
   for (size_t mi = meshRoot_.size(); mi < scene.meshes.size(); ++mi) {
     // a skin is traced as it stood when its rays were built (the GPU bends what is drawn)
     Mesh bentMesh;

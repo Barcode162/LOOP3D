@@ -275,14 +275,22 @@ TEST(game_swordbound_yard_fights_from_its_tables) {
   if (!ok) return;
   CHECK(st.play.hasHero);
   CHECK(st.play.arena.count() == 5);  // the hero, three dummies, the boar
-  const game::Fighter& me = st.play.arena.fighter(0);
+  // each by who it is, whatever order the yard made them in
+  int boar = -1, middle = -1;
+  for (int i = 0; i < st.play.arena.count(); ++i) {
+    const game::Fighter& f = st.play.arena.fighter(i);
+    if (f.name == "Thicket Boar") boar = i;
+    if (f.name == "Training Dummy" && std::fabs(f.position.x) < 0.5f) middle = i;
+  }
+  CHECK(boar >= 0 && middle >= 0 && st.play.hero.fighter >= 0);
+  if (boar < 0 || middle < 0 || st.play.hero.fighter < 0) return;
+  const game::Fighter& me = st.play.arena.fighter(st.play.hero.fighter);
   CHECK_NEAR(me.power, 6, 1e-6);      // weapons.iron_longsword.damage
   CHECK_NEAR(me.crit, 0.12, 1e-6);
   CHECK_NEAR(me.maxHealth, 110, 1e-6);  // 100 + 10 a level, at level 1
   CHECK(st.play.hero.combo.size() == 4);
   CHECK_NEAR(st.play.hero.combo[0].windup, 5.0 / 30, 1e-5);
-  CHECK(st.play.arena.fighter(4).name == "Thicket Boar");
-  CHECK_NEAR(st.play.arena.fighter(4).maxHealth, 50, 1e-6);
+  CHECK_NEAR(st.play.arena.fighter(boar).maxHealth, 50, 1e-6);
   // run up to the middle dummy, then hold Attack for two seconds
   const double tick = 1.0 / 120;
   for (int i = 0; i < 600 && st.play.hero.feet.z > 2.7f; ++i) {
@@ -295,7 +303,7 @@ TEST(game_swordbound_yard_fights_from_its_tables) {
     st.play.input.attackPressed = i % 20 == 0;
     vm.update(tick), st.update(static_cast<float>(tick));
   }
-  float lost = 100000 - st.play.arena.fighter(2).health;
+  float lost = 100000 - st.play.arena.fighter(middle).health;
   CHECK(lost >= 4 * 6);
   CHECK(std::fmod(lost, 6.0f) < 1e-3f);
 }

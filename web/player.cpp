@@ -665,7 +665,14 @@ bool frame(double now, void*) {
   double t0 = emscripten_get_now();
   g.frameStart = t0;
   bool loading = !g.pendingScript.empty();  // this frame starts a scene
-  bool r = frameBody(now);
+  // a failure inside the engine is told (the console and the log) rather than stopping the page for good
+  bool r = true;
+  try {
+    r = frameBody(now);
+  } catch (const std::exception& e) {
+    logLine(std::string("the frame failed: ") + e.what());
+    EM_ASM({ console.error('the frame failed: ' + UTF8ToString($0)); }, e.what());
+  }
   if (loading) {
     Meter::get().reset();  // the loading doesn't linger in the readings
   } else {
