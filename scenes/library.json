@@ -1660,6 +1660,16 @@
   "what": "polished copper, as on a bar tap or a lamp fitting: warm rose-orange, a soft sheen, fine brushing"
  },
  {
+  "about": "dust gathered in the hollows, the whole road wandering paler and darker; for roads, tracks and wide paths (road(points, material: \"dirt_road\")).",
+  "credit": "J Production, made in Loop3D",
+  "from": "Swordbound, the Training Yard (2026-12-04)",
+  "kind": "surface",
+  "licence": "our own work, free for every J Production project",
+  "name": "dirt_road",
+  "place": "test_ball(\"dirt_road\", AT)",
+  "what": "an old country road of earth and rolled gravel: brown chips, larger stones standing proud,"
+ },
+ {
   "about": "For sofas, cushions, curtains and chairs. Wears paler and fuzzier on edges; gathers grey-brown dirt in creases.",
   "credit": "J Production, made in Loop3D",
   "from": "order M35 (2026-11-11)",
@@ -1710,6 +1720,16 @@
   "what": "white marble, polished: near white with soft grey veins that wander"
  },
  {
+  "about": "straw-dry drifts, a little bare soil showing low down, the whole field paler and darker in slow patches For land (terrain(material: \"meadow_ground\")), lawns and verges. Laid from above, in the world, so hills meet without a seam.",
+  "credit": "J Production, made in Loop3D",
+  "from": "Swordbound, the Training Yard (2026-12-04)",
+  "kind": "surface",
+  "licence": "our own work, free for every J Production project",
+  "name": "meadow_ground",
+  "place": "test_ball(\"meadow_ground\", AT)",
+  "what": "the ground of a grassy field seen from walking height: fine blades lying every way in three greens,"
+ },
+ {
   "about": "For furniture, floors and beams. Wears paler and smoother on edges; gathers dark in joints.",
   "credit": "J Production, made in Loop3D",
   "from": "order M9 (2026-11-11)",
@@ -1758,6 +1778,16 @@
   "name": "steel",
   "place": "test_ball(\"steel\", AT)",
   "what": "satin stainless steel, the kind of a kitchen fitting: soft sheen, fine brushing, a few fingerprints"
+ },
+ {
+  "about": "damp patches, paler dust; for yards, paddocks, arenas, farm floors and the middle of a busy village",
+  "credit": "J Production, made in Loop3D",
+  "from": "Swordbound, the Training Yard (2026-12-04)",
+  "kind": "surface",
+  "licence": "our own work, free for every J Production project",
+  "name": "trodden_earth",
+  "place": "test_ball(\"trodden_earth\", AT)",
+  "what": "bare earth packed hard by feet and hooves: fine grit, small pebbles standing proud, darker trodden and"
  },
  {
   "about": "For sofas, curtains, cushions and stage drapes. Wears bald, darker and shinier on edges; pale dust sits in the creases.",

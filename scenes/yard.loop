@@ -11,12 +11,16 @@ sound "birds", volume: 0.35
 sound "wind", volume: 0.15
 
 # ---- the land: rolling hills, the yard levelled into them; trampled earth inside a split-rail fence
-let land = terrain(size: 420, height: 26, ridges: 0.3, seed: 9, erosion: yes, flat: 21, flat_edge: 30, material: "grass")
+let land = terrain(size: 420, height: 26, ridges: 0.3, seed: 9, erosion: yes, flat: 21, flat_edge: 30, material: "meadow_ground")
 to y_at(x, z)
   return height_at(vec(x, 0, z))
 # the earth: one trodden floor inside the fence, its edge lost in the grass
-let earth = material(like: "soil", color: rgb(0.4, 0.32, 0.23), roughness: 0.95)
-cylinder(radius: 14.6, height: 0.03, at: vec(0, 0.012, 0), scale: vec(1, 1, 0.9), sides: 48, material: earth, collide: no)
+cylinder(radius: 14.6, height: 0.03, at: vec(0, 0.012, 0), scale: vec(1, 1, 0.9), sides: 48, material: "trodden_earth", collide: no)
+
+# ---- the roads (before the woods and the meadow, so they keep off them): the old road out of the gate and away
+# over the hills to the south, and a footpath worn across the field to the north into the woods
+road([vec(0, 0, 13.4), vec(0.4, 0, 22), vec(-3, 0, 34), vec(-11, 0, 46), vec(-14, 0, 62), vec(-8, 0, 80), vec(4, 0, 98), vec(10, 0, 120), vec(7, 0, 150)], width: 3.6, material: "dirt_road", verge: 5, seed: 1)
+road([vec(0, 0, -12.8), vec(-0.8, 0, -20), vec(1.8, 0, -30), vec(5.5, 0, -40), vec(4.5, 0, -52), vec(-1.5, 0, -66), vec(-6, 0, -86)], width: 1.5, edge: 1.5, material: "trodden_earth", verge: 4, seed: 2)
 
 # the fence round the yard, a gap to the north (to the field) and the gate's gap to the south
 use "split_rail_fence"
@@ -54,7 +58,8 @@ for i from 0 to 17
   let r = random(24, 30)
   let x = sin(a) * r
   let z = cos(a) * r - 6
-  fern(vec(x, 0, z), size: random(0.9, 1.5), seed: random_int(0, 3))
+  if not on_road(vec(x, 0, z), margin: 0.6)
+    fern(vec(x, 0, z), size: random(0.9, 1.5), seed: random_int(0, 3))
 
 # rocks: a few big mossy boulders half sunk in the field, smaller ones round them
 let boulder = material(like: "mossy stone", color: rgb(0.5, 0.5, 0.45))
