@@ -83,7 +83,7 @@ let rusk = person(at: vec(2.3, 0, 9.9), height: 1.84, facing: 220 deg,
   skin: material(like: "skin", color: rgb(0.58, 0.42, 0.32)),
   shirt: material(like: "leather", color: rgb(0.3, 0.2, 0.13)), trousers: material(like: "wool", color: rgb(0.22, 0.22, 0.24)))
 let rusk_spot = usable(vec(2.3, 0, 9.9), label: "Talk", within: 2.6)
-let lessons = ["Walk to a dummy. Tap Attack, or click, to swing. Keep going for a four-hit combo.", "Hold Block, or right click: it takes most of a hit. Roll with the Roll button, or F.", "The boar in the field chases where you were. Walk circles round it and its charge misses."]
+let lessons = ["Walk to a dummy. Tap Attack, or click, to swing. Keep going for a four-hit combo.", "Hold the right mouse button: the sword is in your hand. Hold left, draw a stroke and let go: it swings that way, harder the faster you draw. On the phone, swipe from the Attack button.", "Draw a circle, a square or a U, cross two slashes like an X, or go up, down, left, right: each is a special.", "Hold Block, or Q: it takes most of a hit. Roll with the Roll button, or F.", "The boar in the field chases where you were. Walk circles round it and its charge misses."]
 let lesson = 1
 when "use"
   if event == rusk_spot
@@ -113,8 +113,10 @@ when "hit"
         dummy_hits += 1
     if dummy_hits >= 6 and not told_defence
       told_defence = yes
-      line "Captain Rusk", "Good. Hold Block, or right click: it takes most of a hit. Roll with the Roll button, or F."
-      after 6 s
+      line "Captain Rusk", "Good. Now hold the right mouse button: the sword is in your hand. Hold left, draw a stroke and let go: it swings the way you drew, harder the faster. On the phone, swipe from Attack."
+      after 7 s
+        line "Captain Rusk", "Draw a circle, a square or a U, cross two slashes like an X, or go up, down, left, right: specials. Block with Q."
+      after 15 s
         line "Captain Rusk", "The boar in the field chases where you were. Walk circles round it and its charge misses."
 when "death"
   if event.fighter == pig

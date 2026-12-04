@@ -1,0 +1,16 @@
+{
+ "whirlwind": {"name": "Whirlwind", "after": ["circle-right"],
+   "swing": {"spin": true, "damage": 1.6, "reach": 2.6, "windup": 0.1, "active": 0.35, "recovery": 0.35, "stagger": 0.4, "push": 0.8}},
+ "reaping_moon": {"name": "Reaping Moon", "after": ["circle-left"],
+   "swing": {"from": 95, "to": -95, "tilt": -20, "arc": 210, "damage": 1.5, "reach": 2.6, "windup": 0.12, "active": 0.2, "recovery": 0.35, "push": 0.6}},
+ "four_corners": {"name": "Four Corners", "after": ["square"],
+   "swing": {"from": 70, "to": -60, "tilt": 0, "strikes": 4, "damage": 0.75, "windup": 0.08, "active": 0.5, "recovery": 0.3}},
+ "rising_fang": {"name": "Rising Fang", "after": ["u"],
+   "swing": {"from": -60, "to": 85, "tilt": 90, "arc": 60, "damage": 1.9, "lunge": 0.6, "windup": 0.1, "active": 0.12, "recovery": 0.4, "stagger": 0.7, "push": 1.6}},
+ "cross_cut": {"name": "Cross Cut", "after": ["down-right", "down-left"],
+   "swing": {"from": -70, "to": 60, "tilt": -90, "arc": 70, "strikes": 2, "damage": 1.3, "windup": 0.06, "active": 0.24, "recovery": 0.3, "stagger": 0.3}},
+ "cross_cut_back": {"name": "Cross Cut", "after": ["down-left", "down-right"],
+   "swing": {"from": -70, "to": 60, "tilt": -90, "arc": 70, "strikes": 2, "damage": 1.3, "windup": 0.06, "active": 0.24, "recovery": 0.3, "stagger": 0.3}},
+ "four_winds": {"name": "Four Winds", "after": ["up", "down", "left", "right"],
+   "swing": {"thrust": true, "width": 0.4, "reach": 2.8, "lunge": 2.2, "damage": 2.6, "windup": 0.12, "active": 0.15, "recovery": 0.4, "stagger": 0.8, "push": 2.0}}
+}

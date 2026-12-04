@@ -1,5 +1,5 @@
 # Swordbound's shared words: the data tables, the hero, a class's combo, and the foes from the mob table.
-# Every number comes from data/ (rules, classes, weapons, mobs), so changing a table changes the game.
+# Every number comes from data/ (rules, classes, weapons, mobs, specials), so changing a table changes the game.
 use "longsword"
 use "boar"
 use "training_dummy"
@@ -8,6 +8,7 @@ let rules = data("rules.json")
 let classes = data("classes.json")
 let weapons = data("weapons.json")
 let mobs = data("mobs.json")
+let specials = data("specials.json")
 
 # a class's combo as swings: its frames (at 30 a second) for timing, its reach and arc, each hit's own path
 to class_combo(name)
@@ -24,13 +25,27 @@ to class_combo(name)
     combo.push(s)
   return combo
 
+# the sword's specials as the hero takes them: the strokes that make each, and its swing (angles in degrees in the table)
+to sword_specials()
+  let out = []
+  for each k in specials
+    let sp = specials[k]
+    let s = {}
+    for each f in sp.swing
+      if f == "from" or f == "to" or f == "tilt" or f == "arc"
+        s[f] = sp.swing[f] * 1 deg
+      else
+        s[f] = sp.swing[f]
+    out.push({name: sp.name, after: sp.after, swing: s})
+  return out
+
 # the hero: a grey stand-in body, a weapon from the table, health from its level, speeds from the rules
 to make_hero(at, weapon_id, level: 1)
   let w = weapons[weapon_id]
   let c = classes[w.class]
   let body = person(at: at, height: 1.8, skin: rgb(0.55, 0.55, 0.56), shirt: rgb(0.42, 0.42, 0.44), trousers: rgb(0.3, 0.3, 0.32))
   let health = rules.combat.health.base + rules.combat.health.per_level * level
-  let h = hero(body, name: "Wayfarer", health: health, power: w.damage, crit: w.crit, stamina: rules.stamina.max, combo: class_combo(w.class), hands: c.hands, blade: c.reach / 2.2, cadence: 1 / c.swings_per_s, home: at, walk: rules.speeds_mps.walk, run: rules.speeds_mps.run, sprint: rules.speeds_mps.sprint, jump: rules.jump_m, respawn: rules.death.respawn_s)
+  let h = hero(body, name: "Wayfarer", health: health, power: w.damage, crit: w.crit, stamina: rules.stamina.max, combo: class_combo(w.class), specials: sword_specials(), hands: c.hands, blade: c.reach / 2.2, cadence: 1 / c.swings_per_s, home: at, walk: rules.speeds_mps.walk, run: rules.speeds_mps.run, sprint: rules.speeds_mps.sprint, jump: rules.jump_m, respawn: rules.death.respawn_s)
   attach(longsword(), to: h, part: "right hand")
   return h
 
