@@ -1,0 +1,62 @@
+# The human: what the best characters do, and the plan for ours
+
+Study made 2026-12-04, when the owner said: "let's see what Skyrim modding does, the high poly heads and really
+nice bodies, then our new AI ragdoll; the skin feels weird; a whole renewal, brand new code for the new character,
+after a study of existing high-quality ones."
+
+## 1. What the best do
+
+| Part | How the best do it |
+|---|---|
+| **Shape** | A sculpted base mesh with clean four-sided topology: rings of edges (loops) round the eyes, the mouth and every joint, so they fold cleanly. Fine detail lives in textures, not in more triangles. Skyrim's *High Poly Head* is a denser head part (more loops round eyes, lips, nose), chosen in RaceMenu; the bodies (CBBE 3BA, BHUNP, HIMBO) are one base body each. |
+| **Variety** | Every body or face shape is a slider (a morph) on the same mesh (BodySlide, RaceMenu sculpt), so the weights and the clothes carry over to every shape. |
+| **Weights** | Painted by hand once on the base body; every outfit copies the body's weights (Outfit Studio). Extra bones: twist and helper bones, and physics bones for soft parts (3BA). |
+| **Skin** | Colour, roughness and normal detail at pore level (micro and medium detail layered), two shine lobes, and light passing under the skin (subsurface scattering: Community Shaders' screen-space SSS, Unreal's subsurface profiles). |
+| **Eyes, mouth** | Separate eyeballs: white, an iris with depth under a clear wet cornea, a darker ring at its edge, lashes as cards. Teeth, gums and tongue are their own meshes. |
+| **Hair** | Cards (strips with see-through edges) laid along the scalp, hair shading with its two highlights; strands up close (MetaHuman); swaying physics (HDT-SMP). |
+| **Motion** | PLANCK (Skyrim): the ragdoll is always in the world and pulled toward the animation's pose, so a hit pushes it for real. Euphoria (GTA, Red Dead): behaviours on top: balance, stagger with protective steps, arms that brace and catch, grabbing things or people for support, poses held by muscle strength. Roots: Virtual Stuntman (2001), SIMBICON balance (2007). |
+
+Sources: [High Poly Head use](https://forums.nexusmods.com/topic/11497688-how-to-use-high-poly-head-14-in-skyrim-le),
+[CBBE 3BA](https://forums.nexusmods.com/topic/13077324-cbbe-and-cbbe-3ba-questions),
+[PLANCK](https://www.nexusmods.com/skyrimspecialedition/mods/66025),
+[Community Shaders](https://www.pcgamer.com/games/rpg/skyrim-special-editions-community-shaders-mod-just-hit-1-0-and-became-an-essential-graphical-overhaul),
+[Unreal digital humans](https://docs.unrealengine.com/4.26/Resources/Showcases/DigitalHumans),
+[MetaHuman materials](https://dev.epicgames.com/documentation/metahuman/metahuman-materials-and-textures),
+[Euphoria](https://gta.wiki/w/Euphoria), [Virtual Stuntman](https://web.cs.ucla.edu/~dt/papers/cag01/cag01.pdf),
+[MakeHuman licence](https://static.makehumancommunity.org/oldsite/faq/what_changed_regarding_the_license_in_2020.html).
+
+## 2. What that says about ours (where we are, 2026-12-04)
+
+- **The body today** is rounded pieces melted into one surface, then cut into triangles on a grid
+  (`anim/body.h`). A grid gives triangles in no order: no loops, so a face or a joint cannot fold cleanly, and
+  detail can only come from more triangles. That is why the skin feels weird. It is renewed, not patched.
+- **Kept from the first pass** (checkpoint on the HUMAN branch): every bone held inside a real joint's range, so
+  elbows and knees never bend backwards; limbs that reach without stretching; a look shared down the body (eyes,
+  head, chest, hips); people who start settled instead of turning their head round on the first frame. The
+  ragdoll needs the same ranges.
+
+## 3. The new human, in parts (each shown on the phone)
+
+1. **The base** *(done 2026-12-04; the owner chose our own, nothing copied, no credit owed)*: the skin is a
+   cage of four-sided faces in rings (`anim/cage.h`), written from scratch: rings round the trunk (20 points),
+   each leg (12), arm (10), finger (4) and the neck, a hand with a palm, four fingers and a thumb, and on the
+   head rows and columns with a loop round each eye (lids that close on the eyeball) and round the mouth (the
+   lips meet on one line). Each point is cast from inside the body onto the sculpt (`human_body.loop`), then the
+   cage is smoothed (Catmull-Clark) and pressed onto the sculpt at each step: a retopology made every time from
+   the skeleton and the sculpt. Weights are painted ring by ring (a joint's ring half with each bone), so no
+   point is pulled by a bone it has nothing to do with. Clothes and hair are the same cage over the skin, cut
+   on a smooth line with turned hems; the skin hidden under them is left out. Left for later parts: the ears
+   are still flaps and the face still a mannequin's (part 4, by moving cage points), the eyes have no white
+   yet (part 4), and a crowd needs a lighter level (about 46,000 triangles a person now).
+2. **The bones:** the standard skeleton fitted to it, twist bones in the forearms, upper arms and thighs; weights
+   stored with the mesh; clothes copy them.
+3. **Shape sliders:** height, build and face as morphs on the one mesh.
+4. **The face:** eyeballs (white, iris under a clear cornea), lids, lashes, brows, teeth, gums, tongue; a jaw and
+   lids that move.
+5. **The skin:** colour variation, pores and fine wrinkles made from a recipe (no image files), two shine lobes,
+   light under the skin; live from every lamp.
+6. **Hair:** cards grown along the scalp from a groom recipe, hair shading, sway.
+7. **Clothes:** shirt, trousers and shoes made for the base body, with folds.
+8. **Moves to show it:** a scene of the person doing a few things.
+9. **The balance body:** the ragdoll always present, muscles pulling to the pose, and a balance brain: step to
+   catch itself, brace, grab what is near, protect the head, get up; feet that land with weight.
