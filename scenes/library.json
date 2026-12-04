@@ -1,5 +1,15 @@
 [
  {
+  "about": "(brow, nose, cheeks, chin, ears, eyes in their sockets), hands with a thumb and four fingers, and what they wear: a shirt, trousers, shoes and hair, each a layer just over the skin, cut flat at its hems. Every person in every project is this body: `person(...)` builds it, the walk and the fighting moves bend it. Written in the skeleton's rest pose (metres, standing at the middle of the world, facing -z, left at -x, arms 45 degrees down and out, palms down). Each piece of flesh is a rounded cone from `a` to `b`, radius `r` at each end, stretched `wide` across and `deep` front to back, melting into the pieces before it over `blend`; `both: yes` writes its twin on the right; `carve: yes` takes it away (an eye's socket). A layer is the skin grown `thickness` over its `covers` (round the line a-b within `reach`, cut flat at a and b), or, given its own `flesh`, its own shape. Its name says which material it takes: person(skin, shirt, trousers, shoes, hair).",
+  "credit": "J Production, made in Loop3D. Proportions after Drillis and Contini (1966) and the standard skeleton",
+  "from": "ONE, one human for every project (2026-12-04)",
+  "kind": "body",
+  "licence": "our own work, free for every J Production project",
+  "name": "human_body",
+  "place": "person(at: AT)",
+  "what": "the standard person: one smooth skin over the standard human skeleton (`human`), with a face"
+ },
+ {
   "about": "cove(from_at, to_at, lumens, kelvin, ledge, out, wall) runs one level ledge along a wall, from `from_at` to `to_at` (points on the wall's face at the ledge's top; the line runs along x or along z). The ledge is 0.1 m deep and 0.04 m thick, its softened front edge carries an upstand 0.06 m high and 0.02 m thick. Behind the upstand, on the ledge, lies a strip of light facing up: it washes the wall and the ceiling above and is never seen from below. `out` says which way the ledge leaves the wall: -1 is towards -z for a line along x and towards -x for a line along z; 1 is the other way. With `wall` above 0 a plaster wall that high stands behind it (0.3 m of it below the ledge), for a bare picture; in a room leave it 0. On the phone the strip stands as lamps at most `piece` long (0.25 m; a long cove takes 0.5 to 1 m to keep the phone's lamp work down). Gives back the strip's glowing rectangle.",
   "credit": "J Production, made in Loop3D",
   "from": "The Loft (2026-11-11)",

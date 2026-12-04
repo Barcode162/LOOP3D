@@ -170,6 +170,7 @@ window.LoopUI = (() => {
     for (const m of text.matchAll(/\bmodel\s*\(?\s*(?:file:\s*)?"([^"]+\.glb)"/g)) names.add(m[1]);
     try { M.FS.mkdirTree('/scene/models'); } catch (e) {}
     await loadSurfaces(M, text);
+    await loadHuman(M);
     await loadData(M, text);
     if (names.size) names.add('materials.json');  // the models' real values, if the site has them
     // the recording page (claude.ai serves no model files) has each model as
@@ -233,6 +234,23 @@ window.LoopUI = (() => {
       try {
         const r = await fetch('scenes/' + encodeURIComponent(n) + '.loop');
         if (r.ok) M.FS.writeFile(path, await r.text());
+      } catch (e) {}
+    }));
+  }
+
+  // The standard human every person is (library/skeletons/human.loop, library/bodies/human_body.loop): the
+  // engine reads both from the library folder above the scene whenever a script makes a person, so each page
+  // fetches them once, into /scene/library like the surfaces. (Small text; a scene without people skips nothing.)
+  async function loadHuman(M) {
+    const want = [['human', 'skeletons'], ['human_body', 'bodies']];
+    await Promise.all(want.map(async ([name, kind]) => {
+      const path = '/scene/library/' + kind + '/' + name + '.loop';
+      try { M.FS.stat(path); return; } catch (e) {}
+      try {
+        const r = await fetch('scenes/' + name + '.loop');
+        if (!r.ok) return;
+        try { M.FS.mkdirTree('/scene/library/' + kind); } catch (e) {}
+        M.FS.writeFile(path, await r.text());
       } catch (e) {}
     }));
   }

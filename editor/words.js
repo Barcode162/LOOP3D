@@ -84,7 +84,7 @@ window.LOOP_WORDS = {
 "on_road": "on_road(at, margin: 0): yes where a road is (or within `margin` metres of its edge): to keep a rock or a bush off one",
 "orbit": "orbit(name, length, around, radius, height, from: 0 deg, to: 90 deg, lens)",
 "panel_light": "panel_light(at, facing, size, lumens, shadows: yes): a soft rectangle of light (a window, a softbox)",
-"person": "person(at, height, skin, shirt, trousers, facing): someone who breathes, walks, looks and sits",
+"person": "person(at, height, skin, shirt, trousers, shoes, hair, facing): the standard human (one smooth skin and its clothes over the library's 67-bone skeleton), who breathes, walks, looks and sits",
 "player": "player(): where the player is",
 "player_sitting": "player_sitting(): is the player sitting (see move_player)?",
 "player_walking": "player_walking(): is the player still on their way (see walk_player)?",
