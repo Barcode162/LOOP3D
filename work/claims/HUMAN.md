@@ -8,5 +8,5 @@ touch:    engine/anim/body.h, engine/anim/body.cpp, engine/anim/cage.h, engine/a
 pictures: no
 expected: 600
 started:  2026-12-04T14:26Z
-updated:  2026-12-04T16:05Z
-note:     2026-12-04 · HUMAN part 1: the owner asked for our own base body, nothing copied · the skin is a cage of rings (trunk, limbs, fingers, neck, head with loops round the eyes and mouth) cast onto the sculpt, smoothed and pressed; weights painted ring by ring; clothes and hair cut from the same cage with turned hems (engine/anim/cage.*) · 7f6aa76 on claude/cool-meitner-enn76a; pictures: the woods takes a new reference (Mira's new body), the rest pass; the glade already differed before this job (same 4.16 on 9f69a25) · next: part 2 (twist bones) or part 4 (the face)
+updated:  2026-12-04T23:57Z
+note:     part 1 merged onto claude/hopeful-goldberg-x913mb; now part 2 (twist bones)
