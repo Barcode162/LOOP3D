@@ -209,7 +209,7 @@ Every setting has a sensible default; give only what matters.
   - `push(shape, vec(…))`, `gravity(vec(0, -9.81, 0))` (the setting `physics.gravity`, for this scene)
   - Simple shapes are things to bump into (unless `collide: no`).
 - **People:**
-  - `person(at, height, skin, shirt, trousers, facing)`: breathes, shifts weight, walks and runs with planted feet, swings their arms, and their footsteps match the floor
+  - `person(at, height, skin, shirt, trousers, shoes, hair, facing)`: the standard human: the library's skeleton (`human`, 67 bones) in one smooth skin with a face and hands, wearing a shirt, trousers, shoes and hair (`human_body`; each a material). Breathes, shifts weight, walks and runs with planted feet, swings their arms, and their footsteps match the floor; the fighting moves bend the same body
   - Fields: `.walk_to = vec(..)`, `.look_at = vec(..)` (or `nothing`), `.sitting = yes`, `.speed`, `.position`, `.facing`, `.walking`, `.visible`, `.lift` (metres above the ground; also `person(…, lift: 0.6)`)
 - **Fighting** (the game kit, `engine/game`; Swordbound's Training Yard uses all of it):
   - `fighter(body, name, health, power, crit, team, level, mind: {notice, speed, chase_delay, leash, give_up, wander, pack, attacks: [swing…]})`: a person, a beast, a shape or a model that strikes and can be struck. Fighters start on team 2 and never hurt their own team. With a `mind` it notices you, chases where you were `chase_delay` ago, winds up and strikes, and past its `leash` walks home and heals. A struck shape or model rocks on its foot and settles

@@ -20,7 +20,7 @@
     {"name": "Game kit", "side": "core", "status": "in place", "what": "what makes a world a game: fighters and their swings (reach, arc, crits, blocks), the foes' minds (notice, chase where you were, strike, leash home), the hero the player steers (combo, step-in, roll, block, sprint, lock-on, respawn) and its follow camera; it names no game",
      "files": ["engine/game/*"]},
     {"name": "Shapes and rays", "side": "core", "status": "in place", "what": "meshes and fast ray hits; the cook: simpler meshes, cluster trees (Nanite-style), kept by fingerprint",
-     "files": ["engine/geometry/mesh.*", "engine/geometry/bvh.*", "engine/geometry/simplify.*", "engine/geometry/cluster.*", "engine/geometry/cook.*"]},
+     "files": ["engine/geometry/mesh.*", "engine/geometry/bvh.*", "engine/geometry/simplify.*", "engine/geometry/field.*", "engine/geometry/cluster.*", "engine/geometry/cook.*"]},
     {"name": "Live drawing", "side": "visual", "status": "to separate", "what": "the WebGPU renderer, with the GPU path tracer (Ultra) mixed in",
      "files": ["engine/gpu/*", "engine/gpu/shaders/*", "engine/render/frame_graph.*", "engine/render/change_tracker.*"]},
     {"name": "Surfaces", "side": "visual", "status": "in place", "what": "a material written as layers in real sizes (docs/SURFACES.md): the recipe, its fingerprint, the word `surface`; the patterns and the stack follow (orders M3b, M3c)",

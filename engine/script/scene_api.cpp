@@ -260,15 +260,30 @@ void Stage::update(float dt) {
     auto w = a.world();
     if (per.moves) per.moves->apply(w, *per.skeleton, per.act, a.facing, pdt);
     if (!riders.empty()) per.joints = w;
-    for (auto& [pi, bones] : per.parts) {
-      Placed& p = placed[pi];
-      Vec3 from = w[bones.first].position, to = bones.second >= 0 ? w[bones.second].position : from + w[bones.first].rotation.rotate({0, 0.12f, 0});
-      p.position = (from + to) * 0.5f;
-      Vec3 dir = to - from;
-      p.quat = lengthSq(dir) > 1e-8f ? Quat::fromTo({0, 1, 0}, normalize(dir)) * Quat::axisAngle({0, 1, 0}, 0) : w[bones.first].rotation;
-      if (bones.second < 0) p.quat = w[bones.first].rotation;
-      p.useQuat = true;
-      updateTransform(pi);
+    if (per.rig && !per.body.empty()) {
+      // the hands close round what they hold: the sword hand while a blade is out or the guard is up, the
+      // other when both hands hold it, or each holds one, or it guards
+      const bool armed = per.moves && (per.act.drawn || per.act.block);
+      const float grip[2] = {armed ? 1.0f : 0.0f, per.moves && (per.act.block || (per.act.drawn && per.act.hands >= 2)) ? 1.0f : 0.0f};
+      per.rig->pose(w, a.facing, grip, per.bones);
+      // the skin's place is where the person stands; its bones are worked out from there
+      const float k = per.rig->scale();
+      const Quat turn = Quat::axisAngle({0, 1, 0}, -a.facing);
+      const Mat4 back = Mat4::trs(a.position, turn, Vec3(k)).inverse();
+      std::vector<Mat4>& first = scene.bends[static_cast<size_t>(per.body[0].second)];
+      first.resize(per.bones.size());
+      for (size_t b = 0; b < per.bones.size(); ++b) {
+        Transform t = per.bones[b];
+        t.scale = Vec3(k);
+        first[b] = back * t.matrix() * (*per.restInverse)[b];
+      }
+      for (size_t i = 1; i < per.body.size(); ++i) scene.bends[static_cast<size_t>(per.body[i].second)] = first;
+      for (auto& [pi, bend] : per.body) {
+        Placed& p = placed[static_cast<size_t>(pi)];
+        p.position = a.position, p.quat = turn, p.scale = Vec3(k), p.useQuat = true;
+        updateTransform(pi);
+      }
+      ++bendsVersion;
     }
   }
   if (!beasts.empty()) updateBeasts(dt);
@@ -605,8 +620,8 @@ bool setPerson(Vm& vm, Thing& t, const std::string& f, const Value& v) {
   else if (f == "visible") {
     Stage& s = stageOf(vm);
     p.visible = v.truthy();
-    for (auto& part : p.parts) {
-      s.placed[part.first].visible = p.visible;
+    for (auto& part : p.body) {
+      s.placed[static_cast<size_t>(part.first)].visible = p.visible;
       s.updateTransform(part.first);
     }
   } else return false;

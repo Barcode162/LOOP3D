@@ -86,7 +86,7 @@ bool parseLibraryCard(const std::string& text, LibraryEntry& out, std::vector<st
   for (auto [field, name] : {std::pair{&out.kind, "kind"}, {&out.place, "place"}, {&out.credit, "credit"}, {&out.licence, "licence"}, {&out.from, "from"}})
     if (field->empty()) problems.push_back(std::string("its card has no \"# ") + name + ": …\" line");
   // the kinds of docs/LIBRARY_PLAN.md section 1 (each in its folder: a model in models/, a sky in skies/)
-  static const char* const kKinds[] = {"model", "light", "piece", "room", "sky", "surface", "world", "skeleton", "script",
+  static const char* const kKinds[] = {"model", "light", "piece", "room", "sky", "surface", "world", "skeleton", "body", "script",
                                        "set", "plant", "rock", "move", "sound", "song", "screen", "kit"};
   if (!out.kind.empty() && std::find(std::begin(kKinds), std::end(kKinds), out.kind) == std::end(kKinds))
     problems.push_back("its kind \"" + out.kind + "\" should be one of docs/LIBRARY_PLAN.md's kinds (model, light, piece, room, sky, surface, world, skeleton, script, …)");
@@ -132,7 +132,7 @@ bool readLibrary(const std::string& library, std::vector<LibraryEntry>& out, std
     std::string stem = f.stem().string();
     if (e.name != stem) why.push_back("its card names it \"" + e.name + "\" but its file is " + stem + ".loop");
     // each kind has its folder: a model in models/, a room in rooms/
-    const std::string folderOfKind = e.kind == "sky" ? "skies" : e.kind + "s";  // a sky lives in skies/
+    const std::string folderOfKind = e.kind == "sky" ? "skies" : e.kind == "body" ? "bodies" : e.kind + "s";  // a sky lives in skies/
     if (folderOfKind != f.parent_path().filename().string()) why.push_back("its card says kind \"" + e.kind + "\" but it's in " + f.parent_path().filename().string() + "/");
     auto [it, fresh] = seen.emplace(stem, f.string());
     if (!fresh) why.push_back("another entry is called " + stem + " (" + it->second + "): names must be unique");

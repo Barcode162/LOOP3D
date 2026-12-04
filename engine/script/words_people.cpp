@@ -1,7 +1,168 @@
 // The world words: people (registered by installSceneApi, scene_api.cpp).
+#include <filesystem>
+
+#include "engine/anim/body.h"
+#include "engine/core/file.h"
+#include "engine/core/image.h"
+#include "engine/project/library.h"
+#include "engine/render/materials.h"
 #include "engine/script/words_internal.h"
 
 namespace loop::script::words {
+
+namespace {
+
+// The standard human, read from the library once and kept while its two recipes stay the same: the
+// skeleton every person stands on, the meshes of its body (in the skeleton's rest space, weighed to its
+// bones), and where each bone rests, undone.
+struct HumanKit {
+  std::string key;
+  anim::Skeleton skeleton;
+  std::vector<anim::BodyPart> parts;
+  std::vector<Mat4> restInverse;
+};
+
+float numberIn(Vm& vm, Table* t, const char* k, float otherwise, const std::string& what) {
+  Value* v = t->find(k);
+  if (!v) return otherwise;
+  if (!v->isNumber()) vm.fail(what + ": `" + k + "` should be a number");
+  return static_cast<float>(v->n);
+}
+Vec3 vecIn(Vm& vm, Table* t, const char* k, const std::string& what) {
+  Value* v = t->find(k);
+  if (!v || !v->isVec()) vm.fail(what + " needs `" + k + "`, a point like vec(0, 1, 0)");
+  return v->asVec();
+}
+bool yesIn(Table* t, const char* k, bool otherwise) {
+  Value* v = t->find(k);
+  return v ? v->truthy() : otherwise;
+}
+Vec3 twinOf(Vec3 p) { return Vec3(-p.x, p.y, p.z); }
+
+std::vector<anim::Flesh> fleshFrom(Vm& vm, Value* v, const std::string& what) {
+  std::vector<anim::Flesh> out;
+  List* l = v ? v->as<List>() : nullptr;
+  if (!l) vm.fail(what + " should be a list of pieces, like [{a: vec(0, 1, 0), b: vec(0, 1.2, 0), r: [0.1, 0.08]}]");
+  for (size_t i = 0; i < l->items.size(); ++i) {
+    Table* t = l->items[i].as<Table>();
+    const std::string w = what + ", piece " + std::to_string(i + 1);
+    if (!t) vm.fail(w + " should be a table");
+    anim::Flesh f;
+    f.a = vecIn(vm, t, "a", w), f.b = vecIn(vm, t, "b", w);
+    List* r = t->find("r") ? t->find("r")->as<List>() : nullptr;
+    if (r && r->items.size() == 2 && r->items[0].isNumber() && r->items[1].isNumber())
+      f.ra = static_cast<float>(r->items[0].n), f.rb = static_cast<float>(r->items[1].n);
+    else if (t->find("r") && t->find("r")->isNumber()) f.ra = f.rb = static_cast<float>(t->find("r")->n);
+    else vm.fail(w + " needs `r`: its radius at each end, like r: [0.1, 0.08]");
+    f.wide = numberIn(vm, t, "wide", 1, w), f.deep = numberIn(vm, t, "deep", 1, w), f.blend = numberIn(vm, t, "blend", 0.02f, w);
+    f.carve = yesIn(t, "carve", false);
+    out.push_back(f);
+    if (yesIn(t, "both", false)) {
+      f.a = twinOf(f.a), f.b = twinOf(f.b);
+      out.push_back(f);
+    }
+  }
+  return out;
+}
+
+anim::BodySpec bodySpecFrom(Vm& vm, const Value& v) {
+  Table* t = v.as<Table>();
+  if (!t) vm.fail("human_body() should give a table: {flesh: [...], layers: [...]}");
+  anim::BodySpec spec;
+  spec.cell = std::clamp(numberIn(vm, t, "cell", 0.004f, "the body"), 0.002f, 0.02f);
+  spec.triangles = static_cast<int>(numberIn(vm, t, "triangles", 8000, "the body"));
+  spec.flesh = fleshFrom(vm, t->find("flesh"), "the body's flesh");
+  if (Value* lv = t->find("layers")) {
+    List* l = lv->as<List>();
+    if (!l) vm.fail("the body's layers should be a list");
+    for (size_t i = 0; i < l->items.size(); ++i) {
+      Table* lt = l->items[i].as<Table>();
+      const std::string w = "the body's layer " + std::to_string(i + 1);
+      if (!lt || !lt->find("name")) vm.fail(w + " should be a table with a `name` (shirt, trousers, shoes, hair...)");
+      anim::Layer layer;
+      layer.name = vm.show(*lt->find("name"));
+      layer.thickness = numberIn(vm, lt, "thickness", 0.008f, w);
+      layer.triangles = static_cast<int>(numberIn(vm, lt, "triangles", 3000, w));
+      layer.hides = yesIn(lt, "hides", true);
+      if (lt->find("flesh")) layer.flesh = fleshFrom(vm, lt->find("flesh"), w + "'s flesh");
+      if (Value* cv = lt->find("covers")) {
+        List* cl = cv->as<List>();
+        if (!cl) vm.fail(w + "'s covers should be a list");
+        for (size_t k = 0; k < cl->items.size(); ++k) {
+          Table* ct = cl->items[k].as<Table>();
+          const std::string cw = w + ", cover " + std::to_string(k + 1);
+          if (!ct) vm.fail(cw + " should be a table");
+          anim::Cover c;
+          c.a = vecIn(vm, ct, "a", cw), c.b = vecIn(vm, ct, "b", cw), c.reach = numberIn(vm, ct, "reach", 0.2f, cw);
+          layer.covers.push_back(c);
+          if (yesIn(ct, "both", false)) layer.covers.push_back({twinOf(c.a), twinOf(c.b), c.reach});
+        }
+      }
+      if (layer.flesh.empty() && layer.covers.empty()) vm.fail(w + " needs `covers` (or `flesh` of its own)");
+      spec.layers.push_back(std::move(layer));
+    }
+  }
+  return spec;
+}
+
+const HumanKit& humanKit(Vm& vm) {
+  static HumanKit kit;
+  Stage& s = stageOf(vm);
+  const std::string lib = findLibrary(s.folder);
+  const std::string skeletonFile = libraryEntryPath(lib, "human"), bodyFile = libraryEntryPath(lib, "human_body");
+  std::string skeletonText, bodyText;
+  if (skeletonFile.empty() || bodyFile.empty() || !readText(skeletonFile, skeletonText) || !readText(bodyFile, bodyText))
+    vm.fail("a person needs the library's standard human (library/skeletons/human.loop and library/bodies/human_body.loop), and they aren't here");
+  const std::string key = skeletonText + '\n' + bodyText;
+  if (key == kit.key && !kit.parts.empty()) return kit;
+  // each recipe in a little script of its own, on this stage (as `use` would bring it in)
+  auto run = [&](const std::string& text, const std::string& file, const std::function<void(Vm&)>& after) {
+    Vm sub;
+    installStandardLibrary(sub);
+    stages()[&sub] = &s;
+    registerAnim(sub);
+    struct Leave {
+      Vm* v;
+      ~Leave() { stages().erase(v); }
+    } leave{&sub};
+    if (!sub.load(text, file)) vm.fail("the library's " + file + " won't load: " + (sub.problems().empty() ? std::string("?") : sub.problems()[0].text()));
+    after(sub);
+    if (!sub.problems().empty()) vm.fail("the library's " + file + ": " + sub.problems()[0].text());
+  };
+  run(skeletonText, skeletonFile, [&](Vm&) {});
+  auto it = s.skeletons.find("human");
+  if (it == s.skeletons.end()) vm.fail("the library's human.loop wrote no skeleton called \"human\"");
+  anim::BodySpec spec;
+  run(bodyText, bodyFile, [&](Vm& sub) {
+    if (!sub.hasGlobal("human_body")) vm.fail("the library's human_body.loop has no function `human_body()`");
+    Value v = sub.call(sub.global("human_body"), {});
+    if (sub.problems().empty()) spec = bodySpecFrom(sub, v);
+  });
+  kit.skeleton = it->second;
+  kit.parts = anim::makeBody(spec, kit.skeleton);
+  const std::vector<Transform> rest = anim::Pose::rest(kit.skeleton).world(kit.skeleton, Transform());
+  kit.restInverse.clear();
+  for (const Transform& r : rest) kit.restInverse.push_back(r.matrix().inverse());
+  kit.key = key;
+  return kit;
+}
+
+// The eyes: dark, wet and bright where the light catches them.
+// A material of the person's own, found by its name or made once: `like` a named one, in its own colour
+// (sRGB). The eyes, and the clothes a person wears when none are given.
+int ownMaterial(Stage& s, const char* name, const char* like, Vec3 colour, float roughness = -1) {
+  for (size_t i = 0; i < s.scene.materials.size(); ++i)
+    if (s.scene.materials[i].name == name) return static_cast<int>(i);
+  Material m;
+  if (*like) materialByName(like, m);
+  m.name = name;
+  m.baseColor = Vec3(srgbToLinear(colour.x), srgbToLinear(colour.y), srgbToLinear(colour.z));
+  if (roughness >= 0) m.roughness = roughness;
+  s.scene.materials.push_back(m);
+  return static_cast<int>(s.scene.materials.size() - 1);
+}
+
+}  // namespace
 
 void registerPeople(Vm& vm) {
   // ---- people
@@ -24,39 +185,37 @@ void registerPeople(Vm& vm) {
       sp->mixer.play(audio::makeSound("footstep", surface, strength, static_cast<uint32_t>(foot * 131 + at.x * 1000 + at.z * 977)), at, 0.7f, true, false,
                      audio::Category::kFootsteps);
     };
-    // the body: limbs as capsules between joints, a head, a torso
-    const anim::Skeleton& sk = *per.skeleton;
-    int skin = materialFrom(a.vm, a.get(-1, "skin") ? *a.get(-1, "skin") : a.vm.text("skin"));
-    int shirt = materialFrom(a.vm, a.get(-1, "shirt") ? *a.get(-1, "shirt") : a.vm.text("fabric"));
-    int trousers = materialFrom(a.vm, a.get(-1, "trousers") ? *a.get(-1, "trousers") : a.vm.text("wool"));
-    float k = h / 1.75f;
-    auto part = [&](const char* from, const char* to, float radius, int mat) {
-      int fb = sk.find(from), tb = to ? sk.find(to) : -1;
-      float len = tb >= 0 ? length(sk.bones[tb].rest.position) : 0.24f * k;
-      int mesh = cachedMesh(s, keyOf("limb", {radius, len}), [&] { return shapes::capsule(radius, len + radius * 2); });
-      s.scene.add(mesh, mat);
+    // the body: the standard human (library/skeletons/human.loop) in its skin and clothes (library/bodies/human_body.loop)
+    const HumanKit& kit = humanKit(a.vm);
+    per.rig = std::make_unique<anim::Rig>();
+    if (!per.rig->bind(kit.skeleton, *per.skeleton, h / 1.75f)) a.vm.fail("the standard human's skeleton is missing a bone the walk needs");
+    auto material = [&](const char* field, const char* otherwise) { return materialFrom(a.vm, a.get(-1, field) ? *a.get(-1, field) : a.vm.text(otherwise)); };
+    auto wears = [&](const char* field, const char* own, const char* like, Vec3 colour) { return a.get(-1, field) ? material(field, like) : ownMaterial(s, own, like, colour); };
+    for (const anim::BodyPart& part : kit.parts) {
+      int mat;
+      if (part.name == "skin") mat = material("skin", "skin");
+      else if (part.name == "shirt") mat = material("shirt", "fabric");
+      else if (part.name == "trousers") mat = wears("trousers", "trousers", "wool", Vec3(0.2f, 0.19f, 0.18f));
+      else if (part.name == "shoes") mat = wears("shoes", "shoes", "leather", Vec3(0.14f, 0.09f, 0.06f));
+      else if (part.name == "hair") mat = material("hair", "hair");
+      else if (part.name == "eyes") mat = ownMaterial(s, "eye", "", Vec3(0.2f, 0.16f, 0.13f), 0.06f);
+      else mat = material(part.name.c_str(), "fabric");
+      // each person bends a copy of their own (the live renderer bends a skin once for all its copies)
+      s.scene.add(s.scene.addMesh(anim::BodyPart(part).mesh), mat);
+      s.scene.instances.back().bend = static_cast<int>(s.scene.bends.size());
+      s.scene.bends.emplace_back(kit.skeleton.bones.size(), Mat4());
       Stage::Placed pl;
       pl.instance = static_cast<int>(s.scene.instances.size() - 1);
       pl.useQuat = true;
       s.placed.push_back(pl);
-      per.parts.push_back({static_cast<int>(s.placed.size() - 1), {fb, tb}});
-    };
-    part("pelvis", "chest", 0.16f * k, shirt);
-    part("chest", "neck", 0.17f * k, shirt);
-    part("neck", "head", 0.05f * k, skin);
-    part("head", nullptr, 0.11f * k, skin);
-    for (const char* side : {"left ", "right "}) {
-      std::string sd = side;
-      part((sd + "shoulder").c_str(), (sd + "elbow").c_str(), 0.05f * k, shirt);
-      part((sd + "elbow").c_str(), (sd + "wrist").c_str(), 0.042f * k, skin);
-      part((sd + "hip").c_str(), (sd + "knee").c_str(), 0.075f * k, trousers);
-      part((sd + "knee").c_str(), (sd + "ankle").c_str(), 0.06f * k, trousers);
+      per.body.push_back({static_cast<int>(s.placed.size() - 1), s.scene.instances.back().bend});
     }
+    per.restInverse = &kit.restInverse;
     s.people.push_back(std::move(per));
     s.update(1e-4f);
     ++s.version;
     return Value::object(a.vm.newThing(&kPersonClass, index));
-  }, "person(at, height, skin, shirt, trousers, facing): someone who breathes, walks, looks and sits");
+  }, "person(at, height, skin, shirt, trousers, shoes, hair, facing): the standard human (one smooth skin and its clothes over the library's 67-bone skeleton), who breathes, walks, looks and sits");
 }
 
 }  // namespace loop::script::words

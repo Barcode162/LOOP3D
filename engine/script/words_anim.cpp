@@ -80,7 +80,7 @@ bool Stage::showClip(int ci) {
 void Stage::bendSkin(int i) {
   Skinned& k = skinned[i];
   const anim::Skeleton& sk = skeletons[k.skeleton];
-  scene.bends[i] = anim::bendMatrices(k.meshToWorld, anim::Pose::rest(sk).world(sk, k.root), k.pose.world(sk, k.root));
+  scene.bends[static_cast<size_t>(k.bend)] = anim::bendMatrices(k.meshToWorld, anim::Pose::rest(sk).world(sk, k.root), k.pose.world(sk, k.root));
   ++bendsVersion;  // the live renderer bends it again, nothing else is read again
 }
 
@@ -463,10 +463,11 @@ void registerAnim(Vm& vm) {
     for (const Pulls& pl : own.pulls) any = any || pl.pull[0] > 0;
     if (!any) a.vm.fail("no bone of \"" + name + "\" is near this thing", "a skin's skeleton stands where the thing is: check `at`");
     in.mesh = s.scene.addMesh(std::move(own));
-    in.bend = static_cast<int>(s.skinned.size());
+    in.bend = static_cast<int>(s.scene.bends.size());
+    k.bend = in.bend;
     s.scene.bends.emplace_back();
     s.skinned.push_back(std::move(k));
-    s.bendSkin(in.bend);
+    s.bendSkin(static_cast<int>(s.skinned.size() - 1));
     return *on;
   }, "skin(thing, skeleton, at, turn, height, soft: 0.5): the thing's shape follows the skeleton, which stands where the thing is; each point is pulled by the bones near it, and `soft` is how round a joint bends");
 

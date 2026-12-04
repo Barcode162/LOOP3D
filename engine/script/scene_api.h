@@ -19,6 +19,7 @@
 #include <vector>
 
 #include "engine/anim/anim.h"
+#include "engine/anim/body.h"
 #include "engine/anim/clip.h"
 #include "engine/anim/creature.h"
 #include "engine/anim/moves.h"
@@ -91,7 +92,12 @@ struct Stage {
   struct Person {
     std::unique_ptr<anim::Skeleton> skeleton;
     std::unique_ptr<anim::Animator> animator;
-    std::vector<std::pair<int, std::pair<int, int>>> parts;  // placed index, (from bone, to bone)
+    // the body: the standard human's bones put where the walker's joints are, and its skin and clothes
+    // (placed index, its bones' matrices in Scene::bends)
+    std::unique_ptr<anim::Rig> rig;
+    std::vector<std::pair<int, int>> body;
+    const std::vector<Mat4>* restInverse = nullptr;
+    std::vector<Transform> bones;
     Vec3 walkTo{0};
     bool walking = false;
     float speed = 1.4f;
@@ -218,12 +224,13 @@ struct Stage {
   // Skins (the words `skin` and `pose`): a thing whose shape follows a skeleton that stands with it.
   struct Skinned {
     int placed = -1;         // the thing
+    int bend = -1;           // its bones' matrices in Scene::bends
     std::string skeleton;    // by name, in `skeletons`
     Transform root;          // where the skeleton stood when the skin was made
     Mat4 meshToWorld;        // and where the thing was
     anim::Pose pose;         // its bones now
   };
-  std::vector<Skinned> skinned;  // Scene::bends[i] goes with skinned[i]
+  std::vector<Skinned> skinned;
   void bendSkin(int i);          // its pose into the scene's matrices
   std::vector<anim::BoneSpec> bonesBeingRead;  // the bones of the skeleton whose lines are being read
   bool readingBones = false;

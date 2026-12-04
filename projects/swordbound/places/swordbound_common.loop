@@ -39,11 +39,11 @@ to sword_specials()
     out.push({name: sp.name, after: sp.after, swing: s})
   return out
 
-# the hero: a grey stand-in body, a weapon from the table, health from its level, speeds from the rules
+# the hero: the standard person in a traveller's tunic, a weapon from the table, health from its level, speeds from the rules
 to make_hero(at, weapon_id, level: 1)
   let w = weapons[weapon_id]
   let c = classes[w.class]
-  let body = person(at: at, height: 1.8, skin: rgb(0.55, 0.55, 0.56), shirt: rgb(0.42, 0.42, 0.44), trousers: rgb(0.3, 0.3, 0.32))
+  let body = person(at: at, height: 1.8, shirt: rgb(0.16, 0.22, 0.33), trousers: rgb(0.24, 0.18, 0.12), shoes: rgb(0.12, 0.08, 0.05), hair: rgb(0.09, 0.06, 0.04))
   let health = rules.combat.health.base + rules.combat.health.per_level * level
   let h = hero(body, name: "Wayfarer", health: health, power: w.damage, crit: w.crit, stamina: rules.stamina.max, combo: class_combo(w.class), specials: sword_specials(), hands: c.hands, blade: c.reach / 2.2, cadence: 1 / c.swings_per_s, home: at, walk: rules.speeds_mps.walk, run: rules.speeds_mps.run, sprint: rules.speeds_mps.sprint, jump: rules.jump_m, respawn: rules.death.respawn_s)
   attach(longsword(), to: h, part: "right hand")

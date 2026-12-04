@@ -1,0 +1,126 @@
+// One human for every project: surfaces from fields (geometry/field.h), the body made of flesh and what it
+// wears (anim/body.h), and every person standing on the library's standard human (words_people.cpp).
+#include <cmath>
+#include <map>
+#include <utility>
+
+#include "engine/anim/body.h"
+#include "engine/geometry/field.h"
+#include "engine/script/scene_api.h"
+#include "engine/script/vm.h"
+#include "tests/test.h"
+
+using namespace loop;
+using namespace loop::anim;
+using namespace loop::script;
+
+namespace {
+// every edge is used once each way: a closed surface, all its faces turned the same way
+bool closed(const Mesh& m) {
+  std::map<std::pair<uint32_t, uint32_t>, int> edges;
+  for (size_t t = 0; t + 2 < m.indices.size(); t += 3)
+    for (int e = 0; e < 3; ++e) ++edges[{m.indices[t + e], m.indices[t + (e + 1) % 3]}];
+  for (auto& [e, n] : edges)
+    if (n != 1 || edges.count({e.second, e.first}) == 0) return false;
+  return true;
+}
+}  // namespace
+
+TEST(field_makes_a_closed_surface_the_right_size) {
+  const float r = 0.3f;
+  FieldOptions o;
+  o.cell = 0.02f;
+  Mesh m = meshField([&](Vec3 p) { return length(p) - r; }, AABB(Vec3(-0.5f), Vec3(0.5f)), o);
+  CHECK(closed(m));
+  const float want = 4.0f / 3.0f * kPi * r * r * r;
+  CHECK(m.volume() > 0);  // facing out
+  CHECK(std::fabs(m.volume() - want) < want * 0.03f);
+  // every point on the surface, its normal pointing out
+  float worst = 0;
+  for (size_t i = 0; i < m.positions.size(); ++i) {
+    worst = std::max(worst, std::fabs(length(m.positions[i]) - r));
+    CHECK(dot(m.normals[i], normalize(m.positions[i])) > 0.95f);
+  }
+  CHECK(worst < 0.002f);
+}
+
+TEST(body_skin_is_one_surface_and_cloth_lies_over_it) {
+  // a little body: a trunk and an arm melting into it, a shirt over the trunk
+  Skeleton s;
+  s.add("trunk", -1, {0, 0.5f, 0});
+  s.add("arm", 0, {0.25f, 0.4f, 0});
+  s.bones[0].length = 0.6f, s.bones[1].length = 0.4f;
+  s.bones[1].rest.rotation = Quat::axisAngle({0, 0, 1}, -1.2f);
+  BodySpec spec;
+  spec.cell = 0.01f;
+  spec.triangles = 3000;
+  spec.flesh = {{Vec3(0, 0.5f, 0), Vec3(0, 1.1f, 0), 0.15f, 0.13f, 1, 0.7f, 0.03f, false},
+                {Vec3(0.2f, 0.9f, 0), Vec3(0.55f, 1.0f, 0), 0.05f, 0.04f, 1, 1, 0.04f, false}};
+  Layer shirt;
+  shirt.name = "shirt", shirt.thickness = 0.01f, shirt.triangles = 1500;
+  shirt.covers = {{Vec3(0, 0.6f, 0), Vec3(0, 1.05f, 0), 0.2f}};
+  spec.layers = {shirt};
+  std::vector<BodyPart> parts = makeBody(spec, s);
+  CHECK(parts.size() == 2 && parts[0].name == "skin" && parts[1].name == "shirt");
+  if (parts.size() != 2) return;
+  const Mesh& skin = parts[0].mesh;
+  const Mesh& cloth = parts[1].mesh;
+  CHECK(skin.triangleCount() <= 3000 && cloth.triangleCount() <= 1500 && cloth.triangleCount() > 200);
+  // weighed: every point's pulls sum to one
+  bool summed = skin.pulls.size() == skin.positions.size() && cloth.pulls.size() == cloth.positions.size();
+  for (const Pulls& p : skin.pulls) {
+    float sum = 0;
+    for (float w : p.pull) sum += w;
+    summed = summed && std::fabs(sum - 1) < 1e-3f;
+  }
+  CHECK(summed);
+  // the shirt stands off the skin, never inside it (away from its hems and the arm's hole: those are cut
+  // flat across, through the body)
+  float closest = kInf;
+  for (Vec3 p : cloth.positions)
+    if (p.y > 0.63f && p.y < 1.02f && std::sqrt(p.x * p.x + p.z * p.z) < 0.17f) closest = std::min(closest, fleshField(spec.flesh, p));
+  CHECK(closest > 0.004f);
+  // no skin left deep under the shirt (it would only cost and show through when bent)
+  int under = 0;
+  for (Vec3 p : skin.positions)
+    if (p.y > 0.7f && p.y < 0.95f && std::fabs(p.x) < 0.12f) ++under;
+  CHECK(under == 0);
+}
+
+TEST(every_person_is_the_standard_human_with_hands_and_feet_where_they_go) {
+  Vm vm;
+  Stage st;
+  installStandardLibrary(vm);
+  installSceneApi(vm, st);
+  CHECK(vm.load("let p = person(at: vec(1, 0, 2), facing: 0.7)\np.walk_to = vec(4, 0, 2)\n", "t.loop"));
+  CHECK(vm.problems().empty());
+  if (st.people.size() != 1) {
+    CHECK(false);
+    return;
+  }
+  for (int i = 0; i < 60; ++i) st.update(1.0f / 60);
+  const Stage::Person& per = st.people[0];
+  // its skin and clothes: skin, shirt, trousers, shoes, hair, eyes, each bent by its own copy of the bones
+  CHECK(per.body.size() == 6);
+  const anim::Skeleton& human = st.skeletons.at("human");
+  CHECK(human.bones.size() >= 67);
+  CHECK(per.bones.size() == human.bones.size());
+  // the hands at the walker's wrists, the feet at its ankles
+  auto bone = [&](const char* n) { return per.bones[static_cast<size_t>(human.find(n))].position; };
+  auto joint = [&](const char* n) { return per.joints.empty() ? Vec3(kInf) : per.joints[static_cast<size_t>(per.skeleton->find(n))].position; };
+  std::vector<Transform> w = per.animator->world();
+  auto walker = [&](const char* n) { return w[static_cast<size_t>(per.skeleton->find(n))].position; };
+  (void)joint;
+  CHECK(length(bone("right_hand") - walker("right wrist")) < 0.03f);
+  CHECK(length(bone("left_hand") - walker("left wrist")) < 0.03f);
+  CHECK(length(bone("right_foot") - walker("right ankle")) < 0.03f);
+  CHECK(length(bone("left_foot") - walker("left ankle")) < 0.03f);
+  // the bones' matrices are numbers, and the skin stands where the person does
+  bool finite = true;
+  for (const Mat4& m : st.scene.bends[static_cast<size_t>(per.body[0].second)])
+    for (int c = 0; c < 4; ++c)
+      for (int r = 0; r < 4; ++r) finite = finite && std::isfinite(m.m[c][r]);
+  CHECK(finite);
+  const Stage::Placed& skin = st.placed[static_cast<size_t>(per.body[0].first)];
+  CHECK(length(skin.position - per.animator->position) < 1e-4f);
+}

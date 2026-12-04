@@ -1,0 +1,96 @@
+# human_body · the standard person: one smooth skin over the standard human skeleton (`human`), with a face
+# (brow, nose, cheeks, chin, ears, eyes in their sockets), hands with a thumb and four fingers, and what they
+# wear: a shirt, trousers, shoes and hair, each a layer just over the skin, cut flat at its hems. Every person
+# in every project is this body: `person(...)` builds it, the walk and the fighting moves bend it.
+#
+# Written in the skeleton's rest pose (metres, standing at the middle of the world, facing -z, left at -x,
+# arms 45 degrees down and out, palms down). Each piece of flesh is a rounded cone from `a` to `b`, radius
+# `r` at each end, stretched `wide` across and `deep` front to back, melting into the pieces before it over
+# `blend`; `both: yes` writes its twin on the right; `carve: yes` takes it away (an eye's socket). A layer
+# is the skin grown `thickness` over its `covers` (round the line a-b within `reach`, cut flat at a and b),
+# or, given its own `flesh`, its own shape. Its name says which material it takes: person(skin, shirt,
+# trousers, shoes, hair).
+#
+# kind: body
+# place: person(at: AT)
+# tags: body, human, person, people, character, skin, clothes
+# credit: J Production, made in Loop3D. Proportions after Drillis and Contini (1966) and the standard skeleton
+# licence: our own work, free for every J Production project
+# from: ONE, one human for every project (2026-12-04)
+
+# the left hand as the skeleton has it
+let hand_arm = vec(-0.7071, -0.7071, 0)
+let hand_front = vec(0, 0, -1)
+let hand_palm = vec(0.7071, -0.7071, 0)
+let hand_wrist = vec(-0.5946, 1.0205, -0.0156)
+
+# a finger of the left hand: across the hand, how far its knuckle is from the wrist, how much it fans, how long, how thick
+to body_finger(across, reach, fan, long, r)
+  let knuckle = hand_wrist + hand_arm * reach + hand_front * across
+  let way = normalize(hand_arm + hand_front * fan)
+  return {a: knuckle - way * 0.014, b: knuckle + way * (long - r * 0.8), r: [r, r * 0.8], blend: 2 mm, both: yes}
+
+to human_body()
+  let thumb_base = hand_wrist + hand_arm * 0.025 + hand_front * 0.022
+  let thumb_way = normalize(hand_arm * 0.6 + hand_front * 0.75 + hand_palm * 0.2)
+  let flesh = [
+    # ---- the trunk, from the hips up
+    {a: vec(0, 0.875, 0.012), b: vec(0, 0.985, 0), r: [0.15, 0.138], deep: 0.72, blend: 3 cm},
+    {a: vec(0, 0.99, 0), b: vec(0, 1.16, 0.004), r: [0.132, 0.128], deep: 0.7, blend: 6 cm},
+    {a: vec(0, 1.17, 0.004), b: vec(0, 1.34, 0.012), r: [0.138, 0.15], deep: 0.66, blend: 6 cm},
+    {a: vec(0, 1.33, 0.012), b: vec(0, 1.4, 0.022), r: [0.1, 0.085], wide: 1.55, deep: 0.85, blend: 5 cm},
+    {a: vec(-0.065, 1.32, -0.055), b: vec(-0.075, 1.3, -0.06), r: [0.06, 0.055], wide: 1.2, deep: 0.55, blend: 4 cm, both: yes},
+    {a: vec(-0.07, 1.36, 0.06), b: vec(-0.08, 1.28, 0.065), r: [0.06, 0.05], deep: 0.5, blend: 5 cm, both: yes},
+    {a: vec(-0.075, 0.92, 0.055), b: vec(-0.07, 0.86, 0.06), r: [0.085, 0.08], deep: 0.85, blend: 5 cm, both: yes},
+    # the slope from the neck to each shoulder, and the shoulder's round
+    {a: vec(-0.035, 1.45, 0.025), b: vec(-0.17, 1.435, 0.01), r: [0.05, 0.04], deep: 0.9, blend: 5 cm, both: yes},
+    {a: vec(-0.188, 1.425, 0), b: vec(-0.235, 1.37, 0), r: [0.058, 0.045], blend: 4 cm, both: yes},
+    # ---- the neck and head
+    {a: vec(0, 1.43, 0.025), b: vec(0, 1.6, 0.005), r: [0.06, 0.052], blend: 4 cm},
+    {a: vec(0, 1.648, 0.008), b: vec(0, 1.672, 0.004), r: [0.082, 0.08], wide: 0.9, deep: 1.14, blend: 3 cm},
+    {a: vec(0, 1.645, -0.035), b: vec(0, 1.575, -0.045), r: [0.065, 0.045], blend: 3 cm},
+    {a: vec(0, 1.585, -0.04), b: vec(0, 1.545, -0.075), r: [0.042, 0.022], wide: 1.1, blend: 2.5 cm},
+    {a: vec(-0.058, 1.61, -0.005), b: vec(-0.035, 1.56, -0.06), r: [0.025, 0.018], blend: 2 cm, both: yes},
+    {a: vec(0, 1.648, -0.098), b: vec(0, 1.612, -0.112), r: [0.009, 0.013], wide: 1.1, blend: 1.2 cm},
+    {a: vec(-0.05, 1.672, -0.08), b: vec(-0.015, 1.676, -0.092), r: [0.014, 0.014], blend: 1.6 cm, both: yes},
+    {a: vec(-0.078, 1.648, 0.004), b: vec(-0.08, 1.615, 0.01), r: [0.018, 0.013], wide: 0.45, blend: 1 cm, both: yes},
+    {a: vec(-0.032, 1.642, -0.1), b: vec(-0.032, 1.642, -0.1), r: [0.017, 0.017], blend: 1 cm, carve: yes, both: yes},
+    # ---- the arms
+    {a: vec(-0.188, 1.425, 0), b: vec(-0.405, 1.208, 0), r: [0.05, 0.039], blend: 3 cm, both: yes},
+    {a: vec(-0.26, 1.36, -0.018), b: vec(-0.35, 1.27, -0.015), r: [0.04, 0.036], blend: 3 cm, both: yes},
+    {a: vec(-0.411, 1.204, 0), b: hand_wrist, r: [0.041, 0.027], blend: 2.5 cm, both: yes},
+    {a: vec(-0.43, 1.185, -0.005), b: vec(-0.5, 1.115, -0.01), r: [0.043, 0.035], blend: 3 cm, both: yes},
+    # ---- the hands: the palm, the thumb, four fingers
+    {a: hand_wrist + hand_arm * 0.015 + vec(0, 0, 0.002), b: hand_wrist + hand_arm * 0.065 + vec(0, 0, 0.002), r: [0.026, 0.027], wide: 0.55, deep: 1.5, blend: 1.2 cm, both: yes},
+    {a: thumb_base, b: thumb_base + thumb_way * 0.095, r: [0.017, 0.0105], blend: 1.2 cm, both: yes},
+    body_finger(0.028, 0.095, 0.1, 0.089, 0.0095),
+    body_finger(0.006, 0.098, 0.02, 0.098, 0.0098),
+    body_finger(-0.014, 0.092, -0.06, 0.092, 0.0092),
+    body_finger(-0.032, 0.082, -0.14, 0.073, 0.0082),
+    # ---- the legs and feet
+    {a: vec(-0.088, 0.93, 0.005), b: vec(-0.092, 0.52, -0.008), r: [0.088, 0.056], blend: 6 cm, both: yes},
+    {a: vec(-0.085, 0.83, -0.03), b: vec(-0.09, 0.6, -0.025), r: [0.065, 0.05], blend: 4 cm, both: yes},
+    {a: vec(-0.092, 0.51, -0.02), b: vec(-0.092, 0.47, -0.02), r: [0.05, 0.048], blend: 3 cm, both: yes},
+    {a: vec(-0.092, 0.5, -0.008), b: vec(-0.092, 0.095, 0.014), r: [0.048, 0.033], blend: 3 cm, both: yes},
+    {a: vec(-0.094, 0.4, 0.022), b: vec(-0.093, 0.2, 0.02), r: [0.05, 0.036], blend: 4 cm, both: yes},
+    {a: vec(-0.092, 0.08, 0.016), b: vec(-0.092, 0.07, 0.016), r: [0.034, 0.034], blend: 2 cm, both: yes},
+    {a: vec(-0.092, 0.035, 0.03), b: vec(-0.093, 0.03, 0), r: [0.032, 0.03], blend: 2 cm, both: yes},
+    {a: vec(-0.093, 0.035, 0.005), b: vec(-0.098, 0.026, -0.11), r: [0.032, 0.031], wide: 1.25, deep: 0.85, blend: 2.5 cm, both: yes},
+    {a: vec(-0.098, 0.024, -0.11), b: vec(-0.1, 0.02, -0.172), r: [0.03, 0.02], wide: 1.35, deep: 0.7, blend: 2 cm, both: yes}
+  ]
+  let layers = [
+    {name: "shirt", thickness: 9 mm, triangles: 2600, covers: [
+      {a: vec(0, 0.975, 0), b: vec(0, 1.475, 0.01), reach: 0.26},
+      {a: vec(-0.114, 1.5, 0), b: vec(-0.37, 1.244, 0), reach: 0.085, both: yes}]},
+    {name: "trousers", thickness: 7 mm, triangles: 2200, covers: [
+      {a: vec(0, 0.8, 0), b: vec(0, 1.0, 0), reach: 0.24},
+      {a: vec(-0.09, 0.95, 0), b: vec(-0.092, 0.07, 0.015), reach: 0.13, both: yes}]},
+    {name: "shoes", thickness: 6 mm, triangles: 900, covers: [
+      {a: vec(-0.093, 0.045, 0.085), b: vec(-0.1, 0.03, -0.23), reach: 0.085, both: yes}]},
+    {name: "hair", thickness: 11 mm, triangles: 1400, covers: [
+      {a: vec(0, 1.685, 0), b: vec(0, 1.8, 0), reach: 0.12},
+      {a: vec(0, 1.66, 0.02), b: vec(0, 1.66, 0.18), reach: 0.12}]},
+    {name: "eyes", triangles: 300, hides: no, flesh: [
+      {a: vec(-0.032, 1.641, -0.088), b: vec(-0.032, 1.641, -0.088), r: [0.0125, 0.0125], blend: 0, both: yes}]}
+  ]
+  return {cell: 4 mm, triangles: 7000, flesh: flesh, layers: layers}
