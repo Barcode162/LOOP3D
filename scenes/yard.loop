@@ -14,22 +14,11 @@ sound "wind", volume: 0.15
 let land = terrain(size: 420, height: 26, ridges: 0.3, seed: 9, erosion: yes, flat: 21, flat_edge: 30, material: "meadow_ground")
 to y_at(x, z)
   return height_at(vec(x, 0, z))
-# the earth: one trodden floor inside the fence, its edge lost in the grass
-cylinder(radius: 14.6, height: 0.03, at: vec(0, 0.012, 0), scale: vec(1, 1, 0.9), sides: 48, material: "trodden_earth", collide: no)
 
 # ---- the roads (before the woods and the meadow, so they keep off them): the old road out of the gate and away
 # over the hills to the south, and a footpath worn across the field to the north into the woods
 road([vec(0, 0, 13.4), vec(0.4, 0, 22), vec(-3, 0, 34), vec(-11, 0, 46), vec(-14, 0, 62), vec(-8, 0, 80), vec(4, 0, 98), vec(10, 0, 120), vec(7, 0, 150)], width: 3.6, material: "dirt_road", verge: 5, seed: 1)
 road([vec(0, 0, -12.8), vec(-0.8, 0, -20), vec(1.8, 0, -30), vec(5.5, 0, -40), vec(4.5, 0, -52), vec(-1.5, 0, -66), vec(-6, 0, -86)], width: 1.5, edge: 1.5, material: "trodden_earth", verge: 4, seed: 2)
-
-# the fence round the yard, a gap to the north (to the field) and the gate's gap to the south
-use "split_rail_fence"
-split_rail_fence(vec(-13, 0, 12), vec(-3.2, 0, 12), seed: 1)
-split_rail_fence(vec(3.2, 0, 12), vec(13, 0, 12), seed: 2)
-split_rail_fence(vec(-13, 0, -12), vec(-13, 0, 12), seed: 3)
-split_rail_fence(vec(13, 0, 12), vec(13, 0, -12), seed: 4)
-split_rail_fence(vec(-13, 0, -12), vec(-4, 0, -12), seed: 5)
-split_rail_fence(vec(4, 0, -12), vec(13, 0, -12), seed: 6)
 
 # ---- the woods: oak and birch round the field with a ragged edge, pines up on the hills behind
 forest kind: "oak", around: vec(0, 0, -6), radius: 56, spacing: 11, clearing: 27, clear_around: vec(0, 0, -6), seed: 4, leaf_size: 0.4, detail: 0.45
@@ -66,61 +55,18 @@ let boulder = material(like: "mossy stone", color: rgb(0.5, 0.5, 0.45))
 for each r in [[-9, -24, 1.6, 3], [-10.5, -22.6, 0.6, 4], [9, -30, 1.2, 7], [10.2, -28.8, 0.5, 8], [-22, -2, 2.2, 11], [21, 6, 1.4, 12], [6, 22, 1.0, 15], [-5.5, 24, 0.7, 16]]
   rock size: r[2], at: vec(r[0], y_at(r[0], r[1]) - r[2] * 0.25, r[1]), seed: r[3], material: boulder
 
-# ---- the Spire Gate (a stand-in): two weathered stone columns on a worn step in the south fence's gap, a band of blue light between: where the hero stands up again
-let gate_stone = material(like: "ruin stone", color: rgb(0.6, 0.58, 0.54))
-let gate_glow = material(color: rgb(0.5, 0.7, 1.0), glow: rgb(0.5, 0.75, 1.0) * 30)
-box size: vec(6.2, 0.22, 1.6), at: vec(0, 0.1, 12.6), material: gate_stone, round: 0.06
-for each s in [-1, 1]
-  box size: vec(1.0, 0.4, 1.0), at: vec(s * 2.3, 0.4, 12.6), material: gate_stone, round: 0.05
-  column(at: vec(s * 2.3, 0.58, 12.6), height: 3.6, radius: 0.32, seed: 2 if s < 0 else 5, material: gate_stone)
-use "lintel"
-lintel(vec(-2.3, 4.4, 12.6), vec(2.3, 4.4, 12.6), height: 0.5, depth: 0.9, material: gate_stone)
-box size: vec(3.6, 0.05, 0.05), at: vec(0, 3.95, 12.6), material: gate_glow, collide: no
-let gate = vec(0, 0, 9)
-
-# ---- Captain Rusk, by the gate: talk to him for the lessons again
-let rusk = person(at: vec(2.3, 0, 9.9), height: 1.84, facing: 220 deg,
-  skin: material(like: "skin", color: rgb(0.58, 0.42, 0.32)),
-  shirt: material(like: "leather", color: rgb(0.3, 0.2, 0.13)), trousers: material(like: "wool", color: rgb(0.22, 0.22, 0.24)))
-let rusk_spot = usable(vec(2.3, 0, 9.9), label: "Talk", within: 2.6)
-let lessons = ["Walk to a dummy. Tap Attack, or click, to swing. Keep going for a four-hit combo.", "Hold the right mouse button: the sword is in your hand. Hold left, draw a stroke and let go: it swings that way, harder the faster you draw. On the phone, swipe from the Attack button.", "Draw a circle, a square or a U, cross two slashes like an X, or go up, down, left, right: each is a special.", "Hold Block, or Q: it takes most of a hit. Roll with the Roll button, or F.", "The boar in the field chases where you were. Walk circles round it and its charge misses."]
-let lesson = 1
-when "use"
-  if event == rusk_spot
-    line "Captain Rusk", lessons[lesson]
-    lesson = (lesson + 1) % lessons.length
+# ---- the yard itself (swordbound_common): its trodden floor and fence, the Spire Gate, Captain Rusk, three
+# straw dummies and the Thicket Boar out in the field
+let yard = training_yard(vec(0, 0, 0))
 
 # ---- the hero: the grey stand-in with the iron longsword (data: weapons.iron_longsword)
-let h = make_hero(gate, "iron_longsword", level: 1)
-
-# ---- three straw dummies in a row, facing the gate
-let dummies = []
-for each x in [-4, 0, 4]
-  let d = training_dummy(at: vec(x, 0, 1), turn: 180 deg)
-  dummies.push(fighter(d, name: "Training Dummy", health: 100000))
-
-# ---- the Thicket Boar, out in the field (data: mobs.thicket_boar)
-let pig = spawn_mob("thicket_boar", vec(0, 0, -24), facing: 180 deg)
+let h = make_hero(yard.gate, "iron_longsword", level: 1)
 
 # ---- Captain Rusk's lessons
-line "Captain Rusk", "Walk to a dummy. Tap Attack, or click, to swing. Keep going for a four-hit combo."
-let dummy_hits = 0
-let told_defence = no
+when "use"
+  if event == yard.rusk
+    yard_talk(yard)
 when "hit"
-  if event.by == h
-    for each d in dummies
-      if event.target == d
-        dummy_hits += 1
-    if dummy_hits >= 6 and not told_defence
-      told_defence = yes
-      line "Captain Rusk", "Good. Now hold the right mouse button: the sword is in your hand. Hold left, draw a stroke and let go: it swings the way you drew, harder the faster. On the phone, swipe from Attack."
-      after 7 s
-        line "Captain Rusk", "Draw a circle, a square or a U, cross two slashes like an X, or go up, down, left, right: specials. Block with Q."
-      after 15 s
-        line "Captain Rusk", "The boar in the field chases where you were. Walk circles round it and its charge misses."
+  yard_hit(yard, h, event)
 when "death"
-  if event.fighter == pig
-    line "Captain Rusk", "Clean work. It'll be back in thirty seconds."
-    respawn_later(pig, "thicket_boar")
-  else if event.fighter == h
-    line "Captain Rusk", "Up you get. The gate brings you back."
+  yard_fell(yard, h, event)

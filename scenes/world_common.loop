@@ -1,0 +1,23 @@
+# The World's shared words: where a place is, and a framed place (one not yet brought onto the land).
+use "lantern"
+
+# a place's spot on the land once the land is made: its middle on the ground
+to on_land(at)
+  return vec(at.x, height_at(at), at.z)
+
+# A framed place: a level pad of trodden earth, a signpost at its edge facing the road (`toward`: where the road
+# comes from), a stone lantern beside it, and its way in: standing on the pad, the
+# Interact button names it and takes you to its own scene. Gives back the spot to listen for ("use").
+let sign_wood = material(like: "old wood", color: rgb(0.36, 0.26, 0.17))
+to framed_place(name, at, radius, toward)
+  cylinder(radius: radius * 0.75, height: 0.03, at: at + vec(0, 0.012, 0), sides: 40, material: "trodden_earth", collide: no)
+  let way = normalize(vec(toward.x - at.x, 0, toward.z - at.z))
+  let post = at + way * (radius * 0.75 + 1.2) + vec(way.z, 0, -way.x) * 2.2
+  let turn = atan(-way.x, way.z)
+  box size: vec(0.16, 2.6, 0.16), at: post + vec(0, 1.3, 0), material: sign_wood, round: 0.02
+  group(at: post + vec(0, 2.0, 0), turn: turn)
+    box size: vec(1.5, 0.42, 0.06), at: vec(0, 0, 0.11), material: sign_wood, round: 0.02
+    box size: vec(1.3, 0.06, 0.02), at: vec(0, 0.07, 0.15), material: "iron", collide: no
+    box size: vec(1.0, 0.06, 0.02), at: vec(-0.1, -0.07, 0.15), material: "iron", collide: no
+  lantern(name, post + vec(way.z, 0, -way.x) * 0.9)
+  return usable(at, label: name + ": go in", within: radius * 0.6)

@@ -1,0 +1,104 @@
+# The World: one island holding every project's places, joined by roads. In the middle, the Training Yard
+# (Swordbound) on the land itself, working: the hero, Captain Rusk, the dummies, the boar in the field. Out along
+# the roads, the places still framed: the Loft, the Showcase Hall, Ardane, the Bar, and the dock where the boat
+# sails to the Lantern Isle; walk onto one and Interact takes you in. One at a time they come onto this land.
+use "swordbound_common"
+use "world_common"
+title "The World"
+
+sky "physical", haze: 0.3
+sun elevation: 36 deg, toward: 140 deg
+fog density: 0.0016, top: 40, color: rgb(0.8, 0.85, 0.9)
+sound "birds", volume: 0.35
+sound "wind", volume: 0.18
+
+# ---- the places: where each stands (x, z), how big its level ground is, which scene is its way in
+let places = [
+  {name: "The Training Yard", at: vec(0, 0, 0), radius: 22, edge: 26},
+  {name: "The Loft", scene: "loft", at: vec(95, 0, -78), radius: 14, edge: 14},
+  {name: "The Showcase Hall", scene: "showcase_hall", at: vec(-102, 0, -66), radius: 14, edge: 14},
+  {name: "Ardane", scene: "ardane_01_home", at: vec(-96, 0, 86), radius: 14, edge: 14},
+  {name: "The Bar", scene: "bar_room", at: vec(98, 0, 88), radius: 14, edge: 14}]
+
+# ---- the land: one island, each place levelled into its hills; the sea all round
+let flats = []
+for each p in places
+  flats.push({at: p.at, radius: p.radius, edge: p.edge})
+let land = terrain(size: 640, height: 30, ridges: 0.3, seed: 9, erosion: yes, island: yes, detail: 257, flat: flats, material: "meadow_ground")
+ground 8000, material: "water", collide: no
+for each p in places
+  p.at = on_land(p.at)
+let yard_at = places[0].at
+
+# the dock: where the land in the south comes down to the water, planks on posts out over it
+let dock_z0 = 60
+while height_at(vec(0, 0, dock_z0)) > 0.55 and dock_z0 < 300
+  dock_z0 += 0.5
+let dock_len = 16
+let planks = material(like: "floorboards", color: rgb(0.42, 0.32, 0.22), roughness: 0.85)
+box size: vec(2.6, 0.12, dock_len), at: vec(0, 0.6, dock_z0 + dock_len / 2 - 1), material: planks
+for each k in range(0, 5, 1)
+  for each s in [-1, 1]
+    cylinder(radius: 0.12, height: 2.4, at: vec(s * 1.15, -0.6, dock_z0 + k * dock_len / 4 - 1), material: "old wood")
+let dock_end = vec(0, 0.66, dock_z0 + dock_len - 2)
+
+# ---- the roads (before the woods and the grass, so they keep off them): the old road out of the yard's gate
+# south to the dock, a branch east to the Bar and west to Ardane; a path north out of the field to the Loft
+# and the Showcase Hall
+road([yard_at + vec(0, 0, 13.4), vec(0.5, 0, 24), vec(-2, 0, 40), vec(1, 0, 60), vec(-3, 0, 80), vec(2, 0, 110), vec(0, 0, 140), vec(0, 0, dock_z0 - 3), vec(0, 0, dock_z0 + 0.5)], width: 3.6, material: "dirt_road", verge: 5, seed: 1)
+road([vec(-2, 0, 40), vec(30, 0, 52), vec(60, 0, 66), vec(84, 0, 80), places[4].at], width: 3, material: "dirt_road", verge: 4, seed: 3)
+road([vec(-2, 0, 40), vec(-32, 0, 54), vec(-62, 0, 70), vec(-84, 0, 80), places[3].at], width: 3, material: "dirt_road", verge: 4, seed: 4)
+road([yard_at + vec(0, 0, -12.8), vec(-1, 0, -30), vec(2, 0, -42), vec(0, 0, -50)], width: 2, edge: 1.5, material: "trodden_earth", verge: 4, seed: 2)
+road([vec(0, 0, -50), vec(30, 0, -60), vec(62, 0, -70), places[1].at], width: 2, edge: 1.5, material: "trodden_earth", verge: 4, seed: 5)
+road([vec(0, 0, -50), vec(-34, 0, -58), vec(-70, 0, -62), places[2].at], width: 2, edge: 1.5, material: "trodden_earth", verge: 4, seed: 6)
+
+# ---- the sea is all round: invisible walls just inside the shore keep you on the island, a gap for the dock
+for k from 0 to 95
+  let a = k * 3.75 deg
+  let r = 120
+  while height_at(vec(cos(a) * r, 0, sin(a) * r)) > 0.5 and r < 320
+    r += 2
+  let c = vec(cos(a) * (r - 3), 0, sin(a) * (r - 3))
+  if abs(c.x) < 4 and c.z > 0
+    continue
+  blocker size: vec(r * 0.07, 4, 0.4), at: vec(c.x, height_at(c) + 1.5, c.z), turn: -(a + 90 deg)
+for each s in [-1, 1]
+  blocker size: vec(0.3, 3, dock_len + 4), at: vec(s * 1.45, 1.5, dock_z0 + dock_len / 2 - 2)
+blocker size: vec(3, 3, 0.3), at: vec(0, 1.5, dock_z0 + dock_len - 0.8)
+
+# ---- the woods: groves between the places, pines on the hills; the yard's own ring of oak and birch
+forest kind: "oak", around: yard_at + vec(0, 0, -6), radius: 56, spacing: 11, clearing: 27, clear_around: yard_at + vec(0, 0, -6), seed: 4, leaf_size: 0.4, detail: 0.45
+forest kind: "birch", around: yard_at + vec(0, 0, -6), radius: 56, spacing: 16, clearing: 25, clear_around: yard_at + vec(0, 0, -6), seed: 7, leaf_size: 0.55, detail: 0.45
+# (light: the web player holds 1 GB, and every tree's leaves count against it)
+for each g in [[0, -105, 30, "pine"], [125, 5, 28, "oak"], [-128, 8, 28, "oak"], [52, 140, 24, "birch"], [-52, 140, 24, "birch"]]
+  forest kind: g[3], around: vec(g[0], 0, g[1]), radius: g[2], spacing: 17, seed: abs(g[0] + g[1]) % 17, leaf_size: 0.5 if g[3] != "pine" else 0.85, detail: 0.35
+
+# ---- the meadow round the yard, flowers in the field
+grass(around: yard_at, radius: 22, density: 5, height: 0.45, clearing: 11.5, seed: 3)
+grass(around: yard_at + vec(0, 0, -6), radius: 46, density: 1.6, height: 0.65, clearing: 23, seed: 9)
+flowers(around: yard_at + vec(0, 0, -20), radius: 16, count: 220, kinds: ["daisy", "daisy", "violet", "bluebell"], size: 1.4, seed: 6)
+
+# ---- the Training Yard (Swordbound), working: the hero starts at its gate
+let yard = training_yard(yard_at)
+let h = make_hero(yard.gate, "iron_longsword", level: 1)
+
+# ---- the framed places, each facing the road that reaches it; the dock's way to the Lantern Isle
+let ways = [nothing, vec(62, 0, -70), vec(-70, 0, -62), vec(-84, 0, 80), vec(84, 0, 80)]
+let spots = [nothing]
+for each i in range(1, places.length, 1)
+  spots.push(framed_place(places[i].name, places[i].at, places[i].radius, ways[i]))
+let boat = usable(dock_end, label: "The Lantern Isle: sail", within: 2.5)
+
+when "use"
+  if event == yard.rusk
+    yard_talk(yard)
+  else if event == boat
+    go_to("isle_intro")
+  else
+    for each i in range(1, places.length, 1)
+      if event == spots[i]
+        go_to(places[i].scene)
+when "hit"
+  yard_hit(yard, h, event)
+when "death"
+  yard_fell(yard, h, event)

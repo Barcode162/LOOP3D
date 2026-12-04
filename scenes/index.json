@@ -460,6 +460,32 @@
     "scenesDir": "places",
     "libraryDir": "places"
    }
+  },
+  {
+   "name": "world",
+   "title": "The World",
+   "description": "",
+   "start": "world",
+   "scenes": [
+    {
+     "name": "world",
+     "title": "The World",
+     "still": false
+    }
+   ],
+   "library": [
+    "world_common"
+   ],
+   "order": 100,
+   "settings": {
+    "cam.shake": 0,
+    "cam.smoothing": 18,
+    "world.drawDistance": 4000
+   },
+   "build": {
+    "scenesDir": "places",
+    "libraryDir": "places"
+   }
   }
  ]
 }
