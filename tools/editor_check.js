@@ -2,9 +2,11 @@
 // adds a box, taps it, drags it (its line is rewritten), undoes and redoes, opens it in
 // the Studio (two keys, scrub, play, undo, Done), places a piece from the library,
 // opens Logic, adds a shot in Film, a sound and music in Sound, and reloads (nothing
-// lost). Pictures go to <out dir>; it fails if any step goes wrong.
+// lost). Then the computer layout (desk.html, docs/DESKTOP.md): a computer is sent there, its menus, toolbar,
+// panels and status bar are in place, the scene opens, Project Settings opens, and ?layout= chooses either layout.
+// Pictures go to <out dir>; it fails if any step goes wrong.
 //   (cd site && python3 -m http.server 8123 &)
-//   xvfb-run -a node tools/editor_check.js http://localhost:8123 <out dir> [phone | computer]
+//   xvfb-run -a node tools/editor_check.js http://localhost:8123 <out dir> [phone | computer | desk]
 // Run it on a virtual display: headless browsers lose WebGPU (docs/TUNING.md §8).
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -20,7 +22,7 @@ async function run(browser, name, viewport, touch) {
   p.on('pageerror', (e) => errs.push(String(e.stack || e)));
   p.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('Failed to load')) errs.push(m.text().slice(0, 300)); });
   const ready = () => p.waitForFunction(() => window.LE && LE.engine.ready && document.getElementById('vpNote').style.display === 'none', null, { timeout: 120000 });
-  await p.goto(BASE + '/editor.html#first_room');
+  await p.goto(BASE + '/editor.html?layout=phone#first_room');   // the phone layout, even on a computer screen
   // a first visit reloads itself once, to share memory across the cores (web/isolate.js): wait for it
   await p.waitForFunction(() => window.crossOriginIsolated, null, { timeout: 30000 }).catch(() => {});
   await p.waitForLoadState('load');
@@ -263,12 +265,53 @@ async function run(browser, name, viewport, touch) {
   await ctx.close();
 }
 
+// the computer layout: menus, toolbar, docked panels, status bar, the same engine and scenes
+async function desk(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 1600, height: 950 }, deviceScaleFactor: 1 });
+  const p = await ctx.newPage();
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(String(e.stack || e)));
+  p.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('Failed to load')) errs.push(m.text().slice(0, 300)); });
+  await p.goto(BASE + '/editor.html#first_room');
+  await p.waitForFunction(() => window.crossOriginIsolated, null, { timeout: 30000 }).catch(() => {});
+  await p.waitForLoadState('load');
+  check(/\/desk\.html#first_room$/.test(p.url()), 'desk: a computer opening the editor gets the computer layout (' + p.url().split('/').pop() + ')');
+  await p.waitForFunction(() => window.LE && LE.engine.ready && document.getElementById('vpNote').style.display === 'none', null, { timeout: 120000 });
+  await p.waitForTimeout(1500);
+  const parts = await p.evaluate(() => ({
+    menus: [...document.querySelectorAll('#menus button')].map((b) => b.textContent).join(' '),
+    toolbar: document.getElementById('toolbar').getBoundingClientRect().height,
+    status: document.getElementById('statusbar').getBoundingClientRect().bottom,
+    tabs: [...document.querySelectorAll('.tab')].map((t) => t.dataset.panel || t.textContent.replace(/[^A-Za-z]/g, '')).join(' '),
+    scene: LE.panels.script.name, state: document.getElementById('sbState').textContent }));
+  check(parts.menus === 'File Edit View Project Play Build Tools Window Help', 'desk: the nine menus (' + parts.menus + ')');
+  check(parts.toolbar > 20, 'desk: the toolbar shows');
+  check(Math.abs(parts.status - 950) < 2, 'desk: the status bar sits at the bottom of the window');
+  for (const t of ['Project', 'Outliner', 'Viewport', 'Script', 'Inspector', 'Look', 'Console', 'Timeline', 'Profiler', 'Content']) check(parts.tabs.includes(t), 'desk: the ' + t + ' tab');
+  check(parts.scene === 'first_room' && parts.state === 'Ready', 'desk: the scene is open and ready (' + parts.scene + ', ' + parts.state + ')');
+  await p.screenshot({ path: `${OUT}/desk.png` });
+  await p.locator('#toolbar [data-cmd="projectSettings"]').click();
+  await p.waitForTimeout(400);
+  check(await p.locator('.modal', { hasText: 'Project Settings' }).count() === 1, 'desk: Project Settings opens');
+  await p.screenshot({ path: `${OUT}/desk_settings.png` });
+  await p.keyboard.press('Escape');
+  await p.goto(BASE + '/desk.html?layout=phone#first_room');
+  await p.waitForLoadState('load');
+  check(/\/editor\.html#first_room$/.test(p.url()), 'desk: ?layout=phone goes to the phone layout');
+  await p.goto(BASE + '/editor.html#first_room');
+  await p.waitForLoadState('load');
+  check(/\/editor\.html#first_room$/.test(p.url()), 'desk: and the choice is kept');
+  check(!errs.length, 'desk: no page errors' + (errs.length ? '\n' + errs.join('\n') : ''));
+  await ctx.close();
+}
+
 (async () => {
   const browser = await chromium.launch({ headless: false, args: ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-vulkan=swiftshader', '--use-webgpu-adapter=swiftshader', '--disable-vulkan-surface'] });
   // a third word, phone or computer, runs only that one
   const only = process.argv[4];
-  if (only !== 'computer') await run(browser, 'phone', { width: 430, height: 932 }, true);
-  if (only !== 'phone') await run(browser, 'computer', { width: 1440, height: 900 }, false);
+  if (!only || only === 'phone') await run(browser, 'phone', { width: 430, height: 932 }, true);
+  if (!only || only === 'computer') await run(browser, 'computer', { width: 1440, height: 900 }, false);
+  if (!only || only === 'desk') await desk(browser);
   await browser.close();
   console.log(failed ? failed + ' failed' : 'the editor works');
   process.exit(failed ? 1 : 0);

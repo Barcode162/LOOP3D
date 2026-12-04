@@ -32,6 +32,7 @@ else
 fi
 cp web/index.html web/loop_ui.js web/isolate.js site/
 cp web/editor/editor.html site/editor.html
+cp web/editor/desk.html site/desk.html  # the editor's computer layout (docs/DESKTOP.md)
 mkdir -p site/editor && cp web/editor/*.js web/editor/*.css site/editor/
 # the desktop app: its card (start: the editor) and icons (tools/app_icons.py; docs/DESKTOP.md)
 cp web/app/app.webmanifest site/ && mkdir -p site/app && cp web/app/icon-*.png site/app/
@@ -40,7 +41,7 @@ stamp="$(git rev-parse --short HEAD 2>/dev/null || echo dev) $(date -u +%F)"
 # build.stamp: false in a project.json leaves the pages unstamped
 nostamp=$(python3 -c 'import json,glob;print(any(json.load(open(f)).get("build",{}).get("stamp") is False for f in glob.glob("projects/*/project.json")))')
 [ "$nostamp" = "True" ] && stamp=""
-sed -i "s|__BUILD__|$stamp|" site/index.html site/editor.html
+sed -i "s|__BUILD__|$stamp|" site/index.html site/editor.html site/desk.html
 [ -f web/tracker_url.txt ] && sed -i "s|__TRACKER__|$(tr -d '\n' < web/tracker_url.txt)|" site/index.html
 # every project's scenes, flat, plus scenes/index.json
 python3 tools/build_projects.py site

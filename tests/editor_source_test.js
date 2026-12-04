@@ -121,6 +121,18 @@ if (fs.existsSync(loop)) {
   const page = fs.readFileSync(path.join(root, 'web/editor/editor.html'), 'utf8');
   eq(page.includes('<link rel="manifest" href="app.webmanifest">'), true, 'the editor links the app card');
   eq(fs.readFileSync(path.join(root, 'tools/build_site.sh'), 'utf8').includes('cp web/app/app.webmanifest site/'), true, 'the site build carries the app card');
+  // the computer layout (desk.html): editor.html sends a computer there; every file it loads exists; its own
+  // preferences are kept apart from the phone layout's
+  eq(/matchMedia\('\(pointer: fine\) and \(min-width: 1000px\)'\)/.test(page) && page.includes("location.replace('desk.html'"), true, 'the editor sends a computer to the computer layout');
+  const desk = fs.readFileSync(path.join(root, 'web/editor/desk.html'), 'utf8');
+  const loads = [...desk.matchAll(/<(?:script src|link rel="(?:stylesheet|manifest)" href)="([^"]+)"/g)].map((m) => m[1]);
+  const where = (f) => (f.startsWith('editor/') ? 'web/editor/' + f.slice(7) : f.startsWith('app') ? 'web/app/' + f.replace(/^app\//, '') : 'web/' + f);
+  eq(loads.filter((f) => !fs.existsSync(path.join(root, where(f)))), [], 'every file the computer layout loads exists');
+  eq(['editor/desk.css', 'editor/desk_prefs.js', 'editor/desk_ui.js', 'editor/desk_panels.js', 'editor/desk.js', 'editor/engine.js'].every((f) => loads.includes(f)), true, 'the computer layout loads its own parts and the one engine');
+  eq(desk.includes('<link rel="manifest" href="app.webmanifest">') && desk.includes('id="installBtn"'), true, 'the computer layout installs as the app too');
+  const deskUi = fs.readFileSync(path.join(root, 'web/editor/desk_ui.js'), 'utf8');
+  eq(deskUi.includes("'loop3d.desk.prefs'") && deskUi.includes("'loop3d.desk.layout'") && !deskUi.includes("'loop3d.editor.prefs'"), true, 'the computer layout keeps its preferences apart from the phone layout');
+  eq(fs.readFileSync(path.join(root, 'tools/build_site.sh'), 'utf8').includes('cp web/editor/desk.html site/desk.html'), true, 'the site build carries the computer layout');
 }
 
 console.log(checks + ' editor source checks, ' + failed + ' failed');
