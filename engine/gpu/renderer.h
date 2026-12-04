@@ -49,12 +49,11 @@ class Renderer {
   virtual uint64_t shadowDraws() const { return 0; }
   // How many times the main lamps' shadow maps have been drawn (Phone).
   virtual uint64_t lampShadowDraws() const { return 0; }
-  // The light cache: probes still to bake (0: done or off).
+  // The bounced light: probes not yet lit (0: all lit, or off).
   virtual int lightCacheWaiting() const { return 0; }
   // parts of the far sun shadow still to draw before it is shown (High)
   virtual int farShadowWaiting() const { return 0; }
-  // How many probes were marked to bake again near a change, and how many there are.
-  virtual uint64_t lightCacheRelit() const { return 0; }
+  // How many probes the bounced light has.
   virtual int lightCacheProbes() const { return 0; }
   virtual float renderScale() const = 0;
   // GPU milliseconds per frame (estimated from the GPU's "done" signals):

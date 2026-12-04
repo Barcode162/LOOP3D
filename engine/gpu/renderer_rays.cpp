@@ -38,6 +38,7 @@ void GpuRenderer::emptyRayScene() {
 }
 
 void GpuRenderer::buildRayMeshes(const Scene& scene) {
+  LoadStep t("rays: shapes");
   if (meshRoot_.size() >= scene.meshes.size()) return;
   // room for every new triangle at once: grown by doubling, the lists would want twice their size for a moment
   // (a forest's hundreds of MB, more than the web player's 1 GB holds beside the rest)
@@ -95,6 +96,7 @@ void GpuRenderer::buildRayMeshes(const Scene& scene) {
 }
 
 void GpuRenderer::buildRayInstances(const Scene& scene) {
+  LoadStep t("rays: placements");
   struct Item {
     AABB box;
     RayInstU ri;

@@ -336,6 +336,7 @@ void applyCameraOverride(Camera& c) {
 
 void startScript(const std::string& src) {
   perf.scriptStart = emscripten_get_now();
+  LoadSteps::get().begin();
   ++g.scriptSerial;
   g.awaitingFirstFrame = true;
   perf.lastShown = 0;
@@ -351,7 +352,10 @@ void startScript(const std::string& src) {
   g.vm->onSay = [](const std::string& s) { EM_ASM({ if (window.loopSay) window.loopSay(UTF8ToString($0)); }, s.c_str()); };
   g.problems.clear();
   g.workIndex = -1;  // a new world: the work light is added again if it's on
-  g.vm->load(src, "scene.loop");
+  {
+    LoadStep t("script");
+    g.vm->load(src, "scene.loop");
+  }
   for (auto& p : g.vm->problems()) g.problems += p.text() + "\n";
   g.problemsSeen = g.vm->problems().size();
   g.halted = false;
@@ -394,10 +398,18 @@ void syncScene() {
   if (s.version != g.seenVersion || s.scene.meshes.size() != g.seenMeshes || s.scene.instances.size() != g.seenInstances || s.scene.materials.size() != g.seenMaterials ||
       s.scene.lights.size() != g.seenLightCount) {
     std::string why;
-    if (s.decodePictures(&why)) logLine("a model's picture can't be read: " + why);  // the models' pictures, all at once
+    bool bad;
+    {
+      LoadStep t("pictures");
+      bad = s.decodePictures(&why);
+    }
+    if (bad) logLine("a model's picture can't be read: " + why);  // the models' pictures, all at once
     uint64_t sk = skySignature(s.scene);
     bool geometry = s.scene.meshes.size() != g.seenMeshes;
-    g.renderer->sync(s.scene, geometry, sk != g.skyKey);
+    {
+      LoadStep t("sync");
+      g.renderer->sync(s.scene, geometry, sk != g.skyKey);
+    }
     g.skyKey = sk;
     g.seenMeshes = s.scene.meshes.size();
     g.seenInstances = s.scene.instances.size();
@@ -827,10 +839,12 @@ bool frameBody(double now) {
   double drawStart = Meter::nowMs();
   bool drawn = g.renderer->draw(cam, look, static_cast<float>(dt), static_cast<float>(g.vm->time()), fade);
   Meter::get().add(Part::kDraw, Meter::nowMs() - drawStart);
+  if (g.awaitingFirstFrame) LoadSteps::get().add("draws before the first frame", Meter::nowMs() - drawStart);
   if (drawn) {
     perfShown(now, emscripten_get_now() - g.frameStart);
     if (g.awaitingFirstFrame) {  // the page can take its loading screen away
       g.awaitingFirstFrame = false;
+      LoadSteps::get().mark("first frame");
       EM_ASM({ if (window.loopShown) window.loopShown(); });
     }
   }
@@ -1759,16 +1773,22 @@ EMSCRIPTEN_KEEPALIVE const char* loop_budget(int count) {
   out = o.dump();
   return out.c_str();
 }
+// The load's steps (engine/core/meter.h): what the last scene's load spent, step by step.
+EMSCRIPTEN_KEEPALIVE const char* loop_load_steps() {
+  static std::string out;
+  out = LoadSteps::get().json();
+  return out.c_str();
+}
 EMSCRIPTEN_KEEPALIVE const char* loop_stats() {
   static char buf[768];
   if (!g.stage) return "{}";
-  std::snprintf(buf, sizeof buf, "{\"fps\":%.1f,\"cpu\":%.1f,\"gpu\":%.1f,\"scale\":%.2f,\"things\":%zu,\"lights\":%zu,\"draws\":%zu,\"ratio\":%.2f,\"time\":%.2f,\"movie\":%d,\"film\":%.2f,\"inflight\":%d,\"gpuLast\":%.1f,\"frames\":%llu,\"exposure\":%.6g,\"clustered\":%d,\"shadowDraws\":%llu,\"lampShadowDraws\":%llu,\"cacheWaiting\":%d,\"cacheRelit\":%llu,\"cacheProbes\":%d,\"farWaiting\":%d}", g.fps, g.cpuMs, g.renderer ? g.renderer->gpuMs() : 0.0f,
+  std::snprintf(buf, sizeof buf, "{\"fps\":%.1f,\"cpu\":%.1f,\"gpu\":%.1f,\"scale\":%.2f,\"things\":%zu,\"lights\":%zu,\"draws\":%zu,\"ratio\":%.2f,\"time\":%.2f,\"movie\":%d,\"film\":%.2f,\"inflight\":%d,\"gpuLast\":%.1f,\"frames\":%llu,\"exposure\":%.6g,\"clustered\":%d,\"shadowDraws\":%llu,\"lampShadowDraws\":%llu,\"cacheWaiting\":%d,\"cacheProbes\":%d,\"farWaiting\":%d}", g.fps, g.cpuMs, g.renderer ? g.renderer->gpuMs() : 0.0f,
                 g.renderer ? g.renderer->renderScale() : 1.0f, g.stage->scene.instances.size(), g.stage->scene.lights.size(), g.renderer ? g.renderer->drawCalls() : 0,
                 g.renderer ? g.renderer->pixelRatio() : 1.0f, g.vm ? g.vm->time() : 0.0, g.movie ? 1 : 0, g.filmTime, g.renderer ? g.renderer->framesInFlight() : 0, g.renderer ? g.renderer->lastGpuMs() : 0.0f,
                 static_cast<unsigned long long>(g.renderer ? g.renderer->presentedFrames() : 0), g.renderer ? g.renderer->currentExposure() : 0.0f, g.renderer && g.renderer->clustered() ? 1 : 0,
                 static_cast<unsigned long long>(g.renderer ? g.renderer->shadowDraws() : 0),
                 static_cast<unsigned long long>(g.renderer ? g.renderer->lampShadowDraws() : 0), g.renderer ? g.renderer->lightCacheWaiting() : 0,
-                static_cast<unsigned long long>(g.renderer ? g.renderer->lightCacheRelit() : 0), g.renderer ? g.renderer->lightCacheProbes() : 0,
+                g.renderer ? g.renderer->lightCacheProbes() : 0,
                 g.renderer ? g.renderer->farShadowWaiting() : 0);
   return buf;
 }
@@ -1777,7 +1797,7 @@ EMSCRIPTEN_KEEPALIVE const char* loop_stats() {
 int main() {
   gpu::g_skipPasses = EM_ASM_INT({ return +(new URLSearchParams(location.search).get('skip') || 0); });
   // the page's testing switches (?view= ?res= ?msaa= ?clusters= ?lamps= ?rays= ?prepass= ?cull= ?lod=) are settings too
-  for (auto [param, id] : {std::pair{"view", "render.view"}, {"res", "render.res"}, {"msaa", "render.msaa"}, {"clusters", "render.clusters"}, {"lightgrid", "render.lightGrid"}, {"lampgrouping", "render.lampGrouping"}, {"lampmaps", "render.lampMaps"}, {"shadowdistance", "render.shadowDistance"}, {"cachems", "render.lightCacheMs"}, {"lightcache", "render.lightCache"}, {"ao", "render.ao"}, {"shading", "render.shading"}, {"ssr", "render.ssr"}, {"mirror", "render.mirrorPane"}, {"alllampshadows", "render.allLampShadows"}, {"ratio", "render.ratioPhone"}, {"clustererror", "render.clusterError"}, {"lamps", "render.lamps"}, {"rays", "render.rays"},
+  for (auto [param, id] : {std::pair{"view", "render.view"}, {"res", "render.res"}, {"msaa", "render.msaa"}, {"clusters", "render.clusters"}, {"lightgrid", "render.lightGrid"}, {"lampgrouping", "render.lampGrouping"}, {"lampmaps", "render.lampMaps"}, {"shadowdistance", "render.shadowDistance"}, {"lightcache", "render.lightCache"}, {"ao", "render.ao"}, {"shading", "render.shading"}, {"ssr", "render.ssr"}, {"mirror", "render.mirrorPane"}, {"alllampshadows", "render.allLampShadows"}, {"ratio", "render.ratioPhone"}, {"clustererror", "render.clusterError"}, {"lamps", "render.lamps"}, {"rays", "render.rays"},
                            {"prepass", "render.prepass"}, {"cull", "render.cull"}, {"lod", "world.lodBias"}, {"reuse", "ultra.reuse"}, {"denoise", "ultra.denoise"}}) {
     double v = EM_ASM_DOUBLE({ const v = new URLSearchParams(location.search).get(UTF8ToString($0)); return v === null ? NaN : +v; }, param);
     if (!std::isnan(v)) Settings::get().set(Settings::kEditor, id, Json(v));

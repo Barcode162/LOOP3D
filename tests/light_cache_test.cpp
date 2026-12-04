@@ -154,9 +154,6 @@ TEST(light_cache_probe_inside_a_wall_takes_its_neighbours) {
   CHECK(mean(c, 0) == 0);
   fillInside(c);
   CHECK(mean(c, 0) > 100);  // its neighbours' sky light
-  // the order: nearest first
-  auto order = bakeOrder(c, c.probePos(5));
-  CHECK(order[0] == 5);
 }
 
 TEST(light_cache_picking_lamps_gives_the_same_light) {
@@ -194,71 +191,6 @@ TEST(light_cache_smoothing_keeps_even_light_and_calms_a_spike) {
   CHECK(s.face[static_cast<size_t>(c.probeAt(3, 2, 2))][2].x > 10);           // spread a little to its neighbours
 }
 
-TEST(light_cache_relights_only_near_a_change) {
-  LightCache c = layOutLightCache(AABB({0, 0, 0}, {20, 4, 20}), 2048, 1.0f);
-  std::fill(c.state.begin(), c.state.end(), LightCache::kBaked);
-  // a lamp at (5, 2, 5) changed: its 3 m round it
-  const int n = markNear(c, AABB(Vec3(2, -1, 2), Vec3(8, 5, 8)));
-  CHECK(n > 0 && n < c.probes() / 3);
-  for (int i = 0; i < c.probes(); ++i) {
-    const Vec3 p = c.probePos(i);
-    const bool near = p.x > 0.5f && p.x < 9.5f && p.z > 0.5f && p.z < 9.5f;
-    if (!near) CHECK(c.state[static_cast<size_t>(i)] == LightCache::kBaked);  // far probes keep their light, unbaked again
-  }
-  // they bake nearest the eye first, and only they
-  auto order = waitingOrder(c, Vec3(5, 2, 5));
-  CHECK(static_cast<int>(order.size()) == n);
-  CHECK(length(c.probePos(order[0]) - Vec3(5, 2, 5)) <= c.spacing);
-  CHECK(markNear(c, AABB(Vec3(2, -1, 2), Vec3(8, 5, 8))) == 0);  // already waiting
-}
-
-TEST(light_cache_rooms_keep_a_lamps_change_in_its_room) {
-  // two rooms side by side, 4 m each, a solid wall between (x = 0); a lamp
-  // in the left one changes: its probes are baked again, not the right room's
-  Material white;
-  white.baseColor = Vec3(0.7f);
-  Scene s = skyOnly(1000);
-  int m = s.addMaterial(white);
-  auto slab = [&](Vec3 size, Vec3 at) { s.add(s.addMesh(shapes::box(size)), m, Mat4::translation(at)); };
-  slab({8.4f, 0.2f, 4.4f}, {0, -0.1f, 0});     // floor
-  slab({8.4f, 0.2f, 4.4f}, {0, 3.1f, 0});      // ceiling
-  slab({0.2f, 3, 4.4f}, {-4.1f, 1.5f, 0});     // the ends
-  slab({0.2f, 3, 4.4f}, {4.1f, 1.5f, 0});
-  slab({8.4f, 3, 0.2f}, {0, 1.5f, -2.1f});     // the sides
-  slab({8.4f, 3, 0.2f}, {0, 1.5f, 2.1f});
-  slab({0.2f, 3, 4.4f}, {0, 1.5f, 0});         // the wall between
-  PathTracer pt;
-  pt.setScene(s);
-  LightCache c = layOutLightCache(AABB({-3.5f, 0.5f, -1.5f}, {3.5f, 2.5f, 1.5f}), 512, 0.5f);
-  for (int i = 0; i < c.probes(); ++i) bakeProbe(c, i, pt, 16);
-  // the rooms: every lit probe left of the wall in one, right of it in another
-  std::vector<int> r = rooms(c);
-  int left = -2, right = -2;
-  bool apart = true;
-  for (int i = 0; i < c.probes(); ++i) {
-    if (r[static_cast<size_t>(i)] < 0) continue;
-    const float x = c.probePos(i).x;
-    if (std::fabs(x) < 0.3f) continue;  // in or against the wall
-    int& side = x < 0 ? left : right;
-    if (side == -2) side = r[static_cast<size_t>(i)];
-    apart = apart && side == r[static_cast<size_t>(i)];
-  }
-  CHECK(apart && left >= 0 && right >= 0 && left != right);
-  // a 6 m reach from a lamp near the wall on the left: the box crosses the wall
-  const Vec3 lamp(-1, 2, 0);
-  const AABB reach(lamp - Vec3(6), lamp + Vec3(6));
-  LightCache byBox = c, byRoom = c;
-  const int nb = markNear(byBox, reach), nr = markReached(byRoom, reach, lamp);
-  CHECK(nr > 0 && nr < nb);
-  int rightMarked = 0, leftMarked = 0;
-  for (int i = 0; i < c.probes(); ++i) {
-    if (byRoom.state[static_cast<size_t>(i)] != LightCache::kWaiting) continue;
-    (c.probePos(i).x > 0.3f ? rightMarked : leftMarked)++;
-  }
-  CHECK(rightMarked == 0);
-  CHECK(leftMarked > 0);
-}
-
 // The Dark Room's corner (projects/samples/dark_room.loop), made by its script:
 // a bulb in a black world over a grey floor beside two pale walls. The light
 // the walls and floor send back must reach the probes, or the shadowed sides
@@ -281,16 +213,6 @@ TEST(light_cache_holds_a_bulbs_bounce_in_a_dark_corner) {
               luminance(c.face[0][2]), luminance(c.face[0][3]), luminance(c.face[0][4]), luminance(c.face[0][5]));
   CHECK(luminance(c.face[0][1]) > 0.5f);  // -x: the pale wall, lit by the bulb
   CHECK(luminance(c.face[0][3]) > 0.1f);  // -y: the floor, lit by the bulb
-}
-
-// A lamp carried about: its bounce is worked out again once it has gone half a
-// metre (or a tenth of its reach), not for every step (a lamp moving every
-// frame once cancelled the whole bake each frame, and never got any).
-TEST(light_cache_relights_a_carried_lamp_a_step_at_a_time) {
-  CHECK(!lampMovedFar(Vec3(0, 1, 0), Vec3(0.3f, 1, 0), 4));
-  CHECK(lampMovedFar(Vec3(0, 1, 0), Vec3(0.6f, 1, 0), 4));
-  CHECK(!lampMovedFar(Vec3(0, 1, 0), Vec3(0.9f, 1, 0), 12));  // a far-reaching lamp: a tenth of 12 m
-  CHECK(lampMovedFar(Vec3(0, 1, 0), Vec3(1.3f, 1, 0), 12));
 }
 
 // A wall in front of probes on both sides of it: the face looking into the lit

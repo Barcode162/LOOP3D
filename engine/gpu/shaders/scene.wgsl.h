@@ -18,16 +18,12 @@ inline const char* kSceneWgsl = R"(
 // the main lamps' shadow maps (Phone, where no rays are traced): six views in
 // a row, a layer per lamp
 @group(1) @binding(8) var lampMap : texture_depth_2d_array;
-// the light cache (phase 6): per probe, the light falling on a face turned
-// +x, -x, +y, -y, +z, -z (a picture each)
-@group(1) @binding(10) var cachePX : texture_3d<f32>;
-@group(1) @binding(11) var cacheNX : texture_3d<f32>;
-@group(1) @binding(12) var cachePY : texture_3d<f32>;
-@group(1) @binding(13) var cacheNY : texture_3d<f32>;
-@group(1) @binding(14) var cachePZ : texture_3d<f32>;
-@group(1) @binding(15) var cacheNZ : texture_3d<f32>;
+// bounced light (renderer_bounce.cpp): per probe, the light falling on a face
+// turned +x, -x, +y, -y, +z, -z, and the share of sky it sees; the six faces
+// one above another (face f of probe x y z at x, y, z + f * the probes' depth)
+@group(1) @binding(10) var cacheTex : texture_3d<f32>;
 // the room drawn once more, mirrored in the pane's plane, at a quarter of the pixels (order M60);
-// only the glass reads it (a group of its own: the lighting step has no room for a 17th picture)
+// only the glass reads it (a group of its own)
 @group(3) @binding(15) var mirrorTex : texture_2d<f32>;
 // the glass's own reflection, kept by shade() for fsGlass where the pane mirrors: what it
 // reflects without the mirror (before exposure), and how strongly
@@ -60,10 +56,10 @@ fn cacheLight4(p0 : vec3f, n : vec3f) -> vec4f {
     let to = frame.cache0.xyz + vec3f(at) * s - p0;
     let len = length(to);
     let side = select(1.0, (dot(to, n) / max(len, 1e-4) + 1.0) * 0.5, len > 1e-4);
+    let fx = textureLoad(cacheTex, at + vec3i(0, 0, select(1, 0, n.x > 0.0) * dims.z), 0);
+    let fy = textureLoad(cacheTex, at + vec3i(0, 0, select(3, 2, n.y > 0.0) * dims.z), 0);
+    let fz = textureLoad(cacheTex, at + vec3i(0, 0, select(5, 4, n.z > 0.0) * dims.z), 0);
     let w = max(tri.x, 0.0) * max(tri.y, 0.0) * max(tri.z, 0.0) * (side * side + 1e-3);
-    let fx = select(textureLoad(cacheNX, at, 0), textureLoad(cachePX, at, 0), n.x > 0.0);
-    let fy = select(textureLoad(cacheNY, at, 0), textureLoad(cachePY, at, 0), n.y > 0.0);
-    let fz = select(textureLoad(cacheNZ, at, 0), textureLoad(cachePZ, at, 0), n.z > 0.0);
     sum += (fx * nn.x + fy * nn.y + fz * nn.z) * w;
     total += w;
   }

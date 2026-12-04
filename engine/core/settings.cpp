@@ -82,9 +82,8 @@ Settings::Settings() {
   B("render.ssr", r.ssr, "High: glossy surfaces reflect what's on screen (the room itself), else the light cache's and the sky's reflection");
   F("render.ao", r.ao, 0, 3, "ambient occlusion, drawing in clusters: how much the soft light darkens in creases, corners and under things (0 off)");
   F("render.aoReach", r.aoReach, 0.05, 3, "how far (m) ambient occlusion looks for what's near a surface");
-  B("render.lightCache", r.lightCache, "bounced light: probes through the scene baked by the film renderer a little each frame (off: the sky's light everywhere, as if every room were open)");
-  F("render.lightCacheMs", r.lightCacheMs, 0.25, 60000, "milliseconds a frame for baking the light cache's probes (more: done sooner, frames a little longer while it bakes)");
-  I("render.lightCacheProbes", r.lightCacheProbes, 64, 8192, "most probes over a scene (more: finer bounced light, longer to bake)");
+  B("render.lightCache", r.lightCache, "bounced light: probes through the scene, relit on the graphics chip by rays through the scene's blocks, an eighth of them each frame (off: the sky's light everywhere, as if every room were open)");
+  I("render.lightCacheProbes", r.lightCacheProbes, 64, 8192, "most probes over a scene (more: finer bounced light, more work for the graphics chip)");
   I("render.lampMaps", r.lampMaps, 0, 2, "on Phone (no rays): how many of the lamps giving the most light near you (bulbs or panels) cast shadows, from shadow maps");
   I("render.lampMapSize", r.lampMapSize, 64, 1024, "each of a lamp shadow map's six views, pixels square (sharper costs memory: 256 is 3 MB for two lamps)");
   F("render.lampError", r.lampError, 0, 0.2, "a nearer group of lamps is worked out as one too when the most its light could be wrong is under this share of all the light there (lightcuts): dim lamps beside bright ones cost little (0: distance alone)");

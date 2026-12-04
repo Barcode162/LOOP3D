@@ -822,7 +822,8 @@ int cascades() {
       }
       std::printf("%-22s %-34s %10llu %7.1f%% %8.1f%%\n", c.name, method, static_cast<unsigned long long>(rays), 100 * err / pts.size(), 100 * worst);
     };
-    // the light cache as the live renderer has it: 1 m apart, 64 rays a probe, filled and smoothed
+    // the light cache baked by the film renderer: 1 m apart, 64 rays a probe, filled and smoothed (the live
+    // renderer works its probes out on the graphics chip, from the same layout: renderer_bounce.cpp)
     for (float spacing : {1.0f, 0.5f}) {
       LightCache lc = layOutLightCache(inside, 4096, spacing);
       lc.origin = inside.lo;  // (laid out from the room's corner, like the cascades)

@@ -13,6 +13,9 @@
 // ticks are as long as a millisecond: a part that takes 0.3 ms reads 0 or 1
 // each frame, and 0.3 on average).
 #include <chrono>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace loop {
 
@@ -51,6 +54,37 @@ class MeterScope {
 
  private:
   Part p_;
+  double t0_;
+};
+
+// The load's steps: what a scene's load spent, step by step, from the script
+// starting to its first frame on screen (and the light that keeps coming in
+// after). A slow load then says which step to fix.
+//   { LoadStep t("pipelines"); buildPipelines(); }   // adds to the list
+//   LoadSteps::get().begin();                         // a new load: start again
+class LoadSteps {
+ public:
+  static LoadSteps& get();
+  void begin();                                        // a new scene's load starts now
+  void add(const std::string& step, double ms);        // a step took ms (steps of one name add up)
+  void mark(const std::string& moment);                // a moment: ms since the load began
+  std::string json() const;                            // {"steps":{...},"moments":{...}}
+  double sinceBegin() const;
+
+ private:
+  double start_ = 0;
+  std::vector<std::pair<std::string, double>> steps_, moments_;
+};
+
+class LoadStep {
+ public:
+  explicit LoadStep(const char* step) : step_(step), t0_(Meter::nowMs()) {}
+  ~LoadStep() { LoadSteps::get().add(step_, Meter::nowMs() - t0_); }
+  LoadStep(const LoadStep&) = delete;
+  LoadStep& operator=(const LoadStep&) = delete;
+
+ private:
+  const char* step_;
   double t0_;
 };
 

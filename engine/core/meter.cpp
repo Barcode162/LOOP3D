@@ -1,5 +1,7 @@
 #include "engine/core/meter.h"
 
+#include <cstdio>
+
 namespace loop {
 
 Meter& Meter::get() {
@@ -47,4 +49,42 @@ void Meter::reset() {
   first_ = true;
 }
 
+LoadSteps& LoadSteps::get() {
+  static LoadSteps l;
+  return l;
+}
+
+void LoadSteps::begin() {
+  start_ = Meter::nowMs();
+  steps_.clear(), moments_.clear();
+}
+
+void LoadSteps::add(const std::string& step, double ms) {
+  for (auto& [name, total] : steps_)
+    if (name == step) { total += ms; return; }
+  steps_.push_back({step, ms});
+}
+
+void LoadSteps::mark(const std::string& moment) {
+  for (const auto& m : moments_)
+    if (m.first == moment) return;  // the first time counts
+  moments_.push_back({moment, sinceBegin()});
+}
+
+double LoadSteps::sinceBegin() const { return Meter::nowMs() - start_; }
+
+std::string LoadSteps::json() const {
+  auto list = [](const std::vector<std::pair<std::string, double>>& v) {
+    std::string o = "{";
+    char buf[64];
+    for (size_t i = 0; i < v.size(); ++i) {
+      std::snprintf(buf, sizeof buf, "%.1f", v[i].second);
+      o += (i ? ",\"" : "\"") + v[i].first + "\":" + buf;
+    }
+    return o + "}";
+  };
+  return "{\"steps\":" + list(steps_) + ",\"moments\":" + list(moments_) + "}";
+}
+
 }  // namespace loop
+

@@ -3,6 +3,7 @@
 // part of the work is in its own file beside it (renderer_setup, _scene, _draw, _light, _clusters,
 // _shadows, _rays); renderer.cpp starts it.
 #include "engine/gpu/renderer.h"
+#include "engine/core/meter.h"
 #include "engine/core/settings.h"
 #include <emscripten/emscripten.h>
 #include <emscripten/html5.h>
@@ -200,6 +201,9 @@ class GpuRenderer final : public Renderer {
   void setQuality(Quality q) override;
 
   void applySettings() override;
+  // the settings changed since: worked out once now (applySettings only marks them)
+  void settle();
+  bool settingsDirty_ = true;
 
   bool lost() const override { return gs_->lost; }
   int framesInFlight() const override { return gs_->inFlight; }
@@ -279,43 +283,45 @@ class GpuRenderer final : public Renderer {
  private:
   void readLights(const Scene& scene);
 
-  // ---- the light cache (engine/render/light_cache.h, phase 6): probes of the
-  // light that isn't straight from a lamp or the sun, baked by the film
-  // renderer's path tracer a few milliseconds a frame (nearest the eye first)
-  // and sent every few frames. A probe not baked yet holds the sky's light
-  // (as before the cache). Baked again when shapes, placements or lamps move;
-  // the path tracer (tens of MB) lives only while baking.
-  LightCache cache_;
-  std::unique_ptr<PathTracer> tracer_;
-  std::vector<int> cacheOrder_;
-  size_t cacheNext_ = 0;
-  int cacheUnsent_ = 0, cacheFrames_ = 0;
-  ChangeTracker::Made cacheMade_;
-  wgpu::Texture cacheTex_[6];
-  wgpu::TextureView cacheView_[6];
-  uint64_t cacheBaked_ = 0;  // probes baked since the start
-  uint64_t cacheRelit_ = 0;  // probes marked to bake again near a change
-  std::vector<AABB> relight_;  // where something changed since the last relight
-  std::vector<Vec3> relightFrom_;  // per box: the lamp that changed (its light spreads from there through the rooms), or NaN for a thing that moved
-  // each lamp's light, smoothed over about a second (a flickering flame keeps
-  // a steady average; a lamp switched on or off doesn't), and as last baked
-  std::vector<float> lampAvg_, lampBaked_;
-  std::vector<Vec3> lampBakedAt_;  // where each lamp was when its bounce was last worked out
-  size_t cacheLamps_ = ~size_t(0);  // how many lamps the light cache was laid out with
-  double lampWatchedAt_ = 0;
-  void watchLampsForCache();
-  std::vector<AABB> moverFrom_;  // per place: its box when it started moving
-  double cacheStarted_ = -1e9;  // when the bake last started (ms)
+  // ---- bounced light (renderer_bounce.cpp): the light that isn't straight
+  // from a lamp or the sun, worked out on the graphics chip while the game
+  // runs. The world's shape is kept in blocks (made from the real shapes, again
+  // whenever they or their places change); probes laid over the scene
+  // (light_cache.h's layout) each send 64 rays through the blocks, a share of
+  // them every frame, so a lamp that moves, dims or goes out has its bounce
+  // follow within a few frames. Nothing is baked ahead or kept on the side.
+  LightCache cache_;  // the probes' layout (its light lives on the chip)
+  struct Blocks {
+    Vec3 origin;
+    float cell = 1;
+    uint32_t nx = 0, ny = 0, nz = 0;
+  } vox_;
+  wgpu::Buffer voxBuf_, voxGridUbo_[3], voxIdsBuf_, keptBuf_, bounceUbo_;
+  size_t voxIdsCap_ = 0;
+  wgpu::BindGroupLayout voxLayout_, bounceLayout_;
+  wgpu::BindGroup voxGroup0_, voxGroup1_[3], bounceGroup_;
+  wgpu::RenderPipeline voxPipe_;
+  wgpu::ComputePipeline bouncePipe_;
+  wgpu::Texture cacheTex_, voxTarget_;
+  wgpu::TextureView cacheView_, voxTargetView_;
+  uint32_t voxTargetSize_ = 0;
+  std::vector<AABB> moverFrom_;          // per place: its box when it started moving (a real move remakes the blocks)
+  std::vector<Batch> voxDraws_;          // what the blocks are made from: every opaque thing (not a lamp's own glow)
+  ChangeTracker::Made cacheMade_, voxMade_;
+  bool voxStale_ = true;                 // the blocks to be made again (a thing came to rest somewhere new)
+  bool bounceGroupsDirty_ = true;
+  double voxAt_ = -1e9;                  // when they were last made (ms)
+  uint32_t bounceNext_ = 0;              // the next probe to light
+  uint64_t bounceLit_ = 0;               // probes lit since the layout (the first sweep: the cache "waiting")
+  uint32_t bounceFrame_ = 0;
   void makeCacheTextures();
-  // The sky's light on a surface facing n, from its nine numbers (as
-  // shIrradiance in the shader works it out); a probe not baked yet holds it.
-  Vec3 skyIrradiance(Vec3 n) const;
-  void skyProbe(int i);
-  void sendCache();
-  void keepLightCache(Vec3 eye);
+  void makeBounce();                     // its pipelines and layouts (once)
+  void keepLightCache(Vec3 eye);         // the layout, and the blocks' draw list, when the scene changes
+  void bounceShape(wgpu::CommandEncoder& enc);  // the blocks made again (when stale)
+  void bounceLight(wgpu::CommandEncoder& enc);  // this frame's share of the probes lit
+  bool bounceOn() const { return cache_.on && bouncePipe_ && voxPipe_ && cacheTex_ && voxBuf_ && keptBuf_; }
   int farShadowWaiting() const override { return farBuilding_ ? farParts_ - farPart_ : 0; }
-  int lightCacheWaiting() const override { return tracer_ ? static_cast<int>(cacheOrder_.size() - cacheNext_) : 0; }
-  uint64_t lightCacheRelit() const override { return cacheRelit_; }
+  int lightCacheWaiting() const override { return cache_.on && bounceLit_ < static_cast<uint64_t>(cache_.probes()) ? cache_.probes() - static_cast<int>(bounceLit_) : 0; }
   int lightCacheProbes() const override { return cache_.on ? cache_.probes() : 0; }
 
   // ---- the light grid (engine/render/light_grid.h): the lamps in a tree of
@@ -480,6 +486,12 @@ class GpuRenderer final : public Renderer {
   static wgpu::BindGroupLayoutEntry samp(uint32_t b, wgpu::ShaderStage s, bool compare = false);
 
   void buildPipelines();
+  // the scene's big pipelines, made the first time a frame needs one (renderer_setup.cpp)
+  enum class ScenePipe { kDepth, kOpaque, kAfterDepth, kGlass, kMirror, kSky, kResolve, kShadow };
+  wgpu::RenderPipeline& pipe(ScenePipe kind, int rays = 0);
+  bool ultraPipes();
+  wgpu::ShaderModule sceneModule_;
+  wgpu::PipelineLayout sceneLayoutP_, glassLayoutP_, resolveLayoutP_, shadowLayoutP_, ultraLayoutP_, denoiseLayoutP_;
 
   void makeShadowMap();
 
@@ -555,14 +567,16 @@ class GpuRenderer final : public Renderer {
   wgpu::TextureView shadowLayerView_[3];
   wgpu::TextureView shadowDummy_, shadowView_, skyView_, msaaView_, depthView_, hdrView_, bloomViews_[kBloomLevels];
   wgpu::BindGroupLayout scene0Layout_, scene1Layout_, postLayout_, expLayout_;
-  wgpu::RenderPipeline opaquePipe_[2], depthPipe_, opaqueAfterDepthPipe_[2], glassPipe_[2], skyPipe_, shadowPipe_, downPipe_, upPipe_, finalPipe_;
+  // the scene's big pipelines, kept by what they were made with (pipe())
+  std::unordered_map<uint32_t, wgpu::RenderPipeline> scenePipes_;
+  wgpu::RenderPipeline downPipe_, upPipe_, finalPipe_;
   wgpu::ComputePipeline exposurePipe_;
   wgpu::BindGroup sceneGroup0_, sceneGroup1_, downGroups_[kBloomLevels], upGroups_[kBloomLevels], finalGroup_, exposureGroup_;
   // the cluster drawing (render.clusters): the visibility picture, its passes and inputs
   wgpu::Texture visTex_;
   wgpu::TextureView visView_;
   wgpu::BindGroupLayout clusterDrawLayout_, clusterResolveLayout_, cullLayout_;
-  wgpu::RenderPipeline visPipe_, resolvePipe_[2], shadowVisPipe_;
+  wgpu::RenderPipeline visPipe_, shadowVisPipe_;
   wgpu::BindGroupLayout emptyLayout_;  // groups a pipeline has room for but doesn't use
   wgpu::BindGroup emptyGroup_;
   wgpu::ComputePipeline cullPipe_, countPipe_, packPipe_;
@@ -722,7 +736,6 @@ class GpuRenderer final : public Renderer {
   wgpu::Buffer mirrorUbo_;
   wgpu::BindGroup mirrorGroup0_, mirrorGroup1_, mirrorGlassGroup_;
   wgpu::BindGroupLayout mirrorLayout_;
-  wgpu::RenderPipeline mirrorPipe_[2];
   uint32_t mirrorW_ = 0, mirrorH_ = 0;  // the mirror picture's size (half the full size each way)
   bool mirrorOn_ = false;               // this frame draws it
   Vec4 mirrorRect_;                     // where (the pane on screen, -1..1)
@@ -788,7 +801,7 @@ class GpuRenderer final : public Renderer {
   bool fresh_ = true;  // next frame starts a new measurement
   // the frame's steps (draw); what a frame finds already there: the scene and
   // its lists, lamps, sky and rays, last frame's history
-  FrameGraph graph_{{"scene", "sun list", "eye list", "lamps", "sky", "rays", "history", "shadow map", "depth pyramid", "lamp maps", "far shadow map"}};
+  FrameGraph graph_{{"scene", "sun list", "eye list", "lamps", "sky", "rays", "history", "shadow map", "depth pyramid", "lamp maps", "far shadow map", "bounce", "bounce shape"}};
   // what the frame is made from, versioned; the sun's shadow as last drawn
   ChangeTracker changes_;
   ChangeTracker::Made shadowMade_;

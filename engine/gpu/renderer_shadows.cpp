@@ -229,8 +229,7 @@ void GpuRenderer::updateMovers() {
   std::sort(next.begin(), next.end());
   next.erase(std::unique(next.begin(), next.end()), next.end());
   if (next != movers_) {
-    // the light cache: a thing that came to rest is relit round where it was
-    // and where it is now
+    // bounced light: a thing that came to rest is put in the world's shape where it is now
     if (moverFrom_.size() < instBox_.size()) moverFrom_.resize(instBox_.size());
     for (uint32_t slot : next)
       if (!std::binary_search(movers_.begin(), movers_.end(), slot) && slot < instBox_.size()) moverFrom_[slot] = instBox_[slot];
@@ -240,8 +239,7 @@ void GpuRenderer::updateMovers() {
         const AABB& from = moverFrom_[slot];
         // only a real move (a sway or a breath in place changes nothing)
         if (length((b.lo + b.hi) * 0.5f - (from.lo + from.hi) * 0.5f) < 0.25f) continue;
-        b.grow(from);
-        relight_.push_back(AABB(b.lo - Vec3(1), b.hi + Vec3(1))), relightFrom_.push_back(Vec3(std::numeric_limits<float>::quiet_NaN()));
+        voxStale_ = true;  // the world's shape in blocks: made again with it where it is now
       }
     movers_.swap(next);
     changes_.bump("movers");

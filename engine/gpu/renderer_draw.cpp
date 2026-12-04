@@ -36,6 +36,7 @@ bool GpuRenderer::draw(const Camera& cam, const Look& look, float dt, float time
   }
   if (gs_->inFlight == 0) gs_->lastProgress = now;
   ++perfDrawn_;
+  settle();
   resize();
   {
     const bool up = quality_ != Quality::kUltra && clustersReady() && eyeList_.cullGroup && blending() && !(skip & 64) && taaGroup_[histIndex_];
@@ -50,7 +51,11 @@ bool GpuRenderer::draw(const Camera& cam, const Look& look, float dt, float time
       return false;
     }
   }
-  if (lastScene_ && cookJob_ && cookJob_->done) wantClusters(*lastScene_);  // the background cook finished: switch over
+  if (lastScene_ && cookJob_ && cookJob_->done) {  // the background cook finished: switch over
+    LoadStep t("clusters");
+    wantClusters(*lastScene_);
+    LoadSteps::get().mark("clusters ready");
+  }
   if (bindGroupsDirty_) makeBindGroups();
   keepGrid();
   keepLightCache(cam.position);
@@ -134,7 +139,7 @@ bool GpuRenderer::draw(const Camera& cam, const Look& look, float dt, float time
   f.prevCam = {histValid_ ? prevCam_ : cam.position, 0};
   f.prevScreen = {static_cast<float>(histValid_ ? prevScreen_[0] : width_), static_cast<float>(histValid_ ? prevScreen_[1] : height_), 0, 0};
   f.cache0 = {cache_.origin, cache_.spacing};
-  f.cache1 = {static_cast<float>(cache_.nx), static_cast<float>(cache_.ny), static_cast<float>(cache_.nz), cache_.on && cacheTex_[0] ? 1.0f : 0.0f};
+  f.cache1 = {static_cast<float>(cache_.nx), static_cast<float>(cache_.ny), static_cast<float>(cache_.nz), quality_ != Quality::kUltra && bounceOn() ? 1.0f : 0.0f};
   for (int i = 0; i < 9; ++i) f.sh[i] = {sh_[i], 0};
   f.sh[0].w = C.render.shadowSoftness, f.sh[1].w = C.world.patternFade;
   f.sh[2].w = fog_.haze.visibility, f.sh[3].w = fog_.haze.height;  // haze (0: off)
@@ -206,7 +211,7 @@ bool GpuRenderer::draw(const Camera& cam, const Look& look, float dt, float time
   enc.CopyBufferToBuffer(exposureBuf_, 0, frameUbo_, offsetof(FrameU, exposure), 16);
   if (mirrorOn_) enc.CopyBufferToBuffer(exposureBuf_, 0, mirrorUbo_, offsetof(FrameU, exposure), 16);
   bool raster = quality_ != Quality::kUltra;
-  bool ultra = !raster && rayTris_ && accumBuf_ && ultraGroup_;
+  bool ultra = !raster && rayTris_ && accumBuf_ && ultraGroup_ && ultraPipes();
   if (ultra) {
     // when the camera moves a little, the picture blends toward the new
     // view (a short trail, never a burst of noise); a cut starts afresh
@@ -367,7 +372,7 @@ bool GpuRenderer::draw(const Camera& cam, const Look& look, float dt, float time
         pass.DrawIndirect(L->args, 0);
         ++drawCalls_;
       } else if (sunOn_ && !(skip & 1)) {
-        pass.SetPipeline(shadowPipe_);
+        pass.SetPipeline(pipe(ScenePipe::kShadow));
         pass.SetBindGroup(0, sceneGroup0_);
         drawBatches(pass, false, true);
       }
@@ -470,6 +475,10 @@ bool GpuRenderer::draw(const Camera& cam, const Look& look, float dt, float time
     lampRowDrawnFor_[row] = lampRowLamp_[row];  // the lamp this map is of
     ++lampMapDraws_;
   }, lampMapsStale && lampListsReady());
+  // bounced light (renderer_bounce.cpp): the world's shape in blocks, made
+  // again when it changed, then this frame's share of the probes lit through it
+  graph_.add("bounce shape", {"scene"}, {"bounce shape"}, [&] { bounceShape(enc); }, raster && bounceOn() && voxStale_);
+  graph_.add("bounce", {"bounce shape", "lamps", "sky"}, {"bounce"}, [&] { bounceLight(enc); }, raster && bounceOn());
   // the Ultra quality: the path tracer, then its noise cleaned, keeping edges
   graph_.add("ultra", {"scene", "rays", "lamps", "sky"}, {"hdr"}, [&] {
     wgpu::PassTimestampWrites tw;
@@ -498,7 +507,7 @@ bool GpuRenderer::draw(const Camera& cam, const Look& look, float dt, float time
   }, ultra);
   // the mirror (order M60): the room once more, from the eye mirrored in the
   // pane, at a quarter of the pixels; what lies beyond the pane is cut
-  graph_.add("mirror", {"scene", "shadow map", "far shadow map", "lamp maps", "lamps", "sky", "rays"}, {"mirror"}, [&] {
+  graph_.add("mirror", {"scene", "shadow map", "far shadow map", "lamp maps", "lamps", "sky", "rays", "bounce"}, {"mirror"}, [&] {
     wgpu::RenderPassColorAttachment ca;
     ca.view = mirrorView_;
     ca.loadOp = wgpu::LoadOp::Clear;
@@ -529,7 +538,7 @@ bool GpuRenderer::draw(const Camera& cam, const Look& look, float dt, float time
     pass.SetBindGroup(0, mirrorGroup0_);
     pass.SetBindGroup(1, mirrorGroup1_);
     pass.SetBindGroup(2, rayGroup_);
-    pass.SetPipeline(mirrorPipe_[rays]);
+    pass.SetPipeline(pipe(ScenePipe::kMirror, rays));
     drawList(pass, mirrorDraws_);
     pass.End();
   }, raster && mirrorOn_);
@@ -592,7 +601,7 @@ bool GpuRenderer::draw(const Camera& cam, const Look& look, float dt, float time
       hzbIndex_ ^= 1;
     }
   }, clusterPath && !(skip & 64));
-  graph_.add("light", {"visibility", "depth", "shadow map", "far shadow map", "lamp maps", "lamps", "sky", "rays", "mirror"}, {"hdr"}, [&] {
+  graph_.add("light", {"visibility", "depth", "shadow map", "far shadow map", "lamp maps", "lamps", "sky", "rays", "mirror", "bounce"}, {"hdr"}, [&] {
     {
       wgpu::RenderPassColorAttachment ca;
       ca.view = hdrView_;
@@ -615,12 +624,12 @@ bool GpuRenderer::draw(const Camera& cam, const Look& look, float dt, float time
       pass.SetBindGroup(1, sceneGroup1_);
       pass.SetBindGroup(2, rayGroup_);
       pass.SetBindGroup(3, clusterResolveGroup_[histIndex_ * 2 + shadowIndex_]);
-      pass.SetPipeline(resolvePipe_[rays]);
+      pass.SetPipeline(pipe(ScenePipe::kResolve, rays));
       pass.Draw(3);
-      pass.SetPipeline(skyPipe_);
+      pass.SetPipeline(pipe(ScenePipe::kSky));
       pass.Draw(3);
       pass.SetBindGroup(3, mirrorGlassGroup_);
-      pass.SetPipeline(glassPipe_[rays]);
+      pass.SetPipeline(pipe(ScenePipe::kGlass, rays));
       drawBatches(pass, true, false);
       pass.End();
       shadowIndex_ ^= 1;  // this frame's kept shadow is next frame's past
@@ -667,7 +676,7 @@ bool GpuRenderer::draw(const Camera& cam, const Look& look, float dt, float time
     prevCam_ = cam.position, prevScreen_[0] = width_, prevScreen_[1] = height_;
   }, clusterPath && upscaling_);
   // the drawing before clusters: each thing drawn and lit where it lands
-  graph_.add("forward", {"scene", "shadow map", "far shadow map", "lamp maps", "lamps", "sky", "rays", "mirror"}, {"hdr", "depth"}, [&] {
+  graph_.add("forward", {"scene", "shadow map", "far shadow map", "lamp maps", "lamps", "sky", "rays", "mirror", "bounce"}, {"hdr", "depth"}, [&] {
     wgpu::RenderPassColorAttachment ca;
     ca.view = g_samples > 1 ? msaaView_ : hdrView_;
     if (g_samples > 1) ca.resolveTarget = hdrView_;
@@ -699,17 +708,17 @@ bool GpuRenderer::draw(const Camera& cam, const Look& look, float dt, float time
       // no shadow rays, but it needs both passes to land on exactly the same
       // depth, which Apple GPUs don't promise, and it measured no faster
       if (prepassOn(C.render.prepass, static_cast<int>(lightCount()))) {
-        pass.SetPipeline(depthPipe_);
+        pass.SetPipeline(pipe(ScenePipe::kDepth));
         drawBatches(pass, false, false);
-        pass.SetPipeline(opaqueAfterDepthPipe_[rays]);
+        pass.SetPipeline(pipe(ScenePipe::kAfterDepth, rays));
       } else {
-        pass.SetPipeline(opaquePipe_[rays]);
+        pass.SetPipeline(pipe(ScenePipe::kOpaque, rays));
       }
       drawBatches(pass, false, false);
-      pass.SetPipeline(skyPipe_);
+      pass.SetPipeline(pipe(ScenePipe::kSky));
       pass.Draw(3);
       pass.SetBindGroup(3, mirrorGlassGroup_);
-      pass.SetPipeline(glassPipe_[rays]);
+      pass.SetPipeline(pipe(ScenePipe::kGlass, rays));
       drawBatches(pass, true, false);
     }
     pass.End();

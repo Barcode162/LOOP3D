@@ -87,7 +87,18 @@ void GpuRenderer::setQuality(Quality q) {
   outW_ = 0;  // re-make targets for this quality
 }
 
+// A setting changed: the renderer settles once, at its next frame or scene
+// (settle()). One Detail step sets 17 settings, and a scene's recipe more:
+// each once remade shadow maps and recompiled every pipeline, all in a row.
 void GpuRenderer::applySettings() {
+  changes_.bump("settings");
+  settingsDirty_ = true;
+}
+
+void GpuRenderer::settle() {
+  if (!settingsDirty_) return;
+  settingsDirty_ = false;
+  LoadStep t("settings settled");
   changes_.bump("settings");
   const Config::Render& r = config().render;
   Quality q = quality_;
@@ -122,7 +133,8 @@ void GpuRenderer::applySettings() {
   if (samples != g_samples || shading != g_shading) {
     g_shading = shading;
     g_samples = samples;
-    buildPipelines();
+    // only the scene's big pipelines hold these: pipe() picks (or makes) the
+    // ones for the new values, and keeps the old ones for a step back
     outW_ = 0;
     bindGroupsDirty_ = true;
   }
@@ -190,6 +202,7 @@ wgpu::BindGroupLayoutEntry GpuRenderer::samp(uint32_t b, wgpu::ShaderStage s, bo
 }
 
 void GpuRenderer::buildPipelines() {
+  LoadStep t("pipelines");
   const auto VF = wgpu::ShaderStage::Vertex | wgpu::ShaderStage::Fragment;
   const auto F = wgpu::ShaderStage::Fragment;
   const auto VFC = VF | wgpu::ShaderStage::Compute;
@@ -219,8 +232,8 @@ void GpuRenderer::buildPipelines() {
   wgpu::BindGroupLayoutEntry sunArr = tex(0, F, true);
   sunArr.texture.viewDimension = wgpu::TextureViewDimension::e2DArray;
   std::vector<wgpu::BindGroupLayoutEntry> s1 = {sunArr, samp(1, F, true), tex(2, F), samp(3, F), arr, samp(5, F), gCells, gList, lampArr};
-  for (uint32_t b = 10; b < 16; ++b) {  // the light cache's probes, a face each (3D)
-    wgpu::BindGroupLayoutEntry c = tex(b, F);
+  {  // the bounced light's probes: one 3D picture, the six faces one above another (renderer_bounce.cpp)
+    wgpu::BindGroupLayoutEntry c = tex(10, F);
     c.texture.viewDimension = wgpu::TextureViewDimension::e3D;
     s1.push_back(c);
   }
@@ -248,74 +261,15 @@ void GpuRenderer::buildPipelines() {
   };
   wgpu::PipelineLayout sceneL = pipeLayout({scene0Layout_, scene1Layout_, rayLayout_}, "forward");
   wgpu::PipelineLayout glassL = pipeLayout({scene0Layout_, scene1Layout_, rayLayout_, mirrorLayout_}, "glass");
-  wgpu::PipelineLayout pipeL = sceneL;
   wgpu::PipelineLayout shadowL = pipeLayout({scene0Layout_}, "shadow");
   wgpu::PipelineLayout postL = pipeLayout({postLayout_}, "bloom and film");
 
-  static wgpu::VertexAttribute attrs[4];
-  attrs[0].format = wgpu::VertexFormat::Float32x3, attrs[0].offset = 0, attrs[0].shaderLocation = 0;
-  attrs[1].format = wgpu::VertexFormat::Float32x3, attrs[1].offset = 12, attrs[1].shaderLocation = 1;
-  attrs[2].format = wgpu::VertexFormat::Float32x2, attrs[2].offset = 24, attrs[2].shaderLocation = 2;
-  attrs[3].format = wgpu::VertexFormat::Unorm8x4, attrs[3].offset = 32, attrs[3].shaderLocation = 3;  // the marks: edge, hollow
-  wgpu::VertexBufferLayout vbl;
-  vbl.arrayStride = 36;
-  vbl.attributeCount = 4;
-  vbl.attributes = attrs;
-
-  auto scenePipe = [&](const char* fs, bool blend, bool writeDepth, bool sky, wgpu::CompareFunction cmp = wgpu::CompareFunction::Less, bool color = true,
-                       int lampShadows = -1, int samples = 0) {
-    wgpu::RenderPipelineDescriptor d;
-    d.layout = pipeL;
-    d.vertex.module = sm;
-    d.vertex.entryPoint = sky ? "vsSky" : "vs";
-    if (!sky) d.vertex.bufferCount = 1, d.vertex.buffers = &vbl;
-    wgpu::ColorTargetState ct;
-    ct.format = wgpu::TextureFormat::RGBA16Float;
-    if (!color) ct.writeMask = wgpu::ColorWriteMask::None;
-    wgpu::BlendState bs;
-    if (blend) {
-      bs.color = {wgpu::BlendOperation::Add, wgpu::BlendFactor::One, wgpu::BlendFactor::OneMinusSrcAlpha};
-      bs.alpha = {wgpu::BlendOperation::Add, wgpu::BlendFactor::One, wgpu::BlendFactor::OneMinusSrcAlpha};
-      ct.blend = &bs;
-    }
-    wgpu::FragmentState fst;
-    fst.module = sm;
-    fst.entryPoint = fs;
-    fst.targetCount = 1;
-    fst.targets = &ct;
-    // compiled in: how much the shader does (render.shading), and whether lamps trace shadow rays
-    wgpu::ConstantEntry ce[2];
-    if (lampShadows >= 0) {  // the passes that light (the others never read these)
-      ce[0].key = "kLampShadows";
-      ce[0].value = lampShadows;
-      ce[1].key = "kShading";
-      ce[1].value = g_shading;
-      fst.constantCount = 2;
-      fst.constants = ce;
-    }
-    d.fragment = &fst;
-    d.primitive.cullMode = wgpu::CullMode::None;
-    wgpu::DepthStencilState ds;
-    ds.format = wgpu::TextureFormat::Depth32Float;
-    ds.depthWriteEnabled = writeDepth;
-    ds.depthCompare = sky ? wgpu::CompareFunction::LessEqual : cmp;
-    d.depthStencil = &ds;
-    d.multisample.count = static_cast<uint32_t>(samples > 0 ? samples : g_samples);
-    return device_.CreateRenderPipeline(&d);
-  };
-  const auto L = wgpu::CompareFunction::Less, E = wgpu::CompareFunction::Equal;
-  // with the depth pre-pass: depth first, then light only the nearest surface;
-  // [1] with lamp shadows, [0] without (the ray code compiled out)
-  depthPipe_ = scenePipe("fsDepth", false, true, false, L, false);
-  for (int r = 0; r < 2; ++r) {
-    opaquePipe_[r] = scenePipe("fsOpaque", false, true, false, L, true, r);
-    opaqueAfterDepthPipe_[r] = scenePipe("fsOpaque", false, false, false, E, true, r);
-    pipeL = glassL;
-    glassPipe_[r] = scenePipe("fsGlass", true, false, false, L, true, r);
-    pipeL = sceneL;
-    mirrorPipe_[r] = scenePipe("fsMirror", false, true, false, L, true, r, 1);  // one sample a pixel
-  }
-  skyPipe_ = scenePipe("fsSky", false, false, true);
+  // the scene's big pipelines (the whole lighting compiled in) are made the
+  // first time a frame needs one (pipe()): a quality, a path or a variant never
+  // used never waits for its programs to be compiled
+  sceneModule_ = sm;
+  sceneLayoutP_ = sceneL, glassLayoutP_ = glassL;
+  scenePipes_.clear();
   // ---- the cluster drawing (render.clusters): the GPU's cull, one draw into
   // the visibility picture, and lighting each pixel once from it (at most 8
   // storage buffers a stage: what every WebGPU device allows, an iPhone too)
@@ -407,33 +361,7 @@ void GpuRenderer::buildPipelines() {
       d.vertex.entryPoint = "vsVisLampShadow";
       lampShadowPipe_ = device_.CreateRenderPipeline(&d);
     }
-    for (int r = 0; r < 2; ++r) {
-      wgpu::RenderPipelineDescriptor d;
-      d.layout = pipeLayout({scene0Layout_, scene1Layout_, rayLayout_, clusterResolveLayout_}, "light");
-      d.vertex.module = sm;
-      d.vertex.entryPoint = "vsResolve";
-      wgpu::ColorTargetState ct;
-      ct.format = wgpu::TextureFormat::RGBA16Float;
-      wgpu::FragmentState fst;
-      fst.module = sm;
-      fst.entryPoint = "fsResolve";
-      fst.targetCount = 1;
-      fst.targets = &ct;
-      wgpu::ConstantEntry ce[2];
-      ce[0].key = "kLampShadows";
-      ce[0].value = r;
-      ce[1].key = "kShading";
-      ce[1].value = g_shading;
-      fst.constantCount = 2;
-      fst.constants = ce;
-      d.fragment = &fst;
-      wgpu::DepthStencilState ds;
-      ds.format = wgpu::TextureFormat::Depth32Float;
-      ds.depthWriteEnabled = false;
-      ds.depthCompare = wgpu::CompareFunction::Always;
-      d.depthStencil = &ds;
-      resolvePipe_[r] = device_.CreateRenderPipeline(&d);
-    }
+    resolveLayoutP_ = pipeLayout({scene0Layout_, scene1Layout_, rayLayout_, clusterResolveLayout_}, "light");  // its pipelines: pipe()
     wgpu::ShaderModule cm = module(kClusterCullWgsl, "cluster cull");
     wgpu::ComputePipelineDescriptor cd;
     cd.layout = pipeLayout({cullLayout_}, "cluster cull");
@@ -476,33 +404,7 @@ void GpuRenderer::buildPipelines() {
     }
     if (!taaUbo_) taaUbo_ = buffer(sizeof(Mat4) * 3 + 48, wgpu::BufferUsage::Uniform | wgpu::BufferUsage::CopyDst);
   }
-  {
-    wgpu::RenderPipelineDescriptor d;
-    d.layout = shadowL;
-    d.vertex.module = sm;
-    d.vertex.entryPoint = "vsShadow";
-    d.vertex.bufferCount = 1, d.vertex.buffers = &vbl;
-    // a small colour target that's never written: some drivers stumble
-    // on passes with only a depth attachment
-    static wgpu::ColorTargetState dummy;
-    dummy.format = wgpu::TextureFormat::R8Unorm;
-    dummy.writeMask = wgpu::ColorWriteMask::None;
-    wgpu::FragmentState fst;
-    fst.module = sm;
-    fst.entryPoint = "fsShadow";
-    fst.targetCount = 1;
-    fst.targets = &dummy;
-    d.fragment = &fst;
-    d.primitive.cullMode = wgpu::CullMode::None;
-    wgpu::DepthStencilState ds;
-    ds.format = wgpu::TextureFormat::Depth32Float;
-    ds.depthWriteEnabled = true;
-    ds.depthCompare = wgpu::CompareFunction::Less;
-    ds.depthBias = 2;
-    ds.depthBiasSlopeScale = 2.0f;
-    d.depthStencil = &ds;
-    shadowPipe_ = device_.CreateRenderPipeline(&d);
-  }
+  shadowLayoutP_ = shadowL;  // the sun's shadow without clusters: pipe()
   auto postPipe = [&](const char* fs, wgpu::TextureFormat fmt, bool additive) {
     wgpu::RenderPipelineDescriptor d;
     d.layout = postL;
@@ -527,22 +429,12 @@ void GpuRenderer::buildPipelines() {
   downPipe_ = postPipe("fsDown", wgpu::TextureFormat::RGBA16Float, false);
   upPipe_ = postPipe("fsUp", wgpu::TextureFormat::RGBA16Float, true);
   finalPipe_ = postPipe("fsPost", format_, false);
-  {
-    std::string code = std::string(kCommonWgsl) + kRayWgsl + kUltraWgsl;
-    wgpu::ComputePipelineDescriptor d;
-    d.layout = pipeLayout({scene0Layout_, ultraLayout_, rayLayout_}, "ultra");
-    d.compute.module = module(code, "ultra");
-    d.compute.entryPoint = "main";
-    ultraPipe_ = device_.CreateComputePipeline(&d);
-  }
-  {
-    wgpu::ComputePipelineDescriptor d;
-    d.layout = pipeLayout({denoiseLayout_}, "ultra denoise");
-    d.compute.module = module(kDenoiseWgsl, "denoise");
-    d.compute.entryPoint = "main";
-    denoisePipe_ = device_.CreateComputePipeline(&d);
-    for (auto& u : denoiseUbo_) u = buffer(48, wgpu::BufferUsage::Uniform | wgpu::BufferUsage::CopyDst);
-  }
+  // the path tracer (Ultra) and its cleaner: made when Ultra is first drawn (ultraPipes())
+  ultraLayoutP_ = pipeLayout({scene0Layout_, ultraLayout_, rayLayout_}, "ultra");
+  denoiseLayoutP_ = pipeLayout({denoiseLayout_}, "ultra denoise");
+  ultraPipe_ = nullptr, denoisePipe_ = nullptr;
+  for (auto& u : denoiseUbo_)
+    if (!u) u = buffer(48, wgpu::BufferUsage::Uniform | wgpu::BufferUsage::CopyDst);
   {
     wgpu::ComputePipelineDescriptor d;
     d.layout = pipeLayout({expLayout_}, "exposure");
@@ -550,6 +442,128 @@ void GpuRenderer::buildPipelines() {
     d.compute.entryPoint = "main";
     exposurePipe_ = device_.CreateComputePipeline(&d);
   }
+}
+
+// The scene's big pipelines, made the first time a frame asks for one. `rays`:
+// lamps trace shadow rays (1) or not (0; the ray code compiled out). Each is
+// the whole lighting compiled, so making only the ones in use is most of the
+// load's waiting (a phone compiles each for a good part of a second). Each is
+// kept by what it was made with (its kind, rays, render.shading, samples), so
+// moving the detail slider back to a step already seen waits for nothing.
+wgpu::RenderPipeline& GpuRenderer::pipe(ScenePipe kind, int rays) {
+  bool lighting = kind != ScenePipe::kDepth && kind != ScenePipe::kSky && kind != ScenePipe::kShadow;
+  bool oneSample = kind == ScenePipe::kResolve || kind == ScenePipe::kShadow || kind == ScenePipe::kMirror;
+  rays = lighting && rays ? 1 : 0;
+  uint32_t key = static_cast<uint32_t>(kind) | static_cast<uint32_t>(rays) << 4 |
+                 static_cast<uint32_t>(lighting ? g_shading : 0) << 5 | static_cast<uint32_t>(oneSample ? 1 : g_samples) << 8;
+  wgpu::RenderPipeline* slot = &scenePipes_[key];
+  if (*slot) return *slot;
+  LoadStep t("pipelines");
+  wgpu::VertexAttribute attrs[4];
+  attrs[0].format = wgpu::VertexFormat::Float32x3, attrs[0].offset = 0, attrs[0].shaderLocation = 0;
+  attrs[1].format = wgpu::VertexFormat::Float32x3, attrs[1].offset = 12, attrs[1].shaderLocation = 1;
+  attrs[2].format = wgpu::VertexFormat::Float32x2, attrs[2].offset = 24, attrs[2].shaderLocation = 2;
+  attrs[3].format = wgpu::VertexFormat::Unorm8x4, attrs[3].offset = 32, attrs[3].shaderLocation = 3;  // the marks: edge, hollow
+  wgpu::VertexBufferLayout vbl;
+  vbl.arrayStride = 36;
+  vbl.attributeCount = 4;
+  vbl.attributes = attrs;
+  wgpu::RenderPipelineDescriptor d;
+  d.vertex.module = sceneModule_;
+  wgpu::FragmentState fst;
+  fst.module = sceneModule_;
+  fst.targetCount = 1;
+  wgpu::ColorTargetState ct;
+  ct.format = wgpu::TextureFormat::RGBA16Float;
+  fst.targets = &ct;
+  wgpu::BlendState bs;
+  wgpu::DepthStencilState ds;
+  ds.format = wgpu::TextureFormat::Depth32Float;
+  ds.depthCompare = wgpu::CompareFunction::Less;
+  // compiled in: how much the shader does (render.shading), and whether lamps trace shadow rays
+  wgpu::ConstantEntry ce[2];
+  ce[0].key = "kLampShadows", ce[0].value = rays;
+  ce[1].key = "kShading", ce[1].value = g_shading;
+  auto lit = [&] { fst.constantCount = 2, fst.constants = ce; };
+  d.layout = sceneLayoutP_;
+  d.primitive.cullMode = wgpu::CullMode::None;
+  d.multisample.count = static_cast<uint32_t>(g_samples);
+  d.depthStencil = &ds;
+  if (kind == ScenePipe::kResolve) {
+    // the cluster path's lighting: every pixel once, from the visibility picture
+    d.layout = resolveLayoutP_;
+    d.vertex.entryPoint = "vsResolve";
+    fst.entryPoint = "fsResolve";
+    lit();
+    ds.depthWriteEnabled = false;
+    ds.depthCompare = wgpu::CompareFunction::Always;
+    d.multisample.count = 1;
+  } else if (kind == ScenePipe::kShadow) {
+    // the sun's shadow without clusters (a colour target never written: some
+    // drivers stumble on passes with only a depth attachment)
+    d.layout = shadowLayoutP_;
+    d.vertex.entryPoint = "vsShadow";
+    d.vertex.bufferCount = 1, d.vertex.buffers = &vbl;
+    ct.format = wgpu::TextureFormat::R8Unorm;
+    ct.writeMask = wgpu::ColorWriteMask::None;
+    fst.entryPoint = "fsShadow";
+    ds.depthWriteEnabled = true;
+    ds.depthBias = 2;
+    ds.depthBiasSlopeScale = 2.0f;
+    d.multisample.count = 1;
+  } else if (kind == ScenePipe::kSky) {
+    d.vertex.entryPoint = "vsSky";
+    fst.entryPoint = "fsSky";
+    ds.depthWriteEnabled = false;
+    ds.depthCompare = wgpu::CompareFunction::LessEqual;
+  } else {
+    d.vertex.entryPoint = "vs";
+    d.vertex.bufferCount = 1, d.vertex.buffers = &vbl;
+    if (kind == ScenePipe::kDepth) {
+      // the depth pre-pass: depth first, then light only the nearest surface
+      fst.entryPoint = "fsDepth";
+      ct.writeMask = wgpu::ColorWriteMask::None;
+      ds.depthWriteEnabled = true;
+    } else if (kind == ScenePipe::kGlass) {
+      d.layout = glassLayoutP_;
+      fst.entryPoint = "fsGlass";
+      bs.color = {wgpu::BlendOperation::Add, wgpu::BlendFactor::One, wgpu::BlendFactor::OneMinusSrcAlpha};
+      bs.alpha = {wgpu::BlendOperation::Add, wgpu::BlendFactor::One, wgpu::BlendFactor::OneMinusSrcAlpha};
+      ct.blend = &bs;
+      ds.depthWriteEnabled = false;
+      lit();
+    } else if (kind == ScenePipe::kMirror) {
+      fst.entryPoint = "fsMirror";
+      ds.depthWriteEnabled = true;
+      d.multisample.count = 1;  // one sample a pixel
+      lit();
+    } else {
+      fst.entryPoint = "fsOpaque";
+      ds.depthWriteEnabled = kind == ScenePipe::kOpaque;
+      ds.depthCompare = kind == ScenePipe::kOpaque ? wgpu::CompareFunction::Less : wgpu::CompareFunction::Equal;
+      lit();
+    }
+  }
+  d.fragment = &fst;
+  *slot = device_.CreateRenderPipeline(&d);
+  return *slot;
+}
+
+// The path tracer (Ultra) and its cleaner, made the first time Ultra is drawn.
+bool GpuRenderer::ultraPipes() {
+  if (ultraPipe_ && denoisePipe_) return true;
+  LoadStep t("pipelines");
+  wgpu::ComputePipelineDescriptor d;
+  d.layout = ultraLayoutP_;
+  d.compute.module = module(std::string(kCommonWgsl) + kRayWgsl + kUltraWgsl, "ultra");
+  d.compute.entryPoint = "main";
+  ultraPipe_ = device_.CreateComputePipeline(&d);
+  wgpu::ComputePipelineDescriptor dd;
+  dd.layout = denoiseLayoutP_;
+  dd.compute.module = module(kDenoiseWgsl, "denoise");
+  dd.compute.entryPoint = "main";
+  denoisePipe_ = device_.CreateComputePipeline(&dd);
+  return ultraPipe_ && denoisePipe_;
 }
 
 void GpuRenderer::resize() {
@@ -771,17 +785,15 @@ void GpuRenderer::makeBindGroups() {
   }
   if (!modelView_) uploadModelTextures(Scene());
   if (!gridCellsTex_) layOutGrid();
-  if (!cacheTex_[0]) makeCacheTextures();
+  if (!cacheTex_) makeCacheTextures();
   if (!lampMapTex_) makeLampMap(0);
   sceneGroup1_ = group(scene1Layout_, {texE(0, shadowView_), sampE(1, shadowSampler_), texE(2, skyView_), sampE(3, linear_), texE(4, modelView_), sampE(5, repeat_),
                                        texE(6, gridCellsView_), texE(7, gridListView_), texE(8, lampMapView_),
-                                       texE(10, cacheView_[0]), texE(11, cacheView_[1]), texE(12, cacheView_[2]),
-                                       texE(13, cacheView_[3]), texE(14, cacheView_[4]), texE(15, cacheView_[5])});
+                                       texE(10, cacheView_)});
   mirrorGlassGroup_ = group(mirrorLayout_, {texE(15, mirrorView_ ? mirrorView_ : mirrorDummyView_)});
   mirrorGroup1_ = group(scene1Layout_, {texE(0, shadowView_), sampE(1, shadowSampler_), texE(2, skyView_), sampE(3, linear_), texE(4, modelView_), sampE(5, repeat_),
                                         texE(6, gridCellsView_), texE(7, gridListView_), texE(8, lampMapView_),
-                                        texE(10, cacheView_[0]), texE(11, cacheView_[1]), texE(12, cacheView_[2]),
-                                        texE(13, cacheView_[3]), texE(14, cacheView_[4]), texE(15, cacheView_[5])});
+                                        texE(10, cacheView_)});
   // each pass reads one texture and writes another; the unused second slot
   // gets a texture that isn't the one being written
   for (int i = 0; i < kBloomLevels - 1; ++i)

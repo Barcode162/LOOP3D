@@ -41,7 +41,6 @@ struct Config {
     float ao = 1;        // ambient occlusion's strength (0 off): creases and corners darken
     float aoReach = 0.6f;  // how far (m) it looks for what's near
     bool lightCache = true;    // bounced light from probes baked by the path tracer (phase 6)
-    float lightCacheMs = 3;    // the probes' baking time a frame (ms)
     int lightCacheProbes = 2048;  // most probes over a scene
     int lampMaps = 2;          // where no rays are traced (Phone): the main lamps with shadow maps
     int lampMapSize = 256;     // each of a mapped lamp's six views, pixels square

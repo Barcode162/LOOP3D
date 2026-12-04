@@ -1,6 +1,7 @@
 // The live renderer: its scene part (see renderer_internal.h).
 #include "engine/gpu/renderer_internal.h"
 
+#include "engine/core/jobs.h"
 #include "engine/core/random.h"
 
 namespace loop::gpu::impl {
@@ -8,18 +9,28 @@ namespace loop::gpu::impl {
 
 
 void GpuRenderer::sync(const Scene& scene, bool geometryChanged, bool skyChanged) {
+  settle();
   changes_.bump("shapes");
-  if (scene.textures.size() != texUploaded_ || texSize_ != std::clamp(config().render.textureSize, 16, 2048) || surfacesChanged(scene))
+  if (scene.textures.size() != texUploaded_ || texSize_ != std::clamp(config().render.textureSize, 16, 2048) || surfacesChanged(scene)) {
+    LoadStep t("pictures and surfaces");
     uploadModelTextures(scene);
+  }
   if (geometryChanged || meshes_.size() != scene.meshes.size()) {
+    LoadStep t("shapes to the chip");
     const std::vector<char> marked = meshesInSurfaces(scene);
     for (size_t i = meshes_.size(); i < scene.meshes.size(); ++i) {
       std::shared_ptr<const Marks> mk = marked[i] ? Cook::shared().marks(scene.meshes[i]) : nullptr;
       meshes_.push_back(upload(scene.meshes[i], mk.get()));
     }
   }
-  makeSkins(scene);
-  wantClusters(scene);
+  {
+    LoadStep t("skins");
+    makeSkins(scene);
+  }
+  {
+    LoadStep t("clusters");
+    wantClusters(scene);
+  }
   // materials
   std::vector<MaterialU> mats(std::max<size_t>(1, scene.materials.size()));
   for (size_t i = 0; i < scene.materials.size(); ++i) {
@@ -61,7 +72,10 @@ void GpuRenderer::sync(const Scene& scene, bool geometryChanged, bool skyChanged
     uploadSky(m);
     skyBuilt_ = true;
   }
-  syncTransforms(scene);
+  {
+    LoadStep t("placements");
+    syncTransforms(scene);
+  }
   bendSkins(scene);
 }
 
@@ -553,6 +567,21 @@ void GpuRenderer::uploadModelTextures(const Scene& scene) {
       if (w == 1) break;
     }
   };
+  {
+    // every surface's tiles baked side by side, one core each (they keep, so the
+    // loop below finds them made): one after another on the main thread they
+    // were most of the Loft's load (1.6 s of 2.3 before its first frame)
+    LoadStep t("surfaces baked");
+    std::vector<size_t> todo;
+    for (size_t i = 0; i < scene.surfaces.size(); ++i)
+      if (surfLayer_[i] >= 0) todo.push_back(i);
+    JobSystem::shared().parallelFor(static_cast<int>(todo.size()), [&](int k) {
+      const size_t i = todo[static_cast<size_t>(k)];
+      bakeSurface(scene.surfaces[i], S);
+      if (surfDetail_[i] >= 0) bakeDetail(scene.surfaces[i], S);
+    });
+  }
+  LoadStep sent("surfaces sent");
   for (size_t i = 0; i < scene.surfaces.size(); ++i) {
     if (surfLayer_[i] < 0) continue;
     std::shared_ptr<const SurfacePictures> pics = bakeSurface(scene.surfaces[i], S);

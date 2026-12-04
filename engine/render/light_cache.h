@@ -7,9 +7,10 @@
 // round it (blended between them) for its soft light, so a closed room is lit
 // by its own walls instead of the open sky.
 //
-// Each probe is baked by the film renderer's path tracer (engine/render/
-// pathtracer.h: "cinema bakes the light cache"), a few probes at a time, so it
-// can run in slices between frames; it knows nothing of the graphics chip.
+// The live renderer works its probes out on the graphics chip, laid out by
+// layOutLightCache and read the same way (engine/gpu/renderer_bounce.cpp,
+// 2026-12-04). Here each probe is baked by the film renderer's path tracer
+// (engine/render/pathtracer.h): the film tool's measures, and the tests.
 // A probe stores the light falling on six faces (+x -x +y -y +z -z): exact
 // for floors, walls and ceilings, blended between them by the surface's
 // direction for the rest. (The first two orders of the light's spread were
@@ -42,12 +43,6 @@ struct LightCache {
   std::vector<std::array<float, 6>> sky;
   enum State : uint8_t { kWaiting, kBaked, kInside };
   std::vector<uint8_t> state;
-  // The rooms (the picture pipeline's phase 10, typed relationships): per
-  // probe, which of its six neighbours it was found to see (bit d) and which
-  // were tested at all (bit d of `tested`); light spreads only along links
-  // that are open, so a lamp's change relights its own room (and through an
-  // open door, the next), not the room behind the wall.
-  std::vector<uint8_t> open, tested;
   int probes() const { return nx * ny * nz; }
   Vec3 probePos(int i) const;
   int probeAt(int x, int y, int z) const { return (z * ny + y) * nx + x; }
@@ -68,10 +63,6 @@ inline float probeFacing(Vec3 toProbe, Vec3 n) {
   return c * c + 1e-3f;
 }
 
-// Has a lamp been carried far enough from where its bounced light was worked
-// out to work it out again near it: half a metre, or a tenth of its reach.
-inline bool lampMovedFar(Vec3 was, Vec3 now, float reach) { return length(now - was) > std::max(0.5f, 0.1f * reach); }
-
 // Probes over the box, `spacing` apart (at least `minSpacing`, wider when
 // more than `maxProbes` would be needed).
 LightCache layOutLightCache(const AABB& box, int maxProbes = 2048, float minSpacing = 1.0f);
@@ -87,23 +78,5 @@ void fillInside(LightCache& cache);
 // a tenth each of up to six): light that has bounced changes slowly, so this
 // mostly takes away the noise of each probe's few rays.
 LightCache smoothed(const LightCache& cache);
-
-// The order to bake in: nearest the eye first.
-std::vector<int> bakeOrder(const LightCache& cache, Vec3 eye);
-
-// Something changed in `box` (a lamp's reach, a thing that moved): its probes
-// are to be baked again (they keep their light meanwhile, marked waiting).
-// Returns how many were marked.
-int markNear(LightCache& cache, const AABB& box);
-// A lamp at `at` changed, its light reaching `box`: the probes its light can
-// get to (from the probes round it, along open links, inside the box) are to
-// be baked again, and the probes inside things beside them. Links not yet
-// tested count as open (as markNear). Returns how many were marked.
-int markReached(LightCache& cache, const AABB& box, Vec3 at);
-// The rooms: probes joined by open links (and not inside things) numbered
-// alike; -1 for probes inside things.
-std::vector<int> rooms(const LightCache& cache);
-// The probes waiting to be baked, nearest the eye first.
-std::vector<int> waitingOrder(const LightCache& cache, Vec3 eye);
 
 }  // namespace loop

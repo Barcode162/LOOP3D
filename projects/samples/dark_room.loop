@@ -1,7 +1,9 @@
 # The Dark Room: nothing but black, a pale corner, a few plain shapes, and one bare bulb that walks slowly
 # round them.
 # What to look at: every shadow swings as the bulb goes by, sharp where a shape stands on the floor and
-# softening the farther it falls from it, as a real bulb's do. Walk round with the stick.
+# softening the farther it falls from it, as a real bulb's do. Walk round with the stick. Press Use (E): the
+# bulb goes out, and its light, its shadows and the light bounced off the walls go with it at once; again, and
+# they come back (all of it worked out while the scene runs: nothing is baked).
 # In the editor: drag in more lamps (Build: the Lamp button, or the library's Lights shelf) and slide their
 # ☀ markers; the light and its shadows follow your finger. Two lamps at a time cast shadows on the phone.
 title "The Dark Room"
@@ -26,7 +28,9 @@ cone(0.3, 0.7, at: vec(0.9, 0.35, 0.9), material: clay)
 # household bulb is 2700 K, orange), and a small glowing ball to show where it is (inside the bulb's
 # own size, so it never shades its own light)
 let bulb = light(at: vec(-1.6, 1.2, 1.2), lumens: 800, kelvin: 5500, radius: 0.04)
-let glass = sphere(0.03, at: vec(-1.6, 1.2, 1.2), material: material(color: kelvin(5500), glow: 600), collide: no)
+let bulb_glass = material(color: kelvin(5500), glow: 600)
+let dark_glass = material(color: rgb(0.8, 0.8, 0.8), roughness: 0.1)
+let glass = sphere(0.03, at: vec(-1.6, 1.2, 1.2), material: bulb_glass, collide: no)
 # round the shapes in 16 seconds, rising and falling a little, and round again with no jolt
 clip bulb, loop: yes
   key 0 s, at: vec(-1.6, 1.2, 1.2)
@@ -44,3 +48,14 @@ clip glass, loop: yes
 walk_controls(vec(0, 0, 4.2), look_at: vec(0, 0.5, 0))
 # the film camera where the player starts, at their eye (a film picture of the room matches the first view)
 camera at: vec(0, 1.65, 4.2), look_at: vec(0, 0.5, 0)
+
+# ---- the switch: Use (E) puts the bulb out and lights it again
+let lit = yes
+when "use"
+  lit = not lit
+  bulb.lumens = 800 if lit else 0
+  glass.material = bulb_glass if lit else dark_glass
+  line "", "The bulb is " + ("on" if lit else "off") + ". Press Use (E) to switch it again.", seconds: 3
+task
+  wait 1.5 s
+  line "", "Press Use (E) to switch the bulb off and on.", seconds: 6

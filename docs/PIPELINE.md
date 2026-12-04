@@ -63,6 +63,25 @@ Per-step targets stay blank until phase 1 times each step on the phone; guessing
 toward the wrong step. Once measured, going over budget is handled in a fixed order: first the resolution drops
 (step 7), then the step that buys the least accuracy per millisecond is turned down.
 
+*From opening the page to the first frame, 2026-12-04* (the owner: "takes a million years to even load and
+barely works"). Timed with `tools/load_check.js` (the page's own moments, every fetch, and the engine's load
+steps, `loop_load_steps`: `LoadSteps` in `engine/core/meter.h`). What made it slow, and what changed:
+- **Every pipeline made before the first frame:** about 30, 13 of them the giant scene shader in its variants
+  (seconds of shader compiling on a phone). Now each is made the first time a frame needs it
+  (`GpuRenderer::pipe`), so a Phone scene makes only the few it draws with.
+- **A change of setting rebuilt everything:** each `render.` setting remade every pipeline, at once, as it
+  changed (the page sets a dozen while it starts). Now a setting only marks the renderer; `settle()` takes the
+  changes once, before the next frame, and drops only the pipelines a change touches.
+- **The library came one file after another:** the Loft's 167 `use` files were fetched in a chain. Now
+  `LoopUI.assemble` asks for every file it can see at once, and the order of the text is kept.
+- **Surfaces baked on one core:** all of a scene's surface tiles are now baked side by side (`JobSystem`).
+- **The bounced light baked on the main thread:** the film renderer's copy of the scene and 3 ms of rays a frame,
+  started again whenever a lamp moved: in the Dark Room its bounce took about a minute to fill. It is now worked
+  out on the graphics chip (step 6 below, *the bounced light on the graphics chip*).
+The Dark Room in the test browser: the scene started 11.7 s after the page opened, now 1.1 s; its bounced light
+was whole about a minute later, now on its first frame. The Loft's first frame: 16.0 s, now 2.8 s. Moving the Detail
+slider: 10 to 11 s a step, now 1.3 to 4 s; a step already seen keeps its compiled programs (`pipe()`).
+
 ## Every technique's role
 41 of the 50 get a job, 1 waits in reserve and 8 are out. **Have** = Loop3D already runs it; **New live** =
 added on every tier; **Upgrade** = High or Ultra only.
@@ -252,6 +271,37 @@ average 20.8 over 12 scenes (ΔE: 0 the same picture, about 2 barely visible, 10
    Against film (cinema at 64 samples, the 16 picture tests): average 16.7 to 14.6; the people 26.2 to 21.2, the
    courtyard 12.1 to 9.0, the cabin 15.9 to 13.8, the hall 11.7 to 9.9; the fog 11.1 to 11.6 and the windows 1.0
    to 1.2 a little worse. The Dark Room (now with a pale corner and a film camera at the player's eye): 2.4.
+   *The bounced light on the graphics chip, 2026-12-04* (`engine/gpu/renderer_bounce.cpp`,
+   `engine/gpu/shaders/bounce.wgsl.h`), in place of the main-thread bake above (its setting
+   `render.lightCacheMs` is gone). The same probes (`layOutLightCache`) and the same lighting (`cacheLight4`,
+   six faces, DDGI's weights), now one 3D picture written by the graphics chip:
+   1. *The world in blocks:* every opaque thing drawn three times, looking along x, y and z, into blocks a
+      quarter of the probes' spacing wide (at most 2^20, 12 MB); each block adds up the colours that land in it
+      (each thing's own average: its surface tile's or its picture's smallest copy, less its metal) and keeps
+      the brightest glow. Glass, a lamp's own glowing shape and a glowing thing smaller than a block (a bulb's
+      glass, a flame: as a whole block it would shine many times its size) are left out; leaves and cut-out
+      pictures fill only half their blocks (light comes through a canopy's gaps). Made again when the shapes or
+      places change, at most four times a second.
+   2. *The probes:* each frame an eighth of them (all of them on the first frame, so a scene shows its bounce at
+      once) send 64 rays through the blocks (Amanatides-Woo), turned by a random rotation each time. A ray that
+      leaves gathers the sky (its harmonics); one that hits a block gathers its colour times the sun and lamps on
+      it (a shadow ray through the blocks for the six brightest, the rest as much in shadow as those) plus the
+      probes' own light there from last time (so light bounces again and again), plus its glow. No ray brighter
+      than 8 times the average. Each face is blended with what it had (slowly while the light holds, by half when
+      it changes a lot) and the lighting's copy is blended 2/5 with each neighbour it can see 1/10. A probe inside
+      a block sends no rays: it takes its neighbours' light. Tried instead: moving it out (a probe in a ceiling
+      went up onto the roof, in the sun, and showed as yellow blotches), and the lighting leaving it out (where
+      all but one of the probes round a place were inside, that one lit it: a probe under the ground left a
+      dark wedge on the Fog's grass).
+   A lamp that moves or goes out has its bounce follow within a few frames (`tools/cache_check.js`: the Dark
+   Room's bulb put out, the picture 24 frames later within a tenth of where it ends). Its cost in the test
+   browser (processor-drawn, not the phone): the probes 42 ms, the blocks 10 ms when made; the phone's own
+   times wait for the recording page. The 16 picture tests against the bake: 7 the same, 7 a little different (bounce
+   from blocks, not from the exact shapes), and 2 plainly, taken as the new references: the Materials room is lit
+   mostly by its glowing sample balls (the "flame" one alone gives about 13 times the ceiling panel's light), which
+   only the bounce can carry and which neither the bake nor the blocks catch exactly (against film: 32 for the
+   blocks, 30 for the bake; its ceiling closer, its floor further); the Glade is greener under its trees (against
+   film the same, 37).
    *The fog's soft light* is the light cache's halfway along each view. Phase 6's scores (cinema at 32 samples):
 
 ```
