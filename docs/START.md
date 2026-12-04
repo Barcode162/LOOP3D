@@ -34,7 +34,7 @@ reply short: what changed, what to look at on the phone, what's next, and "a new
 - **Needs the user** (PLAN "Needs you"): play on the recording page; the three IONOS secrets for the bar (phase C).
 - **The library's Scripts shelf** (2026-11-23): camera, controls and a scene starter any project drops in; the editor drags library entries onto the view. Next there: a follow camera, a third-person walk.
 - **Light on the phone** (2026-11-24): soft lamp shadows, panels cast them, moving lamps keep them; the Dark Room (samples). Still short of film: light bounced off things, and 2 shadowed lamps at a time.
-- **The desktop app** (2026-12-04, track APP, `docs/DESKTOP.md`): step 1 is in: Loop3D installs from the editor in Chrome or Edge (Install, top bar) and opens in its own window. Next: step 2, it opens with no internet.
+- **The PC version** (2026-12-04, the owner: "forget the phone editor for now; the PC version only"; track APP, `docs/DESKTOP.md`): Loop3D installs as its own app (Chrome or Edge, Install), and on a computer the editor is the PC version, `desk.html`: the first editor's menus, toolbar and docked panels, back on today's engine. Next: step 3, the phone layout's tools (pick and drag with handles, the library, undo kept) move into it.
 - **Not built yet:** the Loop3D Workshop dashboard page.
 - **The board:** empty. main is green (297 tests).
 
@@ -48,6 +48,7 @@ reply short: what changed, what to look at on the phone, what's next, and "a new
 | **library / entry / card / piece** | `library/<kind>/<name>.loop`, shared by every project. Each entry has a card (what it is, how to place it, credit, licence). A *piece* is a building part (beam, column, joist). `loop library check` checks them. |
 | **DRAFT** | A library entry below its rubric bar (`docs/LIBRARY_PLAN.md`). |
 | **film / live** | Two renderers. **Film** is the slow, perfect picture made with rays (`loop render`). **Live** is the phone's WebGPU picture, every frame. The same scene feeds both. |
+| **the PC version** | The editor on a computer, `web/editor/desk.html` (menus, toolbar, docked panels like Unity). The owner's word for it: never "the old editor". The phone layout is `editor.html`; for now only the PC version is worked on (`docs/DESKTOP.md`). |
 | **the player / the editor** | The web page that plays scenes (public: barcode162.github.io/LOOP3D, from `gh-pages`) and `editor.html`. |
 | **bench** | A tool panel in the editor: the Shape bench (Points, Faces), the Move bench (keys, timeline). |
 | **recording page** | The private player inside claude.ai. Every run the user plays there is timed into its database (`runs`). "Check my runs" means read it with `ArtifactData`. |

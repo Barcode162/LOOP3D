@@ -6,6 +6,20 @@
 <meta name="theme-color" content="#000000">
 <title>Loop3D Editor</title>
 <meta name="loop-build" content="__BUILD__">
+<script>
+// The layout (docs/DESKTOP.md): a computer (a mouse and a wide screen) gets the desktop layout, desk.html; a phone
+// or tablet stays here. ?layout=phone or ?layout=desk chooses, and the choice is kept for next time.
+(() => {
+  const q = new URLSearchParams(location.search).get('layout');
+  let pick = q;
+  try { if (q === 'phone' || q === 'desk') localStorage.setItem('loop.layout', q); else pick = localStorage.getItem('loop.layout'); } catch (e) { /* private mode */ }
+  if (pick !== 'phone' && pick !== 'desk') pick = matchMedia('(pointer: fine) and (min-width: 1000px)').matches ? 'desk' : 'phone';
+  if (pick === 'desk') {
+    const u = new URLSearchParams(location.search); u.delete('layout');
+    location.replace('desk.html' + (u.toString() ? '?' + u : '') + location.hash);
+  }
+})();
+</script>
 <!-- the desktop app: Chrome or Edge offer "Install Loop3D" from this card; it opens in its own window (docs/DESKTOP.md) -->
 <link rel="manifest" href="app.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="app/icon-192.png">
