@@ -3,10 +3,10 @@ title:    A real human: bones that bend right, skin that holds, a face, hair, mo
 hand:     builder
 size:     S
 branch:   work/HUMAN
-status:   working
+status:   waiting
 touch:    engine/anim/body.h, engine/anim/body.cpp, engine/anim/skeleton.h, engine/anim/skeleton.cpp, engine/anim/skin.h, engine/anim/skin.cpp, engine/anim/reach.h, engine/anim/reach.cpp, engine/anim/balance.h, engine/anim/balance.cpp, engine/gpu/shaders/skin.wgsl.h, engine/gpu/renderer_skin.cpp, library/bodies, library/skeletons/human.loop, projects/samples/the_person.loop, projects/showcase/showcase_human.loop, tests/body_test.cpp, tests/skin_test.cpp, tests/human_test.cpp, docs/HUMAN.md
 pictures: no
 expected: 600
 started:  2026-12-04T14:26Z
-updated:  2026-12-04T14:26Z
-note:     claimed
+updated:  2026-12-04T14:56Z
+note:     Study done (docs/HUMAN.md): renew the human on a base mesh with loops; waiting for the owner's choice of base (CC0 MakeHuman or our own)
