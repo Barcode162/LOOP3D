@@ -5,6 +5,7 @@
 #include <queue>
 #include <unordered_map>
 
+#include "engine/anim/skeleton.h"
 #include "engine/core/jobs.h"
 #include "engine/geometry/bvh.h"
 
@@ -148,15 +149,60 @@ std::vector<Mat4> bendMatrices(const Mat4& meshToWorld, const std::vector<Transf
   return out;
 }
 
+std::vector<BoneTurn> boneTurns(const std::vector<Mat4>& bones) {
+  std::vector<BoneTurn> out(bones.size());
+  for (size_t i = 0; i < bones.size(); ++i) {
+    const Mat4& m = bones[i];
+    const Vec3 x{m.m[0][0], m.m[0][1], m.m[0][2]}, y{m.m[1][0], m.m[1][1], m.m[1][2]}, z{m.m[2][0], m.m[2][1], m.m[2][2]};
+    const Vec3 t{m.m[3][0], m.m[3][1], m.m[3][2]};
+    // a turn and a move, nothing stretched: as a dual quaternion; otherwise none (the point mixes matrices)
+    const float tol = 2e-3f;
+    if (std::fabs(length(x) - 1) > tol || std::fabs(length(y) - 1) > tol || std::fabs(length(z) - 1) > tol || std::fabs(dot(x, y)) > tol ||
+        std::fabs(dot(y, z)) > tol || std::fabs(dot(z, x)) > tol || dot(cross(x, y), z) < 0)
+      continue;
+    const Quat r = quatFromAxes(normalize(x), normalize(y), normalize(z));
+    const Quat d = Quat{t.x, t.y, t.z, 0} * r;
+    out[i] = {r, {d.x * 0.5f, d.y * 0.5f, d.z * 0.5f, d.w * 0.5f}, true};
+  }
+  return out;
+}
+
 void bend(const Mesh& rest, const std::vector<Mat4>& bones, Mesh& out) {
   out = rest;
   if (rest.pulls.size() != rest.positions.size() || bones.empty()) return;
   const bool hasN = rest.normals.size() == rest.positions.size(), hasT = rest.tangents.size() == rest.positions.size();
+  const std::vector<BoneTurn> turns = boneTurns(bones);
   const int count = static_cast<int>(rest.positions.size()), grain = 2048;
   JobSystem::shared().parallelFor((count + grain - 1) / grain, [&](int chunk) {
     for (int i = chunk * grain; i < std::min(count, (chunk + 1) * grain); ++i) {
       const Pulls& p = rest.pulls[i];
-      // the mix of the bones' matrices (their top three rows: where a point goes)
+      const Vec3 q = rest.positions[i];
+      // ---- every bone a turn and a move: their dual quaternions mixed, so a twisted wrist or a folded elbow
+      // keeps its thickness (Kavan et al. 2007)
+      bool rigid = true;
+      Quat r0{0, 0, 0, 0}, d0{0, 0, 0, 0};
+      for (int k = 0; k < 8 && p.pull[k] > 0 && rigid; ++k) {
+        if (p.bone[k] >= bones.size()) continue;
+        const BoneTurn& b = turns[p.bone[k]];
+        if (!b.rigid) {
+          rigid = false;
+          break;
+        }
+        // the shorter way round from the first bone's turn
+        const float w = (r0.w == 0 && r0.x == 0 && r0.y == 0 && r0.z == 0) || (b.r.x * r0.x + b.r.y * r0.y + b.r.z * r0.z + b.r.w * r0.w) >= 0 ? p.pull[k] : -p.pull[k];
+        r0 = {r0.x + b.r.x * w, r0.y + b.r.y * w, r0.z + b.r.z * w, r0.w + b.r.w * w};
+        d0 = {d0.x + b.d.x * w, d0.y + b.d.y * w, d0.z + b.d.z * w, d0.w + b.d.w * w};
+      }
+      const float len = std::sqrt(r0.x * r0.x + r0.y * r0.y + r0.z * r0.z + r0.w * r0.w);
+      if (rigid && len > 1e-6f) {
+        const Quat r{r0.x / len, r0.y / len, r0.z / len, r0.w / len}, d{d0.x / len, d0.y / len, d0.z / len, d0.w / len};
+        const Quat t = d * r.conjugate();
+        out.positions[i] = r.rotate(q) + Vec3(t.x, t.y, t.z) * 2.0f;
+        if (hasN) out.normals[i] = normalize(r.rotate(rest.normals[i]));
+        if (hasT) out.tangents[i] = {normalize(r.rotate(rest.tangents[i].xyz())), rest.tangents[i].w};
+        continue;
+      }
+      // ---- a bone that stretches: the mix of the bones' matrices (their top three rows: where a point goes)
       float m[3][4] = {};
       for (int k = 0; k < 8 && p.pull[k] > 0; ++k) {
         if (p.bone[k] >= bones.size()) continue;
@@ -165,7 +211,6 @@ void bend(const Mesh& rest, const std::vector<Mat4>& bones, Mesh& out) {
           for (int r = 0; r < 3; ++r) m[r][c] += b.m[c][r] * p.pull[k];
       }
       const Vec3 x{m[0][0], m[1][0], m[2][0]}, y{m[0][1], m[1][1], m[2][1]}, z{m[0][2], m[1][2], m[2][2]};
-      const Vec3 q = rest.positions[i];
       out.positions[i] = x * q.x + y * q.y + z * q.z + Vec3{m[0][3], m[1][3], m[2][3]};
       if (hasN) {
         // a normal turns by the mix's inverse transpose: the cross products of its columns

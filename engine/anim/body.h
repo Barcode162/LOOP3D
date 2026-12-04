@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "engine/anim/anim.h"
+#include "engine/anim/reach.h"
 #include "engine/geometry/mesh.h"
 
 namespace loop::anim {
@@ -31,6 +32,9 @@ struct Flesh {
   float wide = 1, deep = 1;
   float blend = 0.02f;
   bool carve = false;
+  // the bones it belongs to (by name); none: the bones that run inside it, or else those of the pieces its
+  // middle lies in (a nose goes with the head, never with the eyes beside it)
+  std::vector<std::string> bones;
 };
 // A stretch a layer covers: round the line from a to b, within `reach` of it, cut flat across at a and b.
 struct Cover {
@@ -62,7 +66,11 @@ struct BodyPart {
 
 // The field of some flesh (below 0 inside, about the distance to its surface outside).
 float fleshField(const std::vector<Flesh>& flesh, Vec3 p);
-// The skin and its layers in the skeleton's rest space, each with its pulls (skin.h).
+// The pulls (skin.h) of a body's points from its flesh: each piece of flesh belongs to its bones, a point
+// is pulled by the pieces it lies on (the nearest most, fading over each piece's blend) and, within a
+// piece, by its bones (the nearest most). Clothes over the skin are pulled as the skin under them is.
+void weighByFlesh(Mesh& mesh, const std::vector<Flesh>& flesh, const Skeleton& s);
+// The skin and its layers in the skeleton's rest space, each with its pulls.
 std::vector<BodyPart> makeBody(const BodySpec& spec, const Skeleton& s);
 
 class Rig {
@@ -70,27 +78,37 @@ class Rig {
   // False when either skeleton lacks a bone the rig needs (the walker: anim.h's humanSkeleton; the body: the
   // library's human). The body skeleton is its 1.75 m self; `scale` is the person's height over that.
   bool bind(const Skeleton& body, const Skeleton& walker, float scale);
-  // Every bone of the body in the world, from where the walker's joints are now. `grip` (0..1) closes each
-  // hand (0 right, 1 left) round what it holds.
+  // Where the person looks comes from their walker (its lookAt, while `looking`): the eyes, the head, the
+  // chest and the hips share the turn (reach.h). Without it the head goes where the walker's head goes.
+  void lookWith(const Animator* walker) { look_ = walker; }
+  // Every bone of the body in the world, from where the walker's joints are now, each held inside what a
+  // person's joint can do (skeleton.h's limits): the limbs reach the walker's wrists and ankles without
+  // stretching, the elbows and knees fold their own way only. `grip` (0..1) closes each hand (0 right,
+  // 1 left) round what it holds.
   void pose(const std::vector<Transform>& walker, float facing, const float grip[2], std::vector<Transform>& out) const;
-  // The walker's joint each of its parts goes with ("right wrist" goes with "right_hand"), for whatever rides on it.
   float scale() const { return scale_; }
+  const Skeleton& skeleton() const { return *body_; }
 
  private:
   const Skeleton* body_ = nullptr;
   const Skeleton* walker_ = nullptr;
+  const Animator* look_ = nullptr;
   float scale_ = 1;
-  enum class Rule : uint8_t { kChain, kFollow, kUpperArm, kForearm, kHand, kThigh, kShin, kFoot, kFinger };
+  enum class Rule : uint8_t { kChain, kFollow, kSpine, kNeck, kEye, kCollar, kUpperArm, kForearm, kHand, kThigh, kShin, kFoot, kFinger };
   struct Way {
     Rule rule = Rule::kChain;
-    int joint = -1, joint2 = -1;  // the walker's joints it follows (two: half way between them)
-    int side = 0;                 // 0 right, 1 left
-    float curl = 0;               // a finger's bend in a fist (radians)
-    float rest = 0;               // and at ease
+    int joint = -1;   // the walker's joint it follows
+    int side = 0;     // 0 right, 1 left
+    int link = 0;     // its place in its chain (the back, the neck)
+    float curl = 0;   // a finger's bend in a fist (radians)
+    float rest = 0;   // and at ease
   };
   std::vector<Way> ways_;
   std::vector<Transform> restWorld_, restLocal_, walkerRest_;
-  int pelvis_ = -1, chest_ = -1;
+  std::vector<int> back_, neck_;  // the body's chains: spine to upper chest, neck to head
+  Limb arms_[2], legs_[2];        // [right, left]
+  int pelvis_ = -1, chest_ = -1, walkerHead_ = -1;
+  int hips_ = -1, upperChest_ = -1, head_ = -1;
   int arm_[2][3], leg_[2][3];  // the walker's: shoulder, elbow, wrist; hip, knee, ankle
 };
 

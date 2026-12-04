@@ -5,6 +5,8 @@
 // move. Both make the same sum (engine/anim/skin.cpp, shaders/skin.wgsl.h).
 #include "engine/gpu/renderer_internal.h"
 
+#include "engine/anim/skin.h"
+
 namespace loop::gpu::impl {
 
 namespace {
@@ -126,13 +128,28 @@ void GpuRenderer::bendSkins(const Scene& scene) {
     if (k.bend < 0 || k.bend >= static_cast<int>(scene.bends.size()) || k.mesh >= static_cast<int>(meshes_.size())) continue;
     const std::vector<Mat4>& B = scene.bends[k.bend];
     if (B.empty() || (!k.dirty && same(B, k.sent))) continue;
+    // each bone as the shader's `Bone`: its matrix, then its turn and move as a dual quaternion (skin.h)
+    constexpr size_t kBoneFloats = 24;
     if (!k.bones || B.size() > k.bonesCap) {
       if (k.bones) k.bones.Destroy();
       k.bonesCap = B.size();
-      k.bones = buffer(B.size() * sizeof(Mat4), wgpu::BufferUsage::Storage | wgpu::BufferUsage::CopyDst);
+      k.bones = buffer(B.size() * kBoneFloats * 4, wgpu::BufferUsage::Storage | wgpu::BufferUsage::CopyDst);
       k.gMesh = nullptr, k.gPool = nullptr;
     }
-    queue_.WriteBuffer(k.bones, 0, B.data(), B.size() * sizeof(Mat4));
+    {
+      const std::vector<anim::BoneTurn> turns = anim::boneTurns(B);
+      std::vector<float> packed(B.size() * kBoneFloats, 0.0f);
+      for (size_t b = 0; b < B.size(); ++b) {
+        float* o = &packed[b * kBoneFloats];
+        std::memcpy(o, &B[b], sizeof(Mat4));
+        if (!turns[b].rigid) continue;
+        const Quat& r = turns[b].r;
+        const Quat& d = turns[b].d;
+        o[16] = r.x, o[17] = r.y, o[18] = r.z, o[19] = r.w;
+        o[20] = d.x, o[21] = d.y, o[22] = d.z, o[23] = d.w;
+      }
+      queue_.WriteBuffer(k.bones, 0, packed.data(), packed.size() * 4);
+    }
     if (!open) {
       enc = device_.CreateCommandEncoder();
       pass = enc.BeginComputePass();
@@ -165,6 +182,12 @@ void GpuRenderer::bendSkins(const Scene& scene) {
         const Vec3 mid = (box.lo + box.hi) * 0.5f;
         float r = 0;
         for (const Vec4& s : spheres) r = std::max(r, length(s.xyz() - mid) + s.w);
+        // a mix of turns carries a point round an arc, not along the line between its bones' carryings: it
+        // may stray outside them by up to half the widest gap between two
+        float gap = 0;
+        for (const Vec4& a : spheres)
+          for (const Vec4& b : spheres) gap = std::max(gap, length(a.xyz() - b.xyz()));
+        r += gap * 0.5f;
         k.clusters[j].bounds = {mid, r};
       }
       // only the spheres change: write the clusters' first four numbers each
@@ -177,6 +200,8 @@ void GpuRenderer::bendSkins(const Scene& scene) {
     for (uint16_t b : k.used)
       if (b < B.size()) box.grow(k.restBox.transformed(B[b]));
     if (!box.valid()) box = k.restBox;
+    // and the arcs a mix of turns takes, a little outside the bones' boxes
+    box = AABB(box.lo - box.extent() * 0.1f, box.hi + box.extent() * 0.1f);
     meshes_[k.mesh].box = box;
     const bool moved = !k.sent.empty();
     for (int id : k.instances) {

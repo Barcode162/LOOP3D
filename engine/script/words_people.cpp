@@ -56,9 +56,19 @@ std::vector<anim::Flesh> fleshFrom(Vm& vm, Value* v, const std::string& what) {
     else vm.fail(w + " needs `r`: its radius at each end, like r: [0.1, 0.08]");
     f.wide = numberIn(vm, t, "wide", 1, w), f.deep = numberIn(vm, t, "deep", 1, w), f.blend = numberIn(vm, t, "blend", 0.02f, w);
     f.carve = yesIn(t, "carve", false);
+    // the bones it goes with, by name (a twin goes with the twin bones: left_ for right_)
+    if (Value* bv = t->find("bones")) {
+      List* bl = bv->as<List>();
+      if (bl) {
+        for (const Value& b : bl->items) f.bones.push_back(vm.show(b));
+      } else f.bones.push_back(vm.show(*bv));
+    }
     out.push_back(f);
     if (yesIn(t, "both", false)) {
       f.a = twinOf(f.a), f.b = twinOf(f.b);
+      for (std::string& b : f.bones)
+        if (b.rfind("left_", 0) == 0) b = "right_" + b.substr(5);
+        else if (b.rfind("right_", 0) == 0) b = "left_" + b.substr(6);
       out.push_back(f);
     }
   }
@@ -179,6 +189,9 @@ void registerPeople(Vm& vm) {
     per.animator->lift = f32(a.num(-1, "lift", 0));
     Stage* sp = &s;
     per.animator->ground = [sp](float x, float z) { return sp->terrains.empty() ? sp->world.groundHeight : sp->terrains.back().height(x, z); };
+    // a person starts settled: standing, their head already the way they face (a walker's head starts facing
+    // north and would otherwise be seen turning round to where they face, on the first frames and in a film)
+    for (int i = 0; i < 20; ++i) per.animator->update(0.1f);
     int index = static_cast<int>(s.people.size());
     per.animator->onFootstep = [sp, index](int foot, Vec3 at, float strength) {
       std::string surface = sp->people[index].footSurface.empty() ? (sp->terrains.empty() ? sp->groundSurface : std::string("grass")) : sp->people[index].footSurface;
@@ -189,6 +202,7 @@ void registerPeople(Vm& vm) {
     const HumanKit& kit = humanKit(a.vm);
     per.rig = std::make_unique<anim::Rig>();
     if (!per.rig->bind(kit.skeleton, *per.skeleton, h / 1.75f)) a.vm.fail("the standard human's skeleton is missing a bone the walk needs");
+    per.rig->lookWith(per.animator.get());
     auto material = [&](const char* field, const char* otherwise) { return materialFrom(a.vm, a.get(-1, field) ? *a.get(-1, field) : a.vm.text(otherwise)); };
     auto wears = [&](const char* field, const char* own, const char* like, Vec3 colour) { return a.get(-1, field) ? material(field, like) : ownMaterial(s, own, like, colour); };
     for (const anim::BodyPart& part : kit.parts) {
