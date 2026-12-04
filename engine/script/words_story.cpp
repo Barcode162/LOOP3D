@@ -66,6 +66,16 @@ void registerStory(Vm& vm) {
     float r = f32(a.num(1, "within", 2));
     return Value::boolean(sqr(p.x - q.x) + sqr(p.z - q.z) < r * r);
   }, "near(vec(…), within: 2 m): is the player that close (on the ground)?");
+  vm.native("usable", [](Args& a) {
+    Stage& s = stageOf(a.vm);
+    Stage::Usable u;
+    u.at = a.vec(0, "place", {});
+    u.label = a.text(1, "label", "Use");
+    u.within = std::max(0.3f, f32(a.num(2, "within", 2.5)));
+    s.usables.push_back(u);
+    return Value::number(static_cast<double>(s.usables.size() - 1));
+  }, "usable(vec(…), label: \"Talk\", within: 2.5 m): while the player is that close, the screen shows an Interact button "
+     "with the label (and E works); pressing it is `when \"use\"`, as ever");
   vm.native("move_player", [](Args& a) {
     Stage& s = stageOf(a.vm);
     bool sit = a.flag(2, "sitting", false);

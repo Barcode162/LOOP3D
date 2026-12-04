@@ -13,21 +13,37 @@
   #trailer { object-fit: cover; display: none; background: #000; }
   .bar { position: fixed; left: 0; right: 0; display: flex; gap: 8px; align-items: center; padding: 10px max(12px, env(safe-area-inset-left)); pointer-events: none; }
   .top { top: env(safe-area-inset-top); justify-content: space-between; }
-  /* the buttons wait behind the menu button: a tap on it shows them beside it, ✕ hides them */
-  .bottom { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 12px); right: calc(76px + max(18px, env(safe-area-inset-right))); padding-top: 0; padding-bottom: 0; justify-content: flex-end; flex-wrap: wrap;
-    opacity: 0; visibility: hidden; transform: translateX(18px); transition: opacity 0.18s, transform 0.25s, visibility 0s 0.25s; }
-  body.menu-open .bottom { opacity: 1; visibility: visible; transform: none; transition: opacity 0.18s, transform 0.3s cubic-bezier(0.3, 1.4, 0.5, 1); }
-  #menuBtn { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); width: 62px; height: 62px; padding: 0; border: 0; border-radius: 50%;
-    background: #ffffff; color: #000; font: 800 10px/1 -apple-system, system-ui, sans-serif; letter-spacing: 0.08em;
-    box-shadow: 0 0 0 7px rgba(255, 255, 255, 0.1), 0 0 22px rgba(255, 255, 255, 0.35), 0 10px 26px rgba(0, 0, 0, 0.5); -webkit-backdrop-filter: none; backdrop-filter: none; transition: transform 0.25s cubic-bezier(0.3, 1.4, 0.5, 1); }
+  /* the menu: a small icon button in the top right; a tap opens a panel under it */
+  .bar.bottom { top: calc(60px + env(safe-area-inset-top)); bottom: auto; left: auto; right: max(12px, env(safe-area-inset-right)); width: min(290px, calc(100vw - 24px));
+    box-sizing: border-box; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 4px; padding: 8px; max-height: calc(100vh - 90px); overflow: auto;
+    border-radius: 18px; background: rgba(16, 16, 18, 0.8); border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    -webkit-backdrop-filter: blur(24px) saturate(1.5); backdrop-filter: blur(24px) saturate(1.5);
+    opacity: 0; visibility: hidden; transform: translateY(-6px) scale(0.97); transform-origin: top right; transition: opacity 0.16s, transform 0.2s, visibility 0s 0.2s; }
+  body.menu-open .bar.bottom { pointer-events: auto; opacity: 1; visibility: visible; transform: none; transition: opacity 0.16s, transform 0.22s cubic-bezier(0.2, 1, 0.3, 1); }
+  .bar.bottom > button, .bar.bottom > select, .bar.bottom > .chip, .bar.bottom > label { width: 100%; box-sizing: border-box; margin: 0; border: 0; border-radius: 12px;
+    background: rgba(255, 255, 255, 0.06); padding: 12px 14px; text-align: left; font-size: 15px; color: var(--ink); -webkit-backdrop-filter: none; backdrop-filter: none; -webkit-appearance: none; appearance: none; }
+  .bar.bottom > button:active, .bar.bottom > select:active { background: rgba(255, 255, 255, 0.14); }
+  .bar.bottom > button.on { background: rgba(255, 255, 255, 0.16); color: #fff; box-shadow: none; text-shadow: none; }
+  .bar.bottom > select { background-image: linear-gradient(45deg, transparent 50%, #aaa 50%), linear-gradient(135deg, #aaa 50%, transparent 50%); background-position: calc(100% - 20px) 52%, calc(100% - 15px) 52%; background-size: 5px 5px; background-repeat: no-repeat; }
+  .bar.bottom .sep { color: var(--dim); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; padding: 10px 8px 2px; }
+  #useBtn { display: none; }
+  #menuBtn { position: fixed; top: calc(10px + env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); width: 40px; height: 40px; padding: 0; display: grid; place-items: center;
+    border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(14, 14, 16, 0.35); box-shadow: none; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    transition: background 0.15s, transform 0.15s; z-index: 5; }
+  #menuBtn svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; opacity: 0.92; }
   #menuBtn:active { transform: scale(0.92); }
-  body.menu-open #menuBtn { font-size: 20px; font-weight: 600; letter-spacing: 0; }
-  body.menu-open .stick { visibility: hidden; }
+  body.menu-open #menuBtn { background: rgba(255, 255, 255, 0.16); }
+  body.menu-open .stick, body.menu-open .act, body.menu-open #aUse { visibility: hidden; }
   .chip, button, select { pointer-events: auto; background: var(--glass); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; font: inherit; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
   button.on { border-color: var(--amber); color: var(--amber); box-shadow: var(--glow); text-shadow: 0 0 10px rgba(255, 255, 255, 0.55); }
   #title { font-weight: 650; letter-spacing: 0.02em; }
-  #stats { font: 12px ui-monospace, monospace; color: var(--dim); }
+  #stats { font: 12px ui-monospace, monospace; color: var(--dim); display: none; }
+  body.perf #stats { display: inline-block; }
+  .bar.top { padding-right: calc(64px + env(safe-area-inset-right)); }
+  #title { transition: opacity 0.8s; }
+  #title.gone { opacity: 0; }
   #rec { font: 12px ui-monospace, monospace; color: var(--dim); }
+  body:not(.perf) #rec { width: 7px; height: 7px; padding: 0; border: 0; font-size: 0; background: #ff4a3d; box-shadow: 0 0 6px rgba(255, 74, 61, 0.7); align-self: flex-start; margin-top: 6px; }
   #rec[hidden] { display: none; }
   #note.loading::after { content: ''; display: block; width: 28px; height: 28px; margin: 12px auto 0; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--amber); animation: spin 0.9s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -39,11 +55,12 @@
   #ask .q { background: var(--glass); padding: 10px 16px; border-radius: 14px; font-size: 17px; }
   #ask button { min-width: min(320px, 80vw); font-size: 16px; }
   #problems { position: fixed; left: 12px; right: 12px; bottom: 70px; max-height: 30vh; overflow: auto; white-space: pre-wrap; font: 12px ui-monospace, monospace; background: rgba(70, 8, 8, 0.8); border-radius: 12px; padding: 10px; display: none; }
-  .stick { position: fixed; bottom: calc(80px + env(safe-area-inset-bottom)); width: 120px; height: 120px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255,255,255,0.04); display: none; }
-  .stick i { position: absolute; left: 40px; top: 40px; width: 40px; height: 40px; border-radius: 50%; background: rgba(255, 255, 255, 0.3); box-shadow: var(--glow); }
-  #ls { left: max(24px, env(safe-area-inset-left)); }
-  #rs { right: max(24px, env(safe-area-inset-right)); }
-  body.game.touch .stick { display: block; }
+  .stick { position: fixed; width: 116px; height: 116px; margin: -58px 0 0 -58px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.22); background: rgba(18, 18, 20, 0.16);
+    display: none; pointer-events: none; opacity: 0.45; transition: opacity 0.2s; }
+  .stick i { position: absolute; left: 36px; top: 36px; width: 44px; height: 44px; border-radius: 50%; background: rgba(255, 255, 255, 0.55); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3); }
+  .stick.held { opacity: 1; transition: none; }
+  #ls { left: calc(96px + env(safe-area-inset-left)); top: calc(100% - 118px - env(safe-area-inset-bottom)); }
+  body.game.touch #ls { display: block; }
   #stats { cursor: pointer; pointer-events: auto; }
   #graph { position: fixed; top: calc(56px + env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); width: 240px; height: 90px; background: rgba(0, 0, 0, 0.7); border: 1px solid var(--line); border-radius: 10px; display: none; }
   /* the meter: where each frame's time goes (under the graph, same tap) */
@@ -67,6 +84,7 @@
   #budget { position: fixed; top: calc(10px + env(safe-area-inset-top)); bottom: calc(10px + env(safe-area-inset-bottom)); right: max(10px, env(safe-area-inset-right)); width: min(420px, calc(100vw - 20px)); box-sizing: border-box; overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: 14px 14px 18px; background: rgba(0, 0, 0, 0.92); border: 1px solid var(--line); border-radius: 16px; display: none; z-index: 5; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
   /* the Detail slider (engine/render/detail_steps.h) */
   #detailChip { display: inline-flex; align-items: center; gap: 8px; }
+  .bar.bottom > #detailChip { display: flex; justify-content: space-between; }
   #detailChip input { pointer-events: auto; width: 120px; accent-color: #fff; margin: 0; }
   #detailChip b { font: 600 14px ui-monospace, monospace; min-width: 1.4em; text-align: right; }
   #budget h2 { margin: 0; font-size: 18px; }
@@ -90,18 +108,18 @@
   /* the fight (a scene with a hero): bars, numbers, and the buttons for thumbs */
   #hud { position: fixed; inset: 0; pointer-events: none; display: none; }
   body.fight #hud { display: block; }
-  body.fight #rs, body.fight #title, body.fight #stats { display: none; }
-  body.fight #menuBtn { top: calc(10px + env(safe-area-inset-top)); bottom: auto; width: 46px; height: 46px; font-size: 9px; }
-  body.fight .bottom { bottom: auto; top: calc(10px + env(safe-area-inset-top)); right: calc(60px + max(18px, env(safe-area-inset-right))); }
-  #me { position: fixed; left: max(14px, env(safe-area-inset-left)); top: calc(12px + env(safe-area-inset-top)); width: min(220px, 46vw); }
-  #me .bar2 { position: relative; height: 13px; border-radius: 7px; background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(255, 255, 255, 0.25); overflow: hidden; }
-  #me .bar2 i { position: absolute; left: 0; top: 0; bottom: 0; }
-  #me .hp .chunk { background: #fff; }
-  #me .hp .fill { background: linear-gradient(#ff6a5c, #c8261a); }
-  #me .st { height: 7px; margin-top: 5px; }
-  #me .st .fill { background: linear-gradient(#ffe08a, #e0a826); }
-  #me .st.winded .fill { background: #8a7a55; }
-  #me .txt { font: 700 11px/1 ui-monospace, monospace; margin-top: 4px; text-shadow: 0 1px 2px #000; }
+  body.fight #title, body.fight #stats { display: none; }
+  /* your own bars, top left: thin, no numbers; stamina shows only while it is being spent */
+  #me { position: fixed; left: max(16px, env(safe-area-inset-left)); top: calc(22px + env(safe-area-inset-top)); width: min(190px, 44vw); }
+  #me .bar2 { position: relative; height: 7px; border-radius: 4px; background: rgba(0, 0, 0, 0.45); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 1px 6px rgba(0, 0, 0, 0.35); overflow: hidden; }
+  #me .bar2 i { position: absolute; left: 0; top: 0; bottom: 0; transition: width 0.12s; }
+  #me .hp .chunk { background: rgba(255, 255, 255, 0.85); transition: width 0.5s 0.25s; }
+  #me .hp .fill { background: linear-gradient(90deg, #d8392b, #ff6d5a); }
+  #me .st { height: 4px; margin-top: 5px; width: 78%; transition: opacity 0.5s; }
+  #me .st.full { opacity: 0; }
+  #me .st .fill { background: linear-gradient(90deg, #e2b13a, #ffe28f); }
+  #me .st.winded .fill { background: #7d7155; }
+  #me .txt { display: none; }
   .foe { position: fixed; transform: translate(-50%, -100%); text-align: center; width: 92px; }
   .foe b { display: block; font: 600 11px/1.2 -apple-system, system-ui, sans-serif; text-shadow: 0 1px 2px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .foe .bar2 { position: relative; height: 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.6); overflow: hidden; margin-top: 2px; }
@@ -114,24 +132,46 @@
   .num.blocked { color: #b9c2c9; font-size: 16px; }
   .num.mine { color: #ff5b4a; }
   #fallen { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); font: 700 22px/1.3 -apple-system, system-ui, sans-serif; text-align: center; text-shadow: 0 2px 6px #000; display: none; }
-  .act { position: fixed; display: none; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.35); background: rgba(0, 0, 0, 0.35); color: #fff; font: 700 11px/1 -apple-system, system-ui, sans-serif;
-    letter-spacing: 0.04em; padding: 0; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); touch-action: none; }
-  body.fight.touch .act { display: block; }
-  .act.down { background: rgba(255, 255, 255, 0.35); transform: scale(0.94); }
-  #aAttack { width: 88px; height: 88px; right: max(20px, env(safe-area-inset-right)); bottom: calc(96px + env(safe-area-inset-bottom)); font-size: 13px; }
-  #aRoll { width: 60px; height: 60px; right: calc(124px + env(safe-area-inset-right)); bottom: calc(110px + env(safe-area-inset-bottom)); }
-  #aBlock { width: 60px; height: 60px; right: calc(98px + env(safe-area-inset-right)); bottom: calc(188px + env(safe-area-inset-bottom)); }
-  #aSkill { width: 60px; height: 60px; right: calc(34px + env(safe-area-inset-right)); bottom: calc(206px + env(safe-area-inset-bottom)); }
-  #aJump { width: 52px; height: 52px; right: calc(112px + env(safe-area-inset-right)); bottom: calc(36px + env(safe-area-inset-bottom)); }
-  #aLock { width: 46px; height: 46px; right: max(18px, env(safe-area-inset-right)); top: calc(66px + env(safe-area-inset-top)); }
-  #aSkill.wait { opacity: 0.45; }
-  #lookPad { position: fixed; top: 0; bottom: 0; right: 0; width: 55%; display: none; touch-action: none; }
-  body.fight.touch #lookPad { display: block; }
+  /* the thumb buttons: icons in an arc round the big Attack button (right thumb) */
+  .act { position: fixed; display: none; place-items: center; padding: 0; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.3); background: rgba(18, 18, 20, 0.34);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); touch-action: none; transition: transform 0.08s, background 0.08s, opacity 0.2s; }
+  .act svg { width: 46%; height: 46%; fill: none; stroke: #fff; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5)); }
+  body.fight.touch .act { display: grid; }
+  .act.down { background: rgba(255, 255, 255, 0.3); transform: scale(0.9); }
+  #aAttack { width: 88px; height: 88px; right: calc(30px + env(safe-area-inset-right)); bottom: calc(40px + env(safe-area-inset-bottom)); border-width: 2px; background: rgba(18, 18, 20, 0.42); }
+  #aAttack svg { width: 44%; height: 44%; stroke-width: 1.7; }
+  #aRoll { width: 56px; height: 56px; right: calc(156px + env(safe-area-inset-right)); bottom: calc(56px + env(safe-area-inset-bottom)); }
+  #aBlock { width: 56px; height: 56px; right: calc(135px + env(safe-area-inset-right)); bottom: calc(121px + env(safe-area-inset-bottom)); }
+  #aSkill { width: 56px; height: 56px; right: calc(80px + env(safe-area-inset-right)); bottom: calc(161px + env(safe-area-inset-bottom)); }
+  #aJump { width: 50px; height: 50px; right: calc(15px + env(safe-area-inset-right)); bottom: calc(164px + env(safe-area-inset-bottom)); }
+  #aLock { width: 40px; height: 40px; right: max(12px, env(safe-area-inset-right)); top: calc(60px + env(safe-area-inset-top)); }
+  #aSkill.wait { opacity: 0.4; }
+  /* Interact: shows what you can do with the thing in front of you ("Talk", "Open"); tap it, or press E */
+  #aUse { position: fixed; display: flex; align-items: center; gap: 9px; left: 50%; top: 64%; transform: translate(-50%, 6px); padding: 8px 16px 8px 8px; border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(18, 18, 20, 0.55); color: #fff; font: 600 15px/1 -apple-system, system-ui, sans-serif; letter-spacing: 0.01em;
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3); opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity 0.18s, transform 0.18s, visibility 0s 0.18s; touch-action: none; }
+  #aUse.show { opacity: 1; visibility: visible; pointer-events: auto; transform: translate(-50%, 0); transition: opacity 0.18s, transform 0.18s; }
+  #aUse.down { background: rgba(255, 255, 255, 0.3); }
+  #aUse kbd { display: grid; place-items: center; min-width: 26px; height: 26px; border-radius: 8px; background: #fff; color: #111; font: 700 13px/1 -apple-system, system-ui, sans-serif; }
+  #aUse svg { display: none; width: 18px; height: 18px; fill: none; stroke: #111; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  body.touch #aUse { left: auto; top: auto; right: calc(26px + env(safe-area-inset-right)); bottom: calc(120px + env(safe-area-inset-bottom)); transform: translateY(6px); }
+  body.touch #aUse.show { transform: none; }
+  body.touch.fight #aUse { bottom: calc(232px + env(safe-area-inset-bottom)); }
+  body.touch #aUse kbd { display: none; }
+  body.touch #aUse .ic { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #fff; }
+  body.touch #aUse svg { display: block; }
+  #aUse .ic { display: none; }
+  /* touch: the left thumb walks (the stick comes to where it lands), the right turns the view */
+  #lookPad { position: fixed; top: calc(56px + env(safe-area-inset-top)); bottom: 0; right: 0; width: 55%; display: none; touch-action: none; }
+  #movePad { position: fixed; top: calc(56px + env(safe-area-inset-top)); bottom: 0; left: 0; width: 45%; display: none; touch-action: none; }
+  body.game.touch #lookPad, body.game.touch #movePad { display: block; }
 </style>
 </head>
 <body>
 <canvas id="view"></canvas>
 <div id="lookPad"></div>
+<div id="movePad"></div>
 <img id="trailer" alt="The cinema render of this scene">
 <div class="bar top">
   <span class="chip" id="title">Loop3D</span>
@@ -140,28 +180,30 @@
 </div>
 <div class="bar bottom">
   <button id="modeBtn">Movie</button>
-  <button id="trailerBtn" title="See the cinema render: the target look">Trailer view</button>
-  <button id="soundBtn" title="Sound on (phones need a tap first)">Sound</button>
-  <button id="useBtn" title="Use / talk (E)">Use</button>
   <select id="scene" title="Scene">
     <option value="courtyard">Courtyard</option>
   </select>
+  <select id="quality" title="Quality">
+    <option value="0">Phone</option>
+    <option value="1">High</option>
+    <option value="2">Ultra</option>
+  </select>
+  <label class="chip" id="detailChip" title="Detail: one dial for many settings. Low is smooth and sharp, high adds light">Detail <input type="range" id="detail" min="1" max="10" step="1" value="5"> <b id="detailN">5</b></label>
+  <button id="soundBtn" title="Sound on (phones need a tap first)">Sound</button>
+  <button id="useBtn" title="Use / talk (E)">Use</button>
+  <div class="sep">For makers</div>
+  <button id="trailerBtn" title="See the cinema render: the target look">Trailer view</button>
   <button id="budgetBtn" title="What each frame spends: used of what's there">Budget</button>
-  <a class="chip" id="editorLink" href="editor.html" title="Open the Loop3D editor" style="text-decoration:none">Editor</a>
+  <button id="perfBtn" title="Show how fast each frame is made">Performance numbers</button>
   <select id="benchSel" title="Measure how smoothly it runs">
     <option value="">Benchmark…</option>
     <option value="copy">Copy my recording (this visit)</option>
     <option value="scene" class="auto">This scene, by itself</option>
     <option value="story" class="auto">The whole story (about 30 min)</option>
   </select>
-  <label class="chip" id="detailChip" title="Detail: one dial for many settings. Low is smooth and sharp, high adds light">Detail <input type="range" id="detail" min="1" max="10" step="1" value="5"> <b id="detailN">5</b></label>
-  <select id="quality" title="Quality">
-    <option value="0">Phone</option>
-    <option value="1">High</option>
-    <option value="2">Ultra</option>
-  </select>
+  <a class="chip" id="editorLink" href="editor.html" title="Open the Loop3D editor" style="text-decoration:none">Editor</a>
 </div>
-<button id="menuBtn" aria-label="Menu" aria-expanded="false">MENU</button>
+<button id="menuBtn" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <div id="note" class="loading">Loading Loop3D…</div>
 <div id="problems"></div>
 <div id="lines"></div>
@@ -172,17 +214,17 @@
 <div id="budget"></div>
 <div id="bench"></div>
 <div class="stick" id="ls"><i></i></div>
-<div class="stick" id="rs"><i></i></div>
 <div id="hud">
   <div id="me"><div class="bar2 hp"><i class="chunk"></i><i class="fill"></i></div><div class="bar2 st"><i class="fill"></i></div><div class="txt"></div></div>
   <div id="fallen"></div>
 </div>
-<button class="act" id="aAttack">ATTACK</button>
-<button class="act" id="aRoll">ROLL</button>
-<button class="act" id="aBlock">BLOCK</button>
-<button class="act" id="aSkill">SKILL</button>
-<button class="act" id="aJump">JUMP</button>
-<button class="act" id="aLock">LOCK</button>
+<button class="act" id="aAttack" aria-label="Attack"><svg viewBox="0 0 24 24"><path d="M20 4l-.6 3.6L9.5 17.5l-3-3L16.4 4.6z"/><path d="M5 13l6 6"/><path d="M7.5 16.5L4 20"/></svg></button>
+<button class="act" id="aRoll" aria-label="Roll"><svg viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></svg></button>
+<button class="act" id="aBlock" aria-label="Block"><svg viewBox="0 0 24 24"><path d="M12 3.2l7 2.8v5.2c0 4.3-2.9 7.8-7 9.6-4.1-1.8-7-5.3-7-9.6V6z"/></svg></button>
+<button class="act" id="aSkill" aria-label="Skill"><svg viewBox="0 0 24 24"><path d="M12 3l2.1 5.9L20 11l-5.9 2.1L12 19l-2.1-5.9L4 11l5.9-2.1z"/></svg></button>
+<button class="act" id="aJump" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M6 12.5l6-6 6 6"/><path d="M6 18.5l6-6 6 6"/></svg></button>
+<button class="act" id="aLock" aria-label="Lock on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/></svg></button>
+<button id="aUse" aria-label="Interact"><kbd>E</kbd><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="lb">Use</span></button>
 <script src="isolate.js"></script>
 <script src="loop_ui.js"></script>
 <script>
@@ -199,12 +241,17 @@
   if (params.get('ui') === '0') document.querySelectorAll('.bar, #menuBtn').forEach((b) => b.style.display = 'none');
   // the menu button: a tap shows the buttons beside it, another (✕) hides them
   const menuBtn = document.getElementById('menuBtn');
+  const menuIcon = menuBtn.innerHTML, closeIcon = '<svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
   menuBtn.onclick = () => {
     const open = document.body.classList.toggle('menu-open');
-    menuBtn.textContent = open ? '✕' : 'MENU';
+    menuBtn.innerHTML = open ? closeIcon : menuIcon;
     menuBtn.setAttribute('aria-expanded', String(open));
     menuBtn.blur();
   };
+  // a touch anywhere else closes the menu
+  addEventListener('pointerdown', (e) => {
+    if (document.body.classList.contains('menu-open') && !e.target.closest('.bar.bottom, #menuBtn')) menuBtn.click();
+  }, true);
   let movie = true, showTrailer = false, M = null;
   // ---- benchmark: plays by itself and measures every scene
   const bench = params.get('bench');            // 'scene' or 'story'
@@ -390,6 +437,15 @@
   let graphOn = false;
   const meter = document.getElementById('meter');
   document.getElementById('stats').onclick = () => { graphOn = !graphOn; graph.style.display = meter.style.display = graphOn ? 'block' : 'none'; if (graphOn) drawGraph(), drawMeter(); };
+  // the numbers (frames a second, the recorder's minutes) show only when asked for: menu, Performance numbers
+  const perfBtn = document.getElementById('perfBtn');
+  const setPerf = (on) => {
+    document.body.classList.toggle('perf', on); perfBtn.classList.toggle('on', on);
+    if (!on && graphOn) document.getElementById('stats').onclick();
+    try { localStorage.setItem('loop.perf', on ? '1' : '0'); } catch (e) {}
+  };
+  perfBtn.onclick = () => setPerf(!document.body.classList.contains('perf'));
+  try { if (localStorage.getItem('loop.perf') === '1' || params.get('perf') === '1') setPerf(true); } catch (e) {}
   // The meter: each part of a frame on the CPU, the GPU, and memory. A frame
   // has 16.7 ms for 60 a second (the line on each bar); the CPU and the GPU
   // work at the same time, so the slower of the two sets the speed.
@@ -543,7 +599,9 @@
   }
   window.loopStarted = (title, mode, shots) => {
     leaveFight();  // a scene with a hero says so with its first bars
-    document.getElementById('title').textContent = title;
+    const t = document.getElementById('title');
+    t.textContent = title; t.classList.remove('gone');
+    clearTimeout(t.fade); t.fade = setTimeout(() => t.classList.add('gone'), 3500);  // the name, a moment, then only the scene
     movie = mode === 'movie' && shots > 0;
     modeBtn.disabled = shots === 0;
     setMode(movie);
@@ -638,6 +696,16 @@
   modeBtn.onclick = () => setMode(!movie);
   const useIt = () => { if (M) { const n = M.lengthBytesUTF8('use') + 1, p = M._malloc(n); M.stringToUTF8('use', p, n); M._loop_emit(p); M._free(p); } };
   document.getElementById('useBtn').onclick = useIt;
+  // Interact: the engine says what the thing in reach does ("Talk", "Open"), or "" when nothing is
+  const aUse = document.getElementById('aUse');
+  window.loopUse = (label) => {
+    aUse.querySelector('.lb').textContent = label;
+    if (M) aUse.querySelector('kbd').textContent = LoopUI.useKey(M).replace(/^(Key|Digit)/, '');
+    aUse.classList.toggle('show', !!label);
+  };
+  aUse.addEventListener('touchstart', (e) => { e.preventDefault(); aUse.classList.add('down'); useIt(); }, { passive: false });
+  aUse.addEventListener('touchend', () => aUse.classList.remove('down'));
+  aUse.addEventListener('click', (e) => { if (!touch) useIt(); aUse.blur(); });
   addEventListener('keydown', (e) => {
     // a menu that still has focus after a click would take these keys too
     // (the arrows change the quality, E jumps to a scene, and both reload)
@@ -701,38 +769,63 @@
     M._loop_look(e.clientX - lx, e.clientY - ly);
     lx = e.clientX; ly = e.clientY;
   });
-  // touch: left thumb walks, right thumb looks
-  function stick(el, onMove, isLook) {
-    let id = null, cx = 0, cy = 0, px = 0, py = 0;
-    const knob = el.querySelector('i');
+  // touch: the left thumb walks (the stick comes to where it lands), the right turns the
+  // view; a quick tap on either (under 300 ms, under 10 px) is a tap on the world
+  const tapAt = (x, y) => { if (M && !movie) M._loop_tap(x / innerWidth, y / innerHeight); };
+  function pad(el, start, move, end) {
+    let id = null, t0 = 0, x0 = 0, y0 = 0, far = false;
     el.addEventListener('touchstart', (e) => {
-      const t = e.changedTouches[0]; id = t.identifier;
-      const r = el.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; px = t.clientX; py = t.clientY;
       e.preventDefault();
+      if (id !== null) return;
+      const t = e.changedTouches[0]; id = t.identifier; t0 = performance.now(); x0 = t.clientX; y0 = t.clientY; far = false;
+      start(t.clientX, t.clientY);
     }, { passive: false });
     el.addEventListener('touchmove', (e) => {
-      for (const t of e.changedTouches) if (t.identifier === id) {
-        let dx = t.clientX - cx, dy = t.clientY - cy;
-        const d = Math.hypot(dx, dy), m = 50;
-        if (d > m) { dx *= m / d; dy *= m / d; }
-        knob.style.transform = `translate(${dx}px, ${dy}px)`;
-        if (isLook) { onMove(t.clientX - px, t.clientY - py); px = t.clientX; py = t.clientY; }
-        else onMove(dx / m, -dy / m);
-      }
       e.preventDefault();
+      for (const t of e.changedTouches) if (t.identifier === id) {
+        if (Math.hypot(t.clientX - x0, t.clientY - y0) >= 10) far = true;
+        move(t.clientX, t.clientY);
+      }
     }, { passive: false });
-    const end = (e) => { for (const t of e.changedTouches) if (t.identifier === id) { id = null; knob.style.transform = ''; if (!isLook) onMove(0, 0); } };
-    el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
+    const up = (e) => {
+      for (const t of e.changedTouches) if (t.identifier === id) {
+        id = null; end();
+        if (e.type === 'touchend' && !far && performance.now() - t0 < 300) tapAt(x0, y0);
+      }
+    };
+    el.addEventListener('touchend', up); el.addEventListener('touchcancel', up);
   }
-  stick(document.getElementById('ls'), (x, y) => M && M._loop_move(x, y), false);
-  stick(document.getElementById('rs'), (dx, dy) => { if (M) { const k = LoopUI.setting(M, 'player.touchLook', 1.6); M._loop_look(dx * k, dy * k); } }, true);
+  {
+    const ls = document.getElementById('ls'), knob = ls.querySelector('i'), R = 50;
+    let cx = 0, cy = 0;
+    pad(document.getElementById('movePad'), (x, y) => {
+      cx = Math.max(64, x); cy = Math.min(innerHeight - 64, Math.max(130, y));
+      ls.style.left = cx + 'px'; ls.style.top = cy + 'px'; ls.classList.add('held');
+    }, (x, y) => {
+      let dx = x - cx, dy = y - cy;
+      const d = Math.hypot(dx, dy);
+      if (d > R) { dx *= R / d; dy *= R / d; }
+      knob.style.transform = `translate(${dx}px, ${dy}px)`;
+      if (M) M._loop_move(dx / R, -dy / R);
+    }, () => {
+      ls.classList.remove('held'); ls.style.left = ls.style.top = ''; knob.style.transform = '';
+      if (M) M._loop_move(0, 0);
+    });
+  }
+  {
+    let px = 0, py = 0;
+    pad(document.getElementById('lookPad'), (x, y) => { px = x; py = y; }, (x, y) => {
+      if (M) { const k = LoopUI.setting(M, 'player.touchLook', 1.6); M._loop_look((x - px) * k, (y - py) * k); }
+      px = x; py = y;
+    }, () => {});
+  }
 
   // ---- the fight (a scene with a hero): the engine sends its bars and numbers
   // each frame (loop_action takes the buttons: 0 attack, 1 block, 2 sprint held;
   // 3 roll, 4 jump, 5 skill, 6 lock on)
   const hud = document.getElementById('hud');
   const meHp = document.querySelector('#me .hp .fill'), meChunk = document.querySelector('#me .hp .chunk');
-  const meSt = document.querySelector('#me .st .fill'), meStBar = document.querySelector('#me .st'), meTxt = document.querySelector('#me .txt');
+  const meSt = document.querySelector('#me .st .fill'), meStBar = document.querySelector('#me .st');
   const fallen = document.getElementById('fallen');
   const skillBtn = document.getElementById('aSkill');
   const foes = [], nums = [];
@@ -749,7 +842,7 @@
     meChunk.style.width = (100 * shown / hpMax) + '%';
     meSt.style.width = (100 * st / stMax) + '%';
     meStBar.classList.toggle('winded', !!winded);
-    meTxt.textContent = hp + ' / ' + hpMax;
+    meStBar.classList.toggle('full', st >= stMax && !winded);
     skillBtn.classList.toggle('wait', d.k >= 0 && d.k < 1);
     if (d.down >= 0) { fallen.style.display = 'block'; fallen.textContent = 'You fell. Up again in ' + Math.ceil(d.back) + '…'; }
     else fallen.style.display = 'none';
@@ -791,20 +884,6 @@
     const up = (e) => { e.preventDefault(); b.classList.remove('down'); act(code, false); };
     b.addEventListener('touchend', up, { passive: false }); b.addEventListener('touchcancel', up, { passive: false });
   });
-  {
-    const pad = document.getElementById('lookPad');
-    let id = null, px = 0, py = 0;
-    pad.addEventListener('touchstart', (e) => { const t = e.changedTouches[0]; id = t.identifier; px = t.clientX; py = t.clientY; e.preventDefault(); }, { passive: false });
-    pad.addEventListener('touchmove', (e) => {
-      for (const t of e.changedTouches) if (t.identifier === id && M) {
-        const k = LoopUI.setting(M, 'player.touchLook', 1.6);
-        M._loop_look((t.clientX - px) * k, (t.clientY - py) * k); px = t.clientX; py = t.clientY;
-      }
-      e.preventDefault();
-    }, { passive: false });
-    const end = (e) => { for (const t of e.changedTouches) if (t.identifier === id) id = null; };
-    pad.addEventListener('touchend', end); pad.addEventListener('touchcancel', end);
-  }
   // keys and the mouse: Space jumps, F rolls, 1 the skill, Tab locks on (Shift sprints: the run key);
   // a click takes the mouse to turn the view, then the left button swings, the right blocks, the middle locks on
   const fightKeys = { Space: 4, KeyF: 3, Digit1: 5, Tab: 6 };

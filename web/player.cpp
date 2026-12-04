@@ -59,6 +59,7 @@ struct Player {
   bool held[3] = {};
   bool heroView = false;
   std::string hud;  // the fight's bars and numbers for the page, this frame
+  std::string useLabel = "?";  // what the Interact button says now ("": hidden), as the page last heard
   std::string pendingScript, problems;
   bool autoplay = false;
   int frames = 0;
@@ -334,6 +335,7 @@ void startScript(const std::string& src) {
   if (g.renderer) g.renderer->reset();
   g.vm = std::make_unique<Vm>();
   g.stage = std::make_unique<Stage>();
+  g.useLabel = "?";  // the new scene says afresh what the Interact button shows
   g.stage->autoplay = g.autoplay;
   installStandardLibrary(*g.vm);
   installSceneApi(*g.vm, *g.stage);
@@ -775,6 +777,20 @@ bool frameBody(double now) {
   g.stage->setListener(cam);
   g.stage->playerPos = g.movie ? cam.position : hero ? s.play.hero.feet : g.stage->sitting ? g.stage->sitAt : g.pos - Vec3(0, 1.6f, 0);
   if (hero && !g.editCam) heroHud(cam);
+  // the Interact button: the nearest usable place within reach; a scene that
+  // listens for Use but names no places keeps a plain Use button while it plays
+  {
+    std::string label;
+    if (!g.movie && !g.editCam) {
+      int near = g.stage->nearestUsable();
+      if (near >= 0) label = g.stage->usables[near].label;
+      else if (g.stage->usables.empty() && g.vm->listens("use")) label = "Use";
+    }
+    if (label != g.useLabel) {
+      g.useLabel = label;
+      EM_ASM({ if (window.loopUse) window.loopUse(UTF8ToString($0)); }, label.c_str());
+    }
+  }
   double drawStart = Meter::nowMs();
   bool drawn = g.renderer->draw(cam, look, static_cast<float>(dt), static_cast<float>(g.vm->time()), fade);
   Meter::get().add(Part::kDraw, Meter::nowMs() - drawStart);
@@ -874,7 +890,11 @@ EMSCRIPTEN_KEEPALIVE const char* loop_set_detail(int step) {
   return out.c_str();
 }
 EMSCRIPTEN_KEEPALIVE void loop_emit(const char* event) {
-  if (g.vm) g.vm->emit(event ? event : "");
+  if (!g.vm) return;
+  std::string e = event ? event : "";
+  // Use says which usable place it was for (what `usable` gave back), when one is in reach
+  int near = e == "use" && g.stage ? g.stage->nearestUsable() : -1;
+  g.vm->emit(e, near >= 0 ? Value::number(near) : Value{});
 }
 // The page's answer to `ask`: which option (0 = the first).
 EMSCRIPTEN_KEEPALIVE void loop_choose(int option) {

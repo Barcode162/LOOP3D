@@ -42,6 +42,12 @@ class Vm {
   double time() const { return time_; }
   // An event for `when` handlers: `when "door opened"`.
   void emit(const std::string& event, Value payload = {});
+  // Whether any `when` in the scripts listens for this event.
+  bool listens(const std::string& event) const {
+    for (const auto& [ev, fn] : handlers_)
+      if (ev == event) return true;
+    return false;
+  }
 
   // Built-ins and globals.
   void native(const std::string& name, NativeFn fn, const std::string& help = {});

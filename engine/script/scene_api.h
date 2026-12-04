@@ -299,6 +299,25 @@ struct Stage {
   std::vector<UiMessage> ui;     // taken by the player each frame
   std::string nextScene;         // set by go_to
   Vec3 playerPos{0};             // where the player is (the player sets it each frame)
+  // usable(): places the player can use (talk, open, pick up); the screen shows
+  // an Interact button, with the label, while one is within reach
+  struct Usable {
+    Vec3 at{0};
+    float within = 2.5f;
+    std::string label;
+  };
+  std::vector<Usable> usables;
+  // The usable place nearest the player and within its reach, or -1.
+  int nearestUsable() const {
+    int best = -1;
+    float bestD = 1e30f;
+    for (size_t i = 0; i < usables.size(); i++) {
+      float dx = usables[i].at.x - playerPos.x, dz = usables[i].at.z - playerPos.z;
+      float d = std::sqrt(dx * dx + dz * dz);
+      if (d <= usables[i].within && d < bestD) bestD = d, best = static_cast<int>(i);
+    }
+    return best;
+  }
   bool autoplay = false;         // `loop play` and script.autoplay: the player is always near enough
   // move_player(): the player is carried somewhere new (the player takes it)
   bool teleport = false;
