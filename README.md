@@ -5,6 +5,19 @@ J Production's engine, written from scratch in C++ with no outside engines or li
 - **Live:** in the browser (WebGPU), on an iPhone or a computer.
 - **Cinema:** a physically based movie renderer for stills and frames.
 
+## Links
+
+| Open | What it is |
+|---|---|
+| [**Loop3D for PC**](https://barcode162.github.io/LOOP3D/desk.html) | The engine's editor on a computer. Open it in Chrome or Edge and click **Install** (top right): Loop3D then has its own icon and window, and opens the newest published version every time. |
+| [**The player**](https://barcode162.github.io/LOOP3D/) | Play the scenes and games. |
+| [**The phone editor**](https://barcode162.github.io/LOOP3D/editor.html?layout=phone) | The editor with big buttons, for a phone (resting for now). |
+| [**The recording page**](https://claude.ai/artifact/EPvB3EZadvnepQiTiTUXpT) | Private, inside Claude: the player, with every run timed and saved. |
+| [**The live bar**](https://joshuavelasco.com/bar) | Bar3D as it runs today, until it moves onto Loop3D. |
+| [**Publish the player**](https://github.com/Barcode162/LOOP3D/actions/workflows/pages.yml) | Puts the latest work on the site: **Run workflow**. |
+| [**Checks**](https://github.com/Barcode162/LOOP3D/actions/workflows/check.yml) | Every change tested and built; green is good. |
+| [**The PC version's plan**](docs/DESKTOP.md) · [**Where we are**](docs/START.md) · [**Where Loop3D is going**](docs/NORTH.md) | The plans. |
+
 ## What's in it
 
 | Part | What it does | Where |
