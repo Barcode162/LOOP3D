@@ -68,7 +68,11 @@ void Stage::updatePlay(float dt) {
       return Vec3(to.x, feet.y, to.z);  // up and down are the hero's own (a jump, a fall)
     };
     P.hero.step(dt, P.input, arena, heroMove, [this](Vec3 p) { return floorAt(p); });
-    P.input.attackPressed = P.input.roll = P.input.jump = P.input.skill = P.input.lock = false;  // presses are taken
+    P.input.attackPressed = P.input.roll = P.input.jump = P.input.skill = P.input.lock = P.input.stroked = false;  // presses are taken
+    if (P.hero.specialsMade != P.specialsHeard) {
+      P.specialsHeard = P.hero.specialsMade;
+      if (gameEvent) gameEvent("special", nullptr, P.hero.fighter);
+    }
   }
   // the minds: notice, chase, strike, go home
   const game::Mover mindMove = [this](Vec3 feet, Vec3 move, float radius) {
@@ -176,6 +180,8 @@ void Stage::updatePlay(float dt) {
       act.hands = i == hero ? P.hands : 1;
       act.blade = i == hero ? P.blade : 1.0f;
       act.drawn = i == hero ? P.hero.drawn : true;
+      act.free = i == hero && P.hero.freeArm && !(s && s->t < s->swing.length());  // a swing it plays wins over the steered hand
+      if (act.free) act.aimYaw = P.hero.aim.x, act.aimPitch = P.hero.aim.y;
       if (!f.alive) act.kind = anim::Act::kDown, act.t = b.downFor;
       else if (i == hero && P.hero.act == game::Hero::Act::kRoll)
         act.kind = anim::Act::kRoll, act.t = P.hero.actT, act.rollTime = P.hero.spec.rollTime, act.rollDir = P.hero.rollDir;

@@ -4,13 +4,17 @@
 // stamina), jumps, swings its weapon's combo (the next press during a
 // recovery, or just before one, carries the combo on; a pause resets it),
 // raises a block, rolls through attacks (untouchable for the first moments),
-// and locks onto a foe. The camera sits over its shoulder and keeps out of
-// walls. General: a game gives its numbers; nothing here names a game.
+// locks onto a foe, and lets the player take its sword in hand (the camera holds
+// still, the hand goes where it's steered, and a drawn stroke plays a power swing
+// the way it went; shapes and quick runs of strokes make specials). The camera
+// sits over its shoulder and keeps out of walls. General: a game gives its numbers; nothing here names a game.
 #include <cstdint>
 #include <functional>
+#include <string>
 #include <vector>
 
 #include "engine/game/fight.h"
+#include "engine/game/gesture.h"
 #include "engine/game/mind.h"
 
 namespace loop::game {
@@ -31,6 +35,9 @@ struct HeroSpec {
   float swingMove = 0.35f;   // share of speed while swinging
   float stepIn = 1.2f;       // a swing at a foe this far out of reach steps the hero in to meet it
   float blockMove = 0.45f;   // share of speed while blocking
+  float armMove = 0.5f;      // share of speed while steering the sword by hand
+  float strokeCost = 6;      // stamina a drawn stroke costs, times its power (a special: twice)
+  float succession = 0.9f;   // seconds from one stroke to the next that still make a run (a special)
   float respawnAfter = 3;    // seconds down before it stands again (0: the game decides)
 };
 
@@ -40,6 +47,20 @@ struct HeroInput {
   float yaw = 0;     // where the camera looks (rad, toward -z at 0)
   bool attack = false, block = false, sprint = false;  // held
   bool attackPressed = false, roll = false, jump = false, skill = false, lock = false;  // pressed
+  // the free sword: held `arm`, the sword hand goes where `aim` says round the body (degrees: + to the
+  // right of where it faces, + up) and the camera holds still
+  bool arm = false;
+  Vec2 aim{25, 5};
+  // a stroke drawn (pressed): a power swing the way it went, as hard as it was fast, or a special
+  bool stroked = false;
+  Gesture stroke;
+};
+
+// A special: a run of strokes (one shape, or slashes in quick succession) that makes its own swing.
+struct Special {
+  std::string name;
+  std::vector<std::string> after;  // the strokes, oldest first, by Gesture::name ("circle-right"; "down-right", "down-left")
+  Swing swing;
 };
 
 class Hero {
@@ -67,6 +88,12 @@ class Hero {
   float speedNow = 0;   // m/s over the ground this step, for its body
   Vec3 home{0};         // where it stands again after going down
   bool stoodUp = false; // it stood again this step (the game hears it)
+  bool freeArm = false; // the player steers its sword hand (HeroInput::arm)
+  Vec2 aim{25, 5};      // where the sword hand is steered (HeroInput::aim)
+  std::vector<Special> specials;
+  std::vector<std::pair<std::string, float>> strokes;  // the last strokes played and how long ago (s), newest last
+  std::string special;  // the last special made,
+  int specialsMade = 0; // ...and how many so far (the game shows each one's name)
 
   Hero();
   // One step: the controls, then moving through the world (`move` slides along
@@ -74,9 +101,16 @@ class Hero {
   void step(float dt, const HeroInput& in, Arena& arena, const Mover& move, const std::function<float(Vec3)>& ground);
   // a foe close to `want` within reach (or the one locked on), else `want`; `target` gets which (-1: none)
   Vec3 aimAt(const Arena& arena, Vec3 want, int* target = nullptr) const;
+  // The swing a stroke plays (no special): a slash across the body the way it went (its plane tilted to
+  // match: a stroke down chops from overhead), quicker and harder the faster it went; a tap thrusts.
+  Swing strokeSwing(const Gesture& g) const;
 
  private:
   void startSwing(Arena& arena, const HeroInput& in, int index);
+  void beginSwing(Arena& arena, const HeroInput& in, Swing sw);
+  void playStroke(Arena& arena, const HeroInput& in, const Gesture& g);
+  Gesture pending_;
+  float pendingAge_ = -1;  // a stroke waiting for the body to be free (dropped after half a second)
 };
 
 // The camera over the hero's shoulder: it turns with the look controls, eases

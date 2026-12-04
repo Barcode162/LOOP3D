@@ -54,7 +54,7 @@ window.LOOP_WORDS = {
 "haze": "haze(visibility: 60 km, height: 1.5 km): far things fade to the horizon's colour, blue first; the air thins with height",
 "heal": "heal(fighter, amount): gives health back (up to its most)",
 "height_at": "height_at(vec(x, 0, z), on: land): the ground's height there",
-"hero": "hero(person, combo: [swing...], skill: swing, health, power, crit, stamina, hands, blade, cadence, home, walk, run, sprint, jump): the body the player steers from behind: it runs, rolls, blocks and swings its combo",
+"hero": "hero(person, combo: [swing...], skill: swing, specials: [{name, after: [stroke...], swing}], health, power, crit, stamina, hands, blade, cadence, home, walk, run, sprint, jump): the body the player steers from behind: it runs, rolls, blocks and swings its combo; with the sword in hand (the right mouse button) a drawn stroke swings the way it went, as hard as it was fast, and a run of strokes (a shape, or slashes in quick succession) makes a special",
 "hex": "hex(\"#rrggbb\")",
 "hurt": "hurt(fighter, amount, by, crit, stagger): takes health away, as a blow does (a block softens it); gives what it took",
 "kelvin": "kelvin(2700 K): the colour of a warm bulb",

@@ -30,6 +30,11 @@ struct Act {
   int hands = 1;        // 1 a blade in one hand, 2 a blade in both, 3 a blade in each
   bool drawn = true;    // false: the blade rests in its sheath on the back
   float blade = 1.0f;   // the blade's length (metres): how far out the arc swings
+  // the free sword: the player steers the sword hand round the body (degrees: aimYaw + to the right of
+  // where it faces, aimPitch + up); the blade points on out from the body through the hand, its edge
+  // leading wherever it moves
+  bool free = false;
+  float aimYaw = 25, aimPitch = 5;
 };
 
 class Moves {
@@ -47,6 +52,7 @@ class Moves {
   int leg_[2][3] = {{-1, -1, -1}, {-1, -1, -1}};
   Spring hand_[2], dir_[2];
   float twist_ = 0, lean_ = 0;
+  Vec3 freeEdge_{0, 1, 0};  // the free sword's edge plane: across the way it last moved
   bool first_ = true;
 };
 

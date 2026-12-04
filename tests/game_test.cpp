@@ -326,3 +326,108 @@ TEST(game_hero_steps_in_to_a_foe_just_out_of_reach) {
     else CHECK(std::fabs(h.feet.z) < 0.05f);
   }
 }
+
+namespace {
+// a stroke along points (screen pixels, y down), drawn evenly over `seconds`
+std::vector<StrokePoint> drawn(std::vector<Vec2> corners, float seconds) {
+  std::vector<StrokePoint> s;
+  float total = 0;
+  for (size_t i = 1; i < corners.size(); ++i) total += length(corners[i] - corners[i - 1]);
+  float along = 0;
+  for (size_t i = 1; i < corners.size(); ++i) {
+    Vec2 a = corners[i - 1], b = corners[i];
+    float seg = length(b - a);
+    for (int j = 0; j < 20; ++j) {
+      float u = j / 20.0f;
+      Vec2 p = a + (b - a) * u;
+      s.push_back({p.x, p.y, seconds * (along + seg * u) / total});
+    }
+    along += seg;
+  }
+  s.push_back({corners.back().x, corners.back().y, seconds});
+  return s;
+}
+std::vector<Vec2> ring(bool clockwise) {  // clockwise as seen on the screen (y down)
+  std::vector<Vec2> p;
+  for (int i = 0; i <= 36; ++i) {
+    float a = (clockwise ? 1 : -1) * i * 10 * 3.14159265f / 180;
+    p.push_back({100 * std::cos(a), 100 * std::sin(a)});
+  }
+  return p;
+}
+}  // namespace
+
+TEST(game_strokes_read_their_way_power_and_shape) {
+  Gesture g = readStroke(drawn({{0, 0}, {300, 0}}, 0.1f));  // a fast flick to the right
+  CHECK(g.kind == Gesture::Kind::kSlash && g.name() == "right");
+  CHECK_NEAR(g.power, 2.0, 0.01);
+  g = readStroke(drawn({{0, 0}, {0, 200}}, 1.0f));  // a slow drag down
+  CHECK(g.name() == "down" && g.dir == 6);
+  CHECK_NEAR(g.power, 0.5, 0.01);
+  CHECK(readStroke(drawn({{0, 0}, {-150, -150}}, 0.2f)).name() == "up-left");
+  CHECK(readStroke(drawn({{0, 0}, {150, 140}}, 0.2f)).name() == "down-right");
+  CHECK(readStroke(drawn(ring(true), 0.5f)).name() == "circle-right");
+  CHECK(readStroke(drawn(ring(false), 0.5f)).name() == "circle-left");
+  CHECK(readStroke(drawn({{0, 0}, {120, 0}, {120, 120}, {0, 120}, {0, 0}}, 0.6f)).name() == "square");
+  CHECK(readStroke(drawn({{0, 0}, {0, 90}, {20, 115}, {50, 125}, {80, 115}, {100, 90}, {100, 0}}, 0.5f)).name() == "u");
+  CHECK(readStroke(drawn({{0, 0}, {4, 3}}, 0.1f)).name() == "tap");
+  CHECK(slashWay("up") == 2 && slashWay("down-left") == 5 && slashWay("square") < 0);
+}
+
+TEST(game_hero_strokes_swing_their_way_and_runs_make_specials) {
+  Arena arena;
+  Rng rng(9);
+  Hero h;
+  Fighter f;
+  f.team = 1;
+  h.fighter = arena.add(f);
+  Swing base;
+  h.combo = {base};
+  Special cross;
+  cross.name = "Cross Cut";
+  cross.after = {"down-right", "down-left"};
+  cross.swing.strikes = 2;
+  h.specials = {cross};
+  auto run = [&](HeroInput& in, int steps) {
+    for (int i = 0; i < steps; ++i) {
+      h.step(1.0f / 120, in, arena, flatMove, flatGround), arena.update(1.0f / 120, rng);
+      in.attackPressed = in.stroked = false;
+    }
+  };
+  // sword in hand: the hand goes where it's steered, and a plain press swings nothing
+  HeroInput in;
+  in.arm = true, in.aim = {90, 20}, in.attackPressed = true;
+  run(in, 10);
+  CHECK(h.freeArm && h.act == Hero::Act::kFree && h.aim.x == 90);
+  // a slash down and to the right: a swing whose plane leans that way, harder for the power
+  Gesture g;
+  g.kind = Gesture::Kind::kSlash, g.dir = 7, g.power = 1.6f;
+  in.stroke = g, in.stroked = true;
+  run(in, 1);
+  const Strike* s = arena.striking(h.fighter);
+  CHECK(h.act == Hero::Act::kSwing && s);
+  if (s) {
+    CHECK_NEAR(s->swing.tilt, -45, 0.01);
+    CHECK_NEAR(s->swing.factor, base.factor * 1.6f, 0.01);
+  }
+  CHECK(h.stamina.value < 100);
+  run(in, 60);
+  // then down and to the left soon after: the run makes the special
+  g.dir = 5, in.stroke = g, in.stroked = true;
+  run(in, 1);
+  CHECK(h.specialsMade == 1 && h.special == "Cross Cut");
+  s = arena.striking(h.fighter);
+  CHECK(s && s->swing.strikes == 2);
+  // the same two strokes with a long pause between them are just two slashes
+  run(in, 300);
+  g.dir = 7, in.stroke = g, in.stroked = true;
+  run(in, 200);
+  g.dir = 5, in.stroke = g, in.stroked = true;
+  run(in, 1);
+  CHECK(h.specialsMade == 1 && h.act == Hero::Act::kSwing);
+  // letting go of the sword gives the combo back
+  run(in, 200);
+  in.arm = false, in.attackPressed = true;
+  run(in, 1);
+  CHECK(!h.freeArm && h.act == Hero::Act::kSwing && h.comboAt == 0);
+}

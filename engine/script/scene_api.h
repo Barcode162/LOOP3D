@@ -167,6 +167,7 @@ struct Stage {
     std::vector<float> sparkAge;
     int nextSpark = 0;
     float hitStop = 0;  // seconds the fight holds still (a blow landing)
+    int specialsHeard = 0;  // the hero's specials the script has heard of
     float shake = 0;    // how hard the view shakes (it fades)
     float hitStopTime = 0.06f, hitStopCrit = 0.1f;
     Rng rng{0x2545f4914f6cdd1dULL};

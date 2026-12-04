@@ -63,6 +63,15 @@ void Moves::apply(std::vector<Transform>& joints, const Skeleton& s, const Act& 
     wantDir[1] = normalize(r * 0.85f + up * 0.5f + f * 0.1f);
     planeNormal[0] = planeNormal[1] = f;
     lean = 0.04f;
+  } else if (a.free) {
+    // the free sword: the hand round a sphere about the shoulders, where the aim says; the blade points on out
+    const float yaw = radians(std::clamp(a.aimYaw, -110.0f, 130.0f)), pitch = radians(std::clamp(a.aimPitch, -60.0f, 85.0f));
+    const Vec3 out = normalize(f * (std::cos(pitch) * std::cos(yaw)) + r * (std::cos(pitch) * std::sin(yaw)) + up * std::sin(pitch));
+    want[0] = P + up * (0.14f * k) + out * (reachOut * 1.05f);
+    wantDir[0] = normalize(out + up * 0.06f);
+    twist = std::clamp(yaw * 0.35f, -0.6f, 0.6f);
+    lean = 0.06f * std::sin(pitch);
+    cutting = true;
   } else if (a.kind == Act::kSwing && len > 0) {
     const float t = a.t;
     for (int side = 0; side < (a.hands == 3 ? 2 : 1); ++side) {
@@ -102,12 +111,13 @@ void Moves::apply(std::vector<Transform>& joints, const Skeleton& s, const Act& 
         continue;
       }
       const float from = a.from, to = a.to;
+      const float twistK = std::cos(radians(a.tilt));  // the body turns into a flat cut, not into a chop
       Vec3 start = P + along(from) * reachOut + up * (0.05f * k);
       if (ts < s0) {
         float e = smooth(ts / std::max(s0, 1e-3f));
         want[side] = vlerp(guardHand[side], start, e);
         wantDir[side] = nlerp(guardDir[side], along(from), e);
-        if (side == 0) twist = radians(from) * 0.3f * e, lean = -0.04f * e;
+        if (side == 0) twist = radians(from) * 0.3f * e * twistK, lean = -0.04f * e;
       } else if (ts < s1) {
         // two strikes in one window go there and back
         int n = std::max(1, a.strikes);
@@ -117,26 +127,33 @@ void Moves::apply(std::vector<Transform>& joints, const Skeleton& s, const Act& 
         float ang = j % 2 == 0 ? from + (to - from) * e : to + (from - to) * e;
         want[side] = P + along(ang) * reachOut;
         wantDir[side] = along(ang);
-        if (side == 0) twist = radians(ang) * 0.3f, lean = 0.12f * std::sin(kPi * e);
+        if (side == 0) twist = radians(ang) * 0.3f * twistK, lean = 0.12f * std::sin(kPi * e);
         cutting = true;
       } else {
         float e = smooth((ts - s1) / std::max(len - s1, 1e-3f));
         float last = std::max(1, a.strikes) % 2 == 1 ? to : from;
         want[side] = vlerp(P + along(last) * reachOut, guardHand[side], e);
         wantDir[side] = nlerp(along(last), guardDir[side], e);
-        if (side == 0) twist = radians(last) * 0.3f * (1 - e), lean = 0.06f * (1 - e);
+        if (side == 0) twist = radians(last) * 0.3f * (1 - e) * twistK, lean = 0.06f * (1 - e);
       }
     }
   }
 
-  // ---- the hands follow on springs: quick through a cut, softer otherwise
-  const float halfLife = cutting ? 0.012f : 0.05f;
+  // ---- the hands follow on springs: quick through a cut, softer otherwise (the free sword: quick, never jumping)
+  const float halfLife = a.free ? 0.02f : cutting ? 0.012f : 0.05f;
   for (int side = 0; side < 2; ++side) {
     if (first_) hand_[side].value = want[side], dir_[side].value = wantDir[side], hand_[side].velocity = dir_[side].velocity = Vec3(0);
     hand_[side].update(want[side], halfLife, dt);
     dir_[side].update(wantDir[side], halfLife, dt);
   }
   first_ = false;
+  if (a.free) {
+    // the edge leads: the blade's flat lies across the way it moves (kept while it is still)
+    const Vec3 y = lengthSq(dir_[0].value) > 1e-6f ? normalize(dir_[0].value) : wantDir[0];
+    const Vec3 across = cross(y, dir_[0].velocity);
+    if (length(dir_[0].velocity) > 1.0f && lengthSq(across) > 1e-6f) freeEdge_ = normalize(across);
+    planeNormal[0] = freeEdge_;
+  }
 
   // ---- the body turns into the swing, leans into the cut, rocks back from a hit
   twist_ += (twist - twist_) * (1 - std::exp(-30 * dt));

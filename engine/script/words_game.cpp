@@ -16,7 +16,7 @@ bool setFighter(Vm& vm, Thing& t, const std::string& f, const Value& v);
 const ThingClass kFighterClass{"fighter", getFighter, setFighter,
                                {"name", "team", "health", "max_health", "power", "crit", "crit_factor", "block", "blocking", "alive", "position",
                                 "at", "facing", "radius", "height", "hittable", "level", "mind", "foe", "home", "stamina", "max_stamina", "combo",
-                                "skill", "hands", "blade", "cadence", "drawn", "doing", "winded", "speed"}};
+                                "skill", "hands", "blade", "cadence", "drawn", "doing", "winded", "speed", "special", "specials"}};
 Value getBeast(Vm& vm, Thing& t, const std::string& f, bool& found);
 bool setBeast(Vm& vm, Thing& t, const std::string& f, const Value& v);
 const ThingClass kBeastClass{"beast", getBeast, setBeast, {"position", "at", "facing", "walk_to", "walking", "speed", "visible"}};
@@ -71,6 +71,33 @@ game::Swing swingFrom(Vm& vm, const Value& v, const std::string& what) {
   s.tilt = field(t, "tilt", s.tilt / kDegrees) * kDegrees;
   s.strikes = std::max(1, static_cast<int>(field(t, "strikes", 1)));
   return s;
+}
+// specials: [{name: "Whirlwind", after: ["circle-right"], swing: {spin: yes, damage: 1.6}}, ...]
+std::vector<game::Special> specialsFrom(Vm& vm, const Value& v) {
+  std::vector<game::Special> out;
+  if (v.isNothing()) return out;
+  List* l = v.as<List>();
+  const std::string like = "like [{name: \"Cross Cut\", after: [\"down-right\", \"down-left\"], swing: {damage: 1.4, strikes: 2}}]";
+  if (!l) vm.fail("specials should be a list, " + like);
+  for (size_t i = 0; i < l->items.size(); ++i) {
+    Table* t = l->items[i].as<Table>();
+    const std::string what = "special " + std::to_string(i + 1);
+    if (!t) vm.fail(what + " should be a table, " + like);
+    game::Special sp;
+    if (Value* n = t->find("name")) sp.name = vm.show(*n);
+    List* after = t->find("after") ? t->find("after")->as<List>() : nullptr;
+    if (!after || after->items.empty()) vm.fail(what + " needs `after`: the strokes that make it, " + like);
+    for (auto& x : after->items) {
+      std::string k = vm.show(x);
+      if (game::slashWay(k) < 0 && k != "circle-left" && k != "circle-right" && k != "square" && k != "u" && k != "tap")
+        vm.fail(what + ": there's no stroke called \"" + k + "\"",
+                "strokes: right, up-right, up, up-left, left, down-left, down, down-right, circle-left, circle-right, square, u, tap");
+      sp.after.push_back(k);
+    }
+    if (Value* sw = t->find("swing")) sp.swing = swingFrom(vm, *sw, what + "'s swing");
+    out.push_back(sp);
+  }
+  return out;
 }
 std::vector<game::Swing> swingsFrom(Vm& vm, const Value& v, const std::string& what) {
   std::vector<game::Swing> out;
@@ -288,6 +315,12 @@ Value getFighter(Vm& vm, Thing& t, const std::string& f, bool& found) {
     if (f == "winded") return Value::boolean(P.hero.winded);
     if (f == "drawn") return Value::boolean(P.hero.drawn);
     if (f == "doing") return vm.text(heroDoing(P.hero.act));
+    if (f == "special") return vm.text(P.hero.special);
+    if (f == "specials") {
+      List* l = vm.newList();
+      for (const game::Special& sp : P.hero.specials) l->items.push_back(vm.text(sp.name));
+      return Value::object(l);
+    }
     if (f == "hands") return Value::number(P.hands);
     if (f == "blade") return Value::number(P.blade);
     if (f == "cadence") return Value::number(P.hero.spec.cadence);
@@ -418,7 +451,7 @@ void registerGame(Vm& vm) {
   {
     Vm* vp = &vm;
     Stage* sp = &stage;
-    // the fight's news, as events the script hears: `when "hit"`, `when "death"`, `when "stand"`
+    // the fight's news, as events the script hears: `when "hit"`, `when "death"`, `when "stand"`, `when "special"` (its name)
     stage.gameEvent = [vp, sp](const char* event, const game::Hit* h, int fighter) {
       Vm& v = *vp;
       Table* t = v.newTable();
@@ -433,6 +466,7 @@ void registerGame(Vm& vm) {
       } else {
         t->set("fighter", fighterValue(v, fighter));
         if (fighter >= 0 && fighter < sp->play.arena.count()) t->set("by", fighterValue(v, sp->play.arena.fighter(fighter).lastAttacker));
+        if (std::string(event) == "special") t->set("name", v.text(sp->play.hero.special));
       }
       v.emit(event, Value::object(t));
     };
@@ -470,12 +504,15 @@ void registerGame(Vm& vm) {
     if (const Value* c = a.get(-1, "combo")) h.combo = swingsFrom(a.vm, *c, "the combo's swing");
     if (h.combo.empty()) h.combo.push_back(game::Swing());
     if (const Value* k = a.get(-1, "skill"); k && !k->isNothing()) h.skill = swingFrom(a.vm, *k, "the skill"), h.hasSkill = true;
+    if (const Value* sp = a.get(-1, "specials")) h.specials = specialsFrom(a.vm, *sp);
     P.hands = std::clamp(static_cast<int>(a.num(-1, "hands", 1)), 1, 3);
     P.blade = std::clamp(f32(a.num(-1, "blade", 1.0)), 0.2f, 3.0f);
     P.camera.yaw = f.facing;
     return fighterValue(a.vm, i);
-  }, "hero(person, combo: [swing...], skill: swing, health, power, crit, stamina, hands, blade, cadence, home, walk, run, sprint, jump): "
-     "the body the player steers from behind: it runs, rolls, blocks and swings its combo");
+  }, "hero(person, combo: [swing...], skill: swing, specials: [{name, after: [stroke...], swing}], health, power, crit, stamina, hands, blade, "
+     "cadence, home, walk, run, sprint, jump): the body the player steers from behind: it runs, rolls, blocks and swings its combo; "
+     "with the sword in hand (the right mouse button) a drawn stroke swings the way it went, as hard as it was fast, and a run of "
+     "strokes (a shape, or slashes in quick succession) makes a special");
 
   vm.native("beast", [](Args& a) {
     Stage& s = stageOf(a.vm);

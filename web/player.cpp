@@ -58,6 +58,13 @@ struct Player {
   // block, sprint), and whether the view has been put behind the hero yet
   bool held[3] = {};
   bool heroView = false;
+  // the sword in hand (the right mouse button held): the view holds still and the
+  // mouse steers the sword hand (aim, degrees round the body); a stroke drawn
+  // meanwhile (the left button, or a swipe from the Attack button) is read on release
+  bool arm = false;
+  Vec2 aim{25, 5};
+  std::vector<game::StrokePoint> stroke;
+  int specialsShown = 0;
   std::string hud;  // the fight's bars and numbers for the page, this frame
   std::string useLabel = "?";  // what the Interact button says now ("": hidden), as the page last heard
   std::string pendingScript, problems;
@@ -336,6 +343,7 @@ void startScript(const std::string& src) {
   g.vm = std::make_unique<Vm>();
   g.stage = std::make_unique<Stage>();
   g.useLabel = "?";  // the new scene says afresh what the Interact button shows
+  g.arm = false, g.stroke.clear(), g.specialsShown = 0;
   g.stage->autoplay = g.autoplay;
   installStandardLibrary(*g.vm);
   installSceneApi(*g.vm, *g.stage);
@@ -505,8 +513,10 @@ void heroControls() {
   if (length(m) > 1) m = normalize(m);
   P.input.move = m;
   P.input.yaw = g.yaw;
-  P.input.attack = g.held[0];
+  P.input.attack = g.held[0] && !g.arm;  // with the sword in hand the left button draws strokes
   P.input.block = g.held[1];
+  P.input.arm = g.arm;
+  P.input.aim = g.aim;
   P.input.sprint = g.held[2] || g.keys[4];
 }
 // The view over the hero's shoulder: it turns with the look controls, swings
@@ -777,6 +787,11 @@ bool frameBody(double now) {
   g.stage->setListener(cam);
   g.stage->playerPos = g.movie ? cam.position : hero ? s.play.hero.feet : g.stage->sitting ? g.stage->sitAt : g.pos - Vec3(0, 1.6f, 0);
   if (hero && !g.editCam) heroHud(cam);
+  // a special made: its name, for the page to show
+  if (hero && s.play.hero.specialsMade != g.specialsShown) {
+    g.specialsShown = s.play.hero.specialsMade;
+    EM_ASM({ if (window.loopSpecial) window.loopSpecial(UTF8ToString($0)); }, s.play.hero.special.c_str());
+  }
   // the Interact button: the nearest usable place within reach; a scene that
   // listens for Use but names no places keeps a plain Use button while it plays
   {
@@ -840,11 +855,30 @@ EMSCRIPTEN_KEEPALIVE void loop_move(float x, float y) { g.move = {x, y}; }
 // The fight's buttons (a scene with a hero): 0 attack, 1 block, 2 sprint
 // (held); 3 roll, 4 jump, 5 skill, 6 lock on (pressed). Attack is both: a
 // press swings, holding it carries the combo on.
+// The sword in hand (held: the right mouse button): the view holds still and the mouse steers the sword hand.
+EMSCRIPTEN_KEEPALIVE void loop_arm(int down) {
+  if (!g.stage || !g.stage->play.hasHero) return;
+  if (down && !g.arm) g.aim = Vec2(25, 5);  // from the guard
+  g.arm = down != 0;
+}
+// A stroke: 0 it begins, 1 it goes on, 2 it ends (and is read as a sword move); screen pixels.
+EMSCRIPTEN_KEEPALIVE void loop_stroke(int phase, float x, float y) {
+  if (!g.stage || !g.stage->play.hasHero) return;
+  const float t = static_cast<float>(emscripten_get_now() / 1000.0);
+  if (phase == 0) g.stroke.clear();
+  if (g.stroke.size() < 2000) g.stroke.push_back({x, y, t});
+  if (phase != 2) return;
+  game::HeroInput& in = g.stage->play.input;
+  in.stroke = game::readStroke(g.stroke);
+  in.stroked = in.stroke.kind != game::Gesture::Kind::kNone;
+  g.stroke.clear();
+}
 EMSCRIPTEN_KEEPALIVE void loop_action(int code, int down) {
   if (!g.stage) return;
   game::HeroInput& in = g.stage->play.input;
   if (code >= 0 && code < 3) g.held[code] = down != 0;
   if (!down) return;
+  if (code == 0 && g.arm) return;  // with the sword in hand the left button draws a stroke (loop_stroke)
   if (code == 0) in.attackPressed = true;
   else if (code == 3) in.roll = true;
   else if (code == 4) in.jump = true;
@@ -853,6 +887,11 @@ EMSCRIPTEN_KEEPALIVE void loop_action(int code, int down) {
 }
 EMSCRIPTEN_KEEPALIVE void loop_look(float dx, float dy) {
   const Config::Player& pc = config().player;
+  if (g.arm) {  // the sword in hand: the view holds still, the mouse steers the sword hand round the body
+    g.aim.x = clamp(g.aim.x + dx * 0.22f * pc.look, -110.0f, 130.0f);
+    g.aim.y = clamp(g.aim.y - dy * 0.22f * pc.look * (pc.invertY ? -1 : 1), -60.0f, 85.0f);
+    return;
+  }
   g.yawTarget += dx * 0.0045f * pc.look;
   g.pitchTarget = clamp(g.pitchTarget - dy * 0.0045f * pc.look * (pc.invertY ? -1 : 1), -1.45f, 1.45f);
 }

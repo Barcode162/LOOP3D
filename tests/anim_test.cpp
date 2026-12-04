@@ -1,4 +1,5 @@
 #include "engine/anim/anim.h"
+#include "engine/anim/moves.h"
 #include "tests/test.h"
 
 using namespace loop;
@@ -76,4 +77,24 @@ TEST(anim_person_looks_at_things) {
   auto w = a.world();
   Vec3 faceDir = w[s.find("head")].rotation.rotate({0, 0, -1});
   CHECK(faceDir.x > 0.5f);
+}
+
+TEST(anim_free_sword_goes_where_it_is_steered) {
+  Skeleton s = humanSkeleton();
+  Animator body(s);
+  body.update(1.0f / 60);
+  float x[2] = {0, 0};
+  int at = 0;
+  for (float yaw : {100.0f, -90.0f}) {
+    Moves m;
+    Act act;
+    act.free = true, act.aimYaw = yaw, act.aimPitch = 10;
+    for (int i = 0; i < 60; ++i) {
+      auto w = body.world();
+      m.apply(w, s, act, 0, 1.0f / 60);
+    }
+    x[at++] = m.weapon[0].position.x;
+  }
+  CHECK(x[0] > 0.35f);         // out to the right
+  CHECK(x[1] < x[0] - 0.4f);   // swung round across the body
 }
