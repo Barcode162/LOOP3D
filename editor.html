@@ -6,8 +6,20 @@
 <meta name="theme-color" content="#000000">
 <title>Loop3D Editor</title>
 <meta name="loop-build" content="82b505b 2026-12-04">
-<link rel="icon" href="data:,">
+<!-- the desktop app: Chrome or Edge offer "Install Loop3D" from this card; it opens in its own window (docs/DESKTOP.md) -->
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="app/icon-192.png">
+<link rel="apple-touch-icon" href="app/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Loop3D">
+<meta name="application-name" content="Loop3D">
 <link rel="stylesheet" href="editor/editor.css">
+<style>
+  /* the Install button: shown only when the browser can install Loop3D as its own app (the script at the end) */
+  .install { height: 34px; padding: 0 12px; margin-right: 4px; border-radius: 999px; color: var(--ink);
+             box-shadow: inset 0 0 0 1px var(--edge); font-weight: 600; }
+  .install[hidden] { display: none; }
+  .install:active { transform: scale(0.96); }
+</style>
 </head>
 <body>
 <div id="app">
@@ -18,6 +30,7 @@
       <span id="sceneTitle">Loop3D</span><small id="projTitle">Loading…</small>
     </button>
     <span class="spacer"></span>
+    <button id="installBtn" class="install" hidden title="Install Loop3D on this computer: its own window, and an icon to open it">Install</button>
     <span id="savedDot" class="saved" title="Every change is kept in this browser the moment you make it"></span>
     <button id="undoBtn" class="ib" aria-label="Undo" title="Undo (Ctrl+Z)" disabled></button>
     <button id="redoBtn" class="ib" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled></button>
@@ -69,5 +82,21 @@
 <script src="editor/curves.js"></script>
 <script src="editor/studio.js"></script>
 <script src="editor/editor.js"></script>
+<script>
+// The desktop app (docs/DESKTOP.md): when Chrome or Edge can install Loop3D, the Install button shows; a click
+// asks the browser, which puts Loop3D in its own window with an icon in the Dock, Start menu or desktop.
+(() => {
+  const btn = document.getElementById('installBtn');
+  let ask = null;
+  addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); ask = e; btn.hidden = false; });
+  addEventListener('appinstalled', () => { ask = null; btn.hidden = true; });
+  btn.addEventListener('click', async () => {
+    if (!ask) return;
+    ask.prompt();
+    await ask.userChoice;
+    ask = null; btn.hidden = true;
+  });
+})();
+</script>
 </body>
 </html>
