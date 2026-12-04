@@ -78,3 +78,4 @@ Written by `tools/claims.py finish` when the deployer ships a job; `tools/claims
 | N12 | S | builder | 4 | 47 | 2026-11-24 |
 | DS1 | S | builder | 4 | 15 | 2026-11-27 |
 | DS2 | S | builder | 4 | 7 | 2026-11-27 |
+| APP1 | S | builder | 60 | 5 | 2026-12-04 |
