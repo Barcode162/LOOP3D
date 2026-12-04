@@ -266,6 +266,28 @@ TEST(terrain_can_hold_a_flat_yard) {
   CHECK(rough > 0.5f);  // the hills are still there further out
 }
 
+// forest: a ragged clearing edge, but never a tree inside the clearing asked for;
+// and trees of their own sizes (not one shape copied)
+TEST(forest_keeps_its_clearing_and_varies_its_trees) {
+  Vm vm;
+  Stage st;
+  installStandardLibrary(vm);
+  installSceneApi(vm, st);
+  size_t before = st.scene.instances.size();
+  CHECK(vm.load("let n = forest(kind: \"oak\", radius: 40, spacing: 6, clearing: 15, seed: 3, detail: 0.3)\n", "forest.loop"));
+  CHECK(vm.global("n").n > 10);
+  float nearest = 1e9f, lo = 1e9f, hi = 0;
+  for (size_t i = before; i < st.scene.instances.size(); ++i) {
+    const Mat4& m = st.scene.instances[i].transform;
+    Vec3 at(m.m[3][0], m.m[3][1], m.m[3][2]);
+    nearest = std::min(nearest, std::sqrt(at.x * at.x + at.z * at.z));
+    float tall = length(Vec3(m.m[1][0], m.m[1][1], m.m[1][2]));
+    lo = std::min(lo, tall), hi = std::max(hi, tall);
+  }
+  CHECK(nearest >= 15);
+  CHECK(hi - lo > 0.2f);
+}
+
 // Sitting: move_player(sitting: yes) keeps the player on a seat; a plain move_player ends it.
 TEST(the_player_can_sit) {
   Vm vm;

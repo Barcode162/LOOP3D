@@ -115,8 +115,8 @@ void registerLand(Vm& vm) {
     for (Vec2 p : pts) {
       Vec3 w{c.x + p.x, 0, c.z + p.y};
       if (length(Vec2(p.x, p.y)) > radius) continue;
-      // the clearing's edge is ragged, as a wood's is
-      if (clearing > 0 && length(Vec2(w.x - clearAt.x, w.z - clearAt.z)) < clearing * (0.85f + 0.3f * rng.uniform())) continue;
+      // the clearing's edge is ragged, as a wood's is, but no tree stands inside the clearing asked for
+      if (clearing > 0 && length(Vec2(w.x - clearAt.x, w.z - clearAt.z)) < clearing * (1 + 0.3f * rng.uniform())) continue;
       if (h && h->slope(w.x, w.z) > maxSlope) continue;
       w.y = h ? h->height(w.x, w.z) - 0.2f : c.y;
       auto [b, l] = treeMeshes(s, kind, rng.below(4), f32(a.num(-1, "leaf_size", 1)), f32(a.num(-1, "detail", 1)));
