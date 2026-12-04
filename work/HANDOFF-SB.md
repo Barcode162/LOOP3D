@@ -143,6 +143,20 @@ stone and boat. All fixed and live:
   new mesh with the old one emptied). Plants made after a road keep off it; `on_road(at, margin)` for single ones.
   The yard: a dirt road from the Spire Gate south over the hills, a footpath from the field gap north into the woods.
 
+## Sword in hand (2026-12-04, third chat): "right click: freeze the camera and swing the arm; drag for power"
+- **The owner's design:** hold right mouse = sword in hand (camera still, mouse steers the hand round the body);
+  hold left, draw a stroke, let go = the swing that stroke chose (8 ways), power from how fast it was drawn; shapes
+  (circle left/right, square, U) and slashes in quick succession (X = down-right then down-left; up, down, left,
+  right) are specials. Block moved to Q. Phone: a swipe that starts on the Attack button is a stroke.
+- **Where:** engine/game/gesture (the stroke reader), hero.cpp (`strokeSwing`, `playStroke`, specials matched on the
+  tail of the run, each gap within `succession` 0.9 s, twice the stamina), anim/moves.cpp (`Act::free` pose: hand
+  on a sphere round the shoulders, edge leading), play.cpp (`when "special"`), web/player.cpp (`loop_arm`,
+  `loop_stroke`), web/index.html (mouse, Attack-button swipe, the hint and the special's name flare).
+  Swordbound's specials: projects/swordbound/data/specials.json (Whirlwind, Reaping Moon, Four Corners, Rising
+  Fang, Cross Cut both ways, Four Winds). Tests: game_strokes_read..., game_hero_strokes..., anim_free_sword....
+- **Not yet:** a trail that shows the stroke being drawn on screen; the owner to feel it on a computer (the
+  phone swipe is the smaller version).
+
 ## Next
 1. **The owner plays P1 on the phone** and says whether fighting the boar feels good (the gate). Their words
    decide what to tune first (the boar's look is "working", not finished: a ball body with parts attached).

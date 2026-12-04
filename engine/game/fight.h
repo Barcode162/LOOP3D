@@ -123,7 +123,6 @@ class Arena {
   void revive(int f, Vec3 at);
   // Moves time on: swings' windows and their hits, timers, trails.
   void update(float dt, Rng& rng);
-
   float time() const { return time_; }
   // Hits and deaths since the game last took them, in order (the game clears
   // them once it has shown them: a hit from a script lands between steps)
