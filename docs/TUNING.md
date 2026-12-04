@@ -117,7 +117,9 @@ page goes to the background), with the same numbers as a benchmark below. Nothin
 - **Updating the recording page** after a change to the player: `tools/build_site.sh`,
   `tools/recording_page.py`, then the Artifact tool publishes `build/recording/index.html` to the page's url
   with the files `build/recording/files.json` lists, one publish per upload (only the changed files are
-  needed). `PAGE=build/recording/index.html xvfb-run -a node tools/recorder_check.js` checks it first.
+  needed). `PAGE=build/recording/index.html xvfb-run -a node tools/recorder_check.js` checks it first. The page
+  holds at most 512 files and each player build adds its engine under new names (`player-<code>.wasm`...): in the
+  same publish, remove the engine files of all but the last build (2026-12-04: it had reached 507).
 
 1. **Run a benchmark** (the same path every time, for before-and-after comparisons). In the player, open **Benchmark…** and pick **This scene** or **The whole story** (about 30 minutes). It plays by itself: it presses Use, answers questions with the first option, and moves on scene by scene. Or open it directly with `?bench=scene` or `?bench=story`, plus `&quality=0|1|2`, `&choices=0,1,1` and `&seconds=N` (a time limit per scene).
 2. **Read the results.** At the end it shows a table, one row per scene, and offers **Copy results** and **Save file**. The last 20 runs are also kept in that browser.
