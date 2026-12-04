@@ -689,8 +689,6 @@ bool setCritter(Vm& vm, Thing& t, const std::string& f, const Value& v) {
   return true;
 }
 
-int surfaceFromLibrary(Vm& vm, const std::string& name);  // words_materials.cpp
-
 int materialFrom(Vm& vm, const Value& v) {
   Stage& s = stageOf(vm);
   if (Thing* t = v.as<Thing>(); t && t->cls == &kMaterialClass) return t->id;
@@ -903,6 +901,12 @@ std::pair<int, int> treeMeshes(Stage& st, const std::string& kind, int variant, 
 }
 
 }  // namespace words
+
+float Stage::roadGap(float x, float z) const {
+  float g = 1e30f;
+  for (const RoadLine& r : roads) g = std::min(g, loop::roadGap(r, x, z));
+  return g;
+}
 using namespace words;
 
 Vec3 unitLuminanceOr(Vec3 c) {

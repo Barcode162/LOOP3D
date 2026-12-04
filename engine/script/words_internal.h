@@ -93,6 +93,8 @@ float f32(double d);
 int placePart(Stage& s, int mesh, int mat, Vec3 at, float yaw, Vec3 scale, float tilt = 0);
 Value newGroup(Vm& vm, Stage& s, std::vector<int> parts, Vec3 at);
 float groundAt(Stage& s, float x, float z);
+// library/surfaces/<name>.loop as a material (words_materials.cpp); -1 where there is no such entry
+int surfaceFromLibrary(Vm& vm, const std::string& name);
 constexpr float kGltfNitsPerUnit = 8;
 Material materialFromGltf(const GltfMaterial& g, const std::vector<int>& textures, float nitsPerUnit);
 const std::vector<std::pair<int, int>>& modelParts(Args& a, const std::string& file, float nitsPerUnit);

@@ -1,0 +1,22 @@
+# trodden_earth · bare earth packed hard by feet and hooves: fine grit, small pebbles standing proud, darker trodden and
+# damp patches, paler dust; for yards, paddocks, arenas, farm floors and the middle of a busy village
+#
+# kind: surface
+# place: test_ball("trodden_earth", AT)
+# tags: earth, soil, dirt, ground, yard, path, outdoor
+# size: land
+# seeds: 1 to 4
+# credit: J Production, made in Loop3D
+# licence: our own work, free for every J Production project
+# from: Swordbound, the Training Yard (2026-12-04)
+
+to trodden_earth(seed: 1)
+  return surface("trodden earth", seed: seed, tile: 2 m, project: "top", space: "world",
+    base: {color: rgb(0.33, 0.25, 0.17), color2: rgb(0.47, 0.38, 0.27), roughness: 0.95, roughness2: 0.9,
+           pattern: "cells", size: 1.6 cm, contrast: 1.25, sharp: 0.35, piece: 0.25, bump: 3 mm},
+    coat: {color: rgb(0.62, 0.58, 0.52), roughness: 0.7, cover: 0.14, facing: "any",
+           pattern: "cells", size: 3 cm, sharp: 0.9, sits: "high", bump: 5 mm},
+    coat2: {color: rgb(0.26, 0.2, 0.14), roughness: 0.85, cover: 0.3, facing: "any",
+            pattern: "noise", size: 45 cm, sharp: 0.3, sits: "low"},
+    vary: {large: 5 m, amount: 0.2, tint: rgb(0.42, 0.33, 0.22), small: 10 cm, small_amount: 0.1},
+    detail: {pattern: "speckle", size: 1.5 mm, bump: 0.5 mm, roughness: 0.08, tile: 16 cm, fade: 4 m})

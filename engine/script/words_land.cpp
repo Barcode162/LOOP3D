@@ -72,10 +72,86 @@ void registerLand(Vm& vm) {
     int mesh = s.scene.addMesh(h.toMesh(1));
     int mat = materialFrom(a.vm, a.get(-1, "material") ? *a.get(-1, "material") : a.vm.text("grass"));
     s.scene.add(mesh, mat);
+    s.terrainDrawn[static_cast<int>(s.terrains.size() - 1)] = static_cast<int>(s.scene.instances.size() - 1);
     ++s.version;
     return Value::object(a.vm.newThing(&kTerrainClass, static_cast<int>(s.terrains.size() - 1)));
   }, "terrain(size, height, ridges, seed, erosion, island, flat, flat_around, flat_edge, material): land carved by rain; island: yes sinks its "
      "edges into a sea at height 0; flat: 20 levels a place 20 m round flat_around (a yard, a square) and eases it into the hills");
+  vm.native("road", [](Args& a) {
+    Stage& s = stageOf(a.vm);
+    const Value* pv = a.get(0, "through");
+    List* list = pv ? pv->as<List>() : nullptr;
+    if (!list || list->items.size() < 2)
+      a.vm.fail("road needs two or more points to pass through, like road([vec(0, 0, 10), vec(-6, 0, 40), vec(4, 0, 80)])");
+    std::vector<Vec3> pts;
+    for (size_t i = 0; i < list->items.size(); ++i) {
+      if (!list->items[i].isVec()) a.vm.fail("road point " + std::to_string(i + 1) + " is not a vec(x, y, z)");
+      pts.push_back(list->items[i].asVec());
+    }
+    float width = std::clamp(f32(a.num(-1, "width", 3.5)), 0.5f, 30.0f);
+    int land = s.terrains.empty() ? -1 : static_cast<int>(s.terrains.size() - 1);
+    HeightMap* h = land >= 0 ? &s.terrains[static_cast<size_t>(land)] : nullptr;
+    RoadLine r = roadLine(h, pts, width, 0.5f, f32(a.num(-1, "even", 6)), static_cast<uint32_t>(a.num(-1, "seed", 1)));
+    // the land levelled under it and drawn again from its new heights: a new mesh (the graphics chip takes
+    // meshes as they are added), the old one emptied; physics and height_at read the heights themselves
+    if (h && a.flag(-1, "level", true)) {
+      levelForRoad(*h, r, f32(a.num(-1, "edge", 3)), 0.02f);
+      auto drawn = s.terrainDrawn.find(land);
+      if (drawn != s.terrainDrawn.end()) {
+        MeshInstance& inst = s.scene.instances[static_cast<size_t>(drawn->second)];
+        const int old = inst.mesh;
+        inst.mesh = s.scene.addMesh(h->toMesh(1));
+        s.scene.meshes[static_cast<size_t>(old)] = Mesh();
+      }
+    }
+    // its surface: the library's dirt road where there is a library, else plain soil
+    int mat = -1;
+    if (const Value* m = a.get(-1, "material")) mat = materialFrom(a.vm, *m);
+    else if ((mat = surfaceFromLibrary(a.vm, "dirt road")) < 0) mat = materialFrom(a.vm, a.vm.text("soil"));
+    std::vector<int> parts{placePart(s, s.scene.addMesh(roadMesh(r)), mat, Vec3(0), 0, Vec3(1))};
+    s.roads.push_back(r);
+    // the verge: grass growing over both edges, so the road's border is never a line
+    float density = f32(a.num(-1, "verge", 4)) * config().world.foliageDensity;
+    if (density > 0.001f) {
+      int meshes[4];
+      for (int v = 0; v < 4; ++v)
+        meshes[v] = cachedMesh(s, keyOf("grass tuft", {static_cast<float>(v)}), [v] { return makeGrassTuft(14, 1.0f, 101 + v * 31); });
+      int green = materialFrom(a.vm, a.vm.text("blades")), dry = materialFrom(a.vm, a.vm.text("dry blades"));
+      Rng rng(static_cast<uint64_t>(a.num(-1, "seed", 1)) * 2654435761ull + 3);
+      const float band = 1.2f, step = 0.5f;
+      float carry = 0;
+      for (size_t i = 0; i + 1 < r.points.size() && parts.size() < 6000; ++i) {
+        Vec3 p = r.points[i], q = r.points[i + 1];
+        Vec3 t(q.x - p.x, 0, q.z - p.z);
+        if (length(t) <= 0) continue;
+        t = normalize(t);
+        Vec3 side(t.z, 0, -t.x);
+        const float hw = r.halves[i];
+        for (int sd = -1; sd <= 1; sd += 2) {
+          carry += density * band * step;
+          for (; carry >= 1; carry -= 1) {
+            // from a little inside the edge to a metre out, thicker outside
+            float out = -0.25f + band * std::sqrt(rng.uniform());
+            Vec3 w = p + t * (rng.uniform() * step) + side * (sd * (hw + out));
+            if (s.roadGap(w.x, w.z) < -0.3f) continue;  // well inside another road (a crossing)
+            w.y = groundAt(s, w.x, w.z) - 0.02f;
+            float tall = 0.25f + 0.25f * smoothstep(-0.2f, 0.8f, out) + 0.15f * rng.uniform();
+            parts.push_back(placePart(s, meshes[rng.below(4)], rng.uniform() < 0.25f ? dry : green, w, rng.uniform() * kTwoPi, Vec3(1.1f, tall, 1.1f)));
+          }
+        }
+      }
+    }
+    ++s.version;
+    return newGroup(a.vm, s, parts, r.points.front());
+  }, "road(through: [vec, ...], width: 3.5, material: \"dirt_road\", edge: 3, even: 6, level: yes, verge: 4, seed): a road through the "
+     "points, a smooth curve that follows the land, evened out along it; the land levelled under it (a cutting into a hill, a bank "
+     "below) and eased back over `edge` metres; grass over its edges (verge: tufts per m², 0 none). Trees, grass and flowers made "
+     "after it keep off it (.visible)");
+  vm.native("on_road", [](Args& a) {
+    Stage& s = stageOf(a.vm);
+    Vec3 p = a.vec(0, "at", {});
+    return Value::boolean(s.roadGap(p.x, p.z) < f32(a.num(-1, "margin", 0)));
+  }, "on_road(at, margin: 0): yes where a road is (or within `margin` metres of its edge): to keep a rock or a bush off one");
   vm.native("height_at", [](Args& a) {
     Stage& s = stageOf(a.vm);
     Thing* t = a.get(-1, "on") ? a.get(-1, "on")->as<Thing>() : nullptr;
@@ -117,6 +193,7 @@ void registerLand(Vm& vm) {
       Vec3 w{c.x + p.x, 0, c.z + p.y};
       if (length(Vec2(p.x, p.y)) > radius) continue;
       if (clearing > 0 && length(Vec2(w.x - clearAt.x, w.z - clearAt.z)) < clearing) continue;
+      if (s.roadGap(w.x, w.z) < 1.5f) continue;  // no trunk on a road or right at its edge
       if (h && h->slope(w.x, w.z) > maxSlope) continue;
       w.y = h ? h->height(w.x, w.z) - 0.2f : c.y;
       auto [b, l] = treeMeshes(s, kind, rng.below(4), f32(a.num(-1, "leaf_size", 1)), f32(a.num(-1, "detail", 1)));

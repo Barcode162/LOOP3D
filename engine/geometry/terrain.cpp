@@ -187,4 +187,141 @@ std::vector<Vec2> poissonDisk(float size, float r, uint32_t seed, const std::fun
   return out;
 }
 
+// ---- roads
+
+RoadLine roadLine(const HeightMap* land, const std::vector<Vec3>& through, float width, float step, float even, uint32_t seed) {
+  RoadLine r;
+  r.half = std::max(0.25f, width * 0.5f);
+  if (through.size() < 2) return r;
+  step = std::max(0.1f, step);
+  // a Catmull-Rom curve through every point (the ends doubled), a point every `step` metres along it
+  auto at = [&](int i) { return through[static_cast<size_t>(std::clamp(i, 0, static_cast<int>(through.size()) - 1))]; };
+  for (int i = 0; i + 1 < static_cast<int>(through.size()); ++i) {
+    Vec3 p0 = at(i - 1), p1 = at(i), p2 = at(i + 1), p3 = at(i + 2);
+    int n = std::max(1, static_cast<int>(std::ceil(length(p2 - p1) / step)));
+    for (int k = 0; k < n; ++k) {
+      float t = static_cast<float>(k) / n, t2 = t * t, t3 = t2 * t;
+      r.points.push_back((p1 * 2 + (p2 - p0) * t + (p0 * 2 - p1 * 5 + p2 * 4 - p3) * t2 + (p1 * 3 - p0 - p2 * 3 + p3) * t3) * 0.5f);
+    }
+  }
+  r.points.push_back(through.back());
+  // its height: the land's under it (else the points' own), evened out along it (twice a running mean)
+  std::vector<float> y(r.points.size());
+  for (size_t i = 0; i < y.size(); ++i) y[i] = land ? land->height(r.points[i].x, r.points[i].z) : r.points[i].y;
+  int w = static_cast<int>(even / step);
+  for (int pass = 0; pass < 2 && w > 0; ++pass) {
+    std::vector<float> e(y.size());
+    for (int i = 0; i < static_cast<int>(y.size()); ++i) {
+      float sum = 0;
+      int n = 0;
+      for (int k = std::max(0, i - w); k <= std::min(static_cast<int>(y.size()) - 1, i + w); ++k) sum += y[static_cast<size_t>(k)], ++n;
+      e[static_cast<size_t>(i)] = sum / n;
+    }
+    y = e;
+  }
+  // its width wanders: slowly over a few metres, a little faster over one (smooth noise along it)
+  noise::Fractal wf;
+  wf.octaves = 2, wf.seed = seed;
+  r.lo = Vec2(1e30f), r.hi = Vec2(-1e30f);
+  float along = 0;
+  for (size_t i = 0; i < y.size(); ++i) {
+    r.points[i].y = y[i];
+    if (i > 0) along += length(Vec3(r.points[i].x - r.points[i - 1].x, 0, r.points[i].z - r.points[i - 1].z));
+    float wander = noise::fbm(Vec2(along / 4.0f, 0.37f * static_cast<float>(seed % 97)), wf);
+    r.halves.push_back(r.half * std::clamp(1 + 0.22f * wander, 0.75f, 1.25f));
+    float hw = r.halves.back();
+    r.lo = Vec2(std::min(r.lo.x, r.points[i].x - hw), std::min(r.lo.y, r.points[i].z - hw));
+    r.hi = Vec2(std::max(r.hi.x, r.points[i].x + hw), std::max(r.hi.y, r.points[i].z + hw));
+  }
+  return r;
+}
+
+namespace {
+// the nearest place on the road's centre line to (x, z): its distance on the ground, and the road's height and half width there
+float nearestOnRoad(const RoadLine& r, float x, float z, float& y, float& half) {
+  float best = 1e30f;
+  y = 0, half = r.half;
+  for (size_t i = 0; i + 1 < r.points.size(); ++i) {
+    Vec3 a = r.points[i], b = r.points[i + 1];
+    float dx = b.x - a.x, dz = b.z - a.z, len2 = dx * dx + dz * dz;
+    float t = len2 > 0 ? std::clamp(((x - a.x) * dx + (z - a.z) * dz) / len2, 0.0f, 1.0f) : 0;
+    float px = a.x + dx * t - x, pz = a.z + dz * t - z, d2 = px * px + pz * pz;
+    if (d2 < best) best = d2, y = a.y + (b.y - a.y) * t, half = i + 1 < r.halves.size() ? r.halves[i] + (r.halves[i + 1] - r.halves[i]) * t : r.half;
+  }
+  return std::sqrt(best);
+}
+}  // namespace
+
+float roadGap(const RoadLine& r, float x, float z) {
+  if (r.points.size() < 2) return 1e30f;
+  // far outside its bounds: no need to walk it
+  float out = std::max({r.lo.x - x, x - r.hi.x, r.lo.y - z, z - r.hi.y});
+  if (out > 0) return out;
+  float y, half;
+  float d = nearestOnRoad(r, x, z, y, half);
+  return d - half;
+}
+
+void levelForRoad(HeightMap& land, const RoadLine& r, float edge, float below) {
+  if (r.points.size() < 2 || land.resolution() < 2) return;
+  const int n = land.resolution();
+  const float size = land.size(), cell = size / (n - 1);
+  // flat to a little past the edge (a whole cell, so no slope of the land's mesh reaches under the road)
+  const float pad = std::max(cell * 1.05f, 0.6f);
+  edge = std::max(edge, pad + 0.5f);
+  auto grid = [&](float w) { return (w / size + 0.5f) * (n - 1); };
+  int x0 = std::max(0, static_cast<int>(std::floor(grid(r.lo.x - edge)))), x1 = std::min(n - 1, static_cast<int>(std::ceil(grid(r.hi.x + edge))));
+  int z0 = std::max(0, static_cast<int>(std::floor(grid(r.lo.y - edge)))), z1 = std::min(n - 1, static_cast<int>(std::ceil(grid(r.hi.y + edge))));
+  for (int gz = z0; gz <= z1; ++gz)
+    for (int gx = x0; gx <= x1; ++gx) {
+      float wx = (static_cast<float>(gx) / (n - 1) - 0.5f) * size, wz = (static_cast<float>(gz) / (n - 1) - 0.5f) * size;
+      float y, half, d = nearestOnRoad(r, wx, wz, y, half);
+      if (d >= half + edge) continue;
+      float f = 1 - smoothstep(half + pad, half + edge, d);
+      land.at(gx, gz) = land.at(gx, gz) * (1 - f) + (y - below) * f;
+    }
+}
+
+Mesh roadMesh(const RoadLine& r, int across) {
+  Mesh m;
+  const size_t rows = r.points.size();
+  if (rows < 2) return m;
+  across = std::max(2, across);
+  // the shape across: a low crown, two shallow ruts where the wheels go, the last 15% tucked down under the verge
+  auto profile = [](float u) {
+    float a = std::abs(u);
+    float rut = (a - 0.45f) / 0.11f;
+    float top = 0.006f + 0.016f * (1 - u * u) - 0.012f * std::exp(-rut * rut);
+    return top + (-0.07f - top) * smoothstep(0.85f, 1.0f, a);
+  };
+  float along = 0;
+  for (size_t i = 0; i < rows; ++i) {
+    Vec3 c = r.points[i];
+    Vec3 t = r.points[std::min(i + 1, rows - 1)] - r.points[i > 0 ? i - 1 : 0];
+    t.y = 0;
+    t = length(t) > 0 ? normalize(t) : Vec3(0, 0, 1);
+    Vec3 side(t.z, 0, -t.x);
+    if (i > 0) along += length(Vec3(c.x - r.points[i - 1].x, 0, c.z - r.points[i - 1].z));
+    for (int j = 0; j <= across; ++j) {
+      float u = -1 + 2.0f * j / across;
+      const float hw = i < r.halves.size() ? r.halves[i] : r.half;
+      m.positions.push_back(c + side * (u * hw) + Vec3(0, profile(u), 0));
+      m.uvs.push_back({u * hw, along});
+    }
+  }
+  const uint32_t w = static_cast<uint32_t>(across + 1);
+  for (uint32_t i = 0; i + 1 < rows; ++i)
+    for (uint32_t j = 0; j < w - 1; ++j) {
+      uint32_t a = i * w + j, b = a + w;
+      m.indices.insert(m.indices.end(), {a, b, a + 1, a + 1, b, b + 1});
+    }
+  // facing up: turn every triangle over if the first one faces down
+  Vec3 p0 = m.positions[m.indices[0]], p1 = m.positions[m.indices[1]], p2 = m.positions[m.indices[2]];
+  if (cross(p1 - p0, p2 - p0).y < 0)
+    for (size_t k = 0; k < m.indices.size(); k += 3) std::swap(m.indices[k + 1], m.indices[k + 2]);
+  m.computeNormals();
+  m.computeTangents();
+  return m;
+}
+
 }  // namespace loop

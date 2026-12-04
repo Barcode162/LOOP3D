@@ -29,6 +29,8 @@ void registerNature(Vm& vm) {
       if (length(p) > radius) continue;
       Vec3 w{c.x + p.x, 0, c.z + p.y};
       if (clearing > 0 && length(Vec2(w.x - clearAt.x, w.z - clearAt.z)) < clearing * (0.8f + 0.4f * rng.uniform())) continue;
+      // off the roads, the border ragged: a tuft may stand 0.3 m into one, and may be missing 0.3 m outside it
+      if (float gap = s.roadGap(w.x, w.z); gap < 0.3f && gap < 0.3f - 0.6f * rng.uniform()) continue;
       w.y = groundAt(s, w.x, w.z) - 0.02f;
       // taller and denser toward the middle of the patch, shorter at its edge
       float edge = 1 - 0.5f * smoothstep(radius * 0.6f, radius, length(p));
@@ -104,6 +106,7 @@ void registerNature(Vm& vm) {
       for (int i = 0; i < n; ++i) {
         float a2 = rng.uniform() * kTwoPi, r2 = radius * 0.25f * std::sqrt(rng.uniform());
         Vec3 at = cc + Vec3(std::cos(a2) * r2, 0, std::sin(a2) * r2);
+        if (s.roadGap(at.x, at.z) < 0.15f) continue;  // none on a road
         at.y = groundAt(s, at.x, at.z);
         auto p = flowerFn(a, s, at, kind, f32(a.num(-1, "size", 1)) * (0.75f + 0.5f * rng.uniform()), rng.next(), rng.uniform() * kTwoPi);
         parts.insert(parts.end(), p.begin(), p.end());

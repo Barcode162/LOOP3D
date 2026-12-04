@@ -52,6 +52,24 @@ class HeightMap {
   Vec2 gradientAt(float gx, float gz, float& h) const;
 };
 
+// A road over the land (the word `road`): its centre line through the points it was given (a smooth curve,
+// a point every `step` metres), each point at the height the road runs at: the land's, evened out along the
+// road over `even` metres so it climbs and falls gently. `half`: half its width.
+struct RoadLine {
+  std::vector<Vec3> points;
+  std::vector<float> halves;  // its half width at each point: `half`, wandering a little (no road is ruled straight)
+  float half = 1.75f;
+  Vec2 lo{0}, hi{0};  // its bounds on the ground, edges included
+};
+RoadLine roadLine(const HeightMap* land, const std::vector<Vec3>& through, float width, float step = 0.5f, float even = 6, uint32_t seed = 1);
+// How far (x, z) is outside the road's edge, in metres (negative: on the road).
+float roadGap(const RoadLine& r, float x, float z);
+// Levels the land under a road: flat across it (`below` under the road's top) to a little past its edges,
+// then easing back into the land over `edge` metres (a cutting on the uphill side, a bank on the downhill).
+void levelForRoad(HeightMap& land, const RoadLine& r, float edge, float below);
+// The road's top: crowned, two faint wheel ruts, its edges tucked down under the verge. uv: across, along (m).
+Mesh roadMesh(const RoadLine& r, int across = 16);
+
 // Points at least `spacing` apart over a square of `size` (centred),
 // kept where accept(x, z) says (Bridson).
 std::vector<Vec2> poissonDisk(float size, float spacing, uint32_t seed,

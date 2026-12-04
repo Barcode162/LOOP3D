@@ -59,6 +59,10 @@ struct Stage {
   Film film;
   std::vector<RenderRequest> renders;
   std::deque<HeightMap> terrains;  // a deque: physics keeps pointers into it
+  std::map<int, int> terrainDrawn;  // a terrain's number: the instance that draws it (one mesh; `road` redraws it)
+  std::vector<RoadLine> roads;      // the word `road`: plants made after one keep off it
+  // How far (x, z) is outside the nearest road's edge (negative: on one); very far with no roads.
+  float roadGap(float x, float z) const;
   struct Placed {
     int instance;
     Vec3 position{0}, scale{1};

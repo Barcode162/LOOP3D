@@ -1,0 +1,23 @@
+# dirt_road · an old country road of earth and rolled gravel: brown chips, larger stones standing proud,
+# dust gathered in the hollows, the whole road wandering paler and darker; for roads, tracks and wide paths
+# (road(points, material: "dirt_road")).
+#
+# kind: surface
+# place: test_ball("dirt_road", AT)
+# tags: road, gravel, dirt, track, path, ground, outdoor
+# size: land
+# seeds: 1 to 4
+# credit: J Production, made in Loop3D
+# licence: our own work, free for every J Production project
+# from: Swordbound, the Training Yard (2026-12-04)
+
+to dirt_road(seed: 1)
+  return surface("dirt road", seed: seed, tile: 2.4 m, project: "top", space: "world",
+    base: {color: rgb(0.33, 0.27, 0.2), color2: rgb(0.5, 0.42, 0.32), roughness: 0.9, roughness2: 0.85,
+           pattern: "cells", size: 2 cm, contrast: 1.2, sharp: 0.55, piece: 0.3, bump: 4 mm},
+    coat: {color: rgb(0.52, 0.43, 0.31), roughness: 0.95, cover: 0.3, facing: "any",
+           pattern: "noise", size: 12 cm, sharp: 0.3, sits: "low"},
+    coat2: {color: rgb(0.58, 0.55, 0.5), roughness: 0.7, cover: 0.14, facing: "any",
+            pattern: "cells", size: 4 cm, sharp: 0.9, sits: "high", bump: 5 mm},
+    vary: {large: 6 m, amount: 0.2, tint: rgb(0.36, 0.29, 0.21), small: 15 cm, small_amount: 0.1},
+    detail: {pattern: "speckle", size: 1.5 mm, bump: 0.5 mm, roughness: 0.08, tile: 20 cm, fade: 4 m})

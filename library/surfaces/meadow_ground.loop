@@ -1,0 +1,23 @@
+# meadow_ground · the ground of a grassy field seen from walking height: fine blades lying every way in three greens,
+# straw-dry drifts, a little bare soil showing low down, the whole field paler and darker in slow patches
+# For land (terrain(material: "meadow_ground")), lawns and verges. Laid from above, in the world, so hills meet without a seam.
+#
+# kind: surface
+# place: test_ball("meadow_ground", AT)
+# tags: grass, meadow, field, land, ground, outdoor, lawn
+# size: land
+# seeds: 1 to 4
+# credit: J Production, made in Loop3D
+# licence: our own work, free for every J Production project
+# from: Swordbound, the Training Yard (2026-12-04)
+
+to meadow_ground(seed: 1)
+  return surface("meadow ground", seed: seed, tile: 2.4 m, project: "top", space: "world",
+    base: {color: rgb(0.19, 0.29, 0.08), color2: rgb(0.36, 0.50, 0.14), roughness: 0.9, roughness2: 0.8,
+           pattern: "speckle", size: 2.4 cm, stretch: 2.6, contrast: 1.4, sharp: 0.55, piece: 0.2, bump: 5 mm},
+    coat: {color: rgb(0.56, 0.50, 0.28), roughness: 0.92, cover: 0.2, facing: "any",
+           pattern: "noise", size: 30 cm, sharp: 0.45, sits: "high"},
+    coat2: {color: rgb(0.27, 0.21, 0.14), roughness: 0.95, cover: 0.08, facing: "any",
+            pattern: "cells", size: 7 cm, sharp: 0.7, sits: "low"},
+    vary: {large: 12 m, amount: 0.3, tint: rgb(0.46, 0.46, 0.18), small: 12 cm, small_amount: 0.12},
+    detail: {pattern: "speckle", size: 3 mm, stretch: 3, bump: 0.8 mm, roughness: 0.1, tile: 24 cm, fade: 5 m})

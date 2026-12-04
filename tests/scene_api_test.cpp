@@ -288,6 +288,46 @@ TEST(forest_keeps_its_clearing_and_varies_its_trees) {
   CHECK(hi - lo > 0.2f);
 }
 
+// road: a smooth road through its points, the land levelled across it (and drawn again), its top facing
+// up, and the trees and grass made after it keeping off it (the grass a little ragged at its edge)
+TEST(road_levels_the_land_and_keeps_plants_off) {
+  Vm vm;
+  Stage st;
+  installStandardLibrary(vm);
+  installSceneApi(vm, st);
+  CHECK(vm.load("terrain size: 200, height: 30, seed: 4, erosion: no, detail: 129\n", "road.loop"));
+  const int landMesh = st.scene.instances[static_cast<size_t>(st.terrainDrawn.at(0))].mesh;
+  CHECK(vm.load("let r = road([vec(-60, 0, -20), vec(0, 0, 5), vec(60, 0, -10)], width: 4, material: \"soil\", verge: 0)\n"
+                "let on = on_road(vec(0, 0, 5))\nlet off = on_road(vec(0, 0, 40))\n", "road.loop"));
+  CHECK(st.roads.size() == 1);
+  CHECK(vm.global("on").b && !vm.global("off").b);
+  // the land drawn again from its new heights, the old drawing emptied
+  const int nowMesh = st.scene.instances[static_cast<size_t>(st.terrainDrawn.at(0))].mesh;
+  CHECK(nowMesh != landMesh && st.scene.meshes[static_cast<size_t>(landMesh)].positions.empty());
+  // level across the road, just under its top
+  const RoadLine& road = st.roads[0];
+  const HeightMap& land = st.terrains.back();
+  for (size_t i = 10; i + 10 < road.points.size(); i += 25) {
+    Vec3 c = road.points[i], t = normalize(Vec3(road.points[i + 1].x - c.x, 0, road.points[i + 1].z - c.z)), side(t.z, 0, -t.x);
+    for (float u : {-1.5f, 0.0f, 1.5f}) CHECK(std::fabs(land.height(c.x + side.x * u, c.z + side.z * u) - (c.y - 0.02f)) < 0.08f);
+  }
+  // its top faces up
+  const Mesh& top = st.scene.meshes[static_cast<size_t>(st.scene.instances.back().mesh)];
+  float up = 0;
+  for (const Vec3& n : top.normals) up += n.y;
+  CHECK(up / static_cast<float>(top.normals.size()) > 0.9f);
+  size_t before = st.scene.instances.size();
+  CHECK(vm.load("forest(kind: \"oak\", radius: 80, spacing: 5, seed: 3, detail: 0.3)\n", "road.loop"));
+  size_t trees = st.scene.instances.size();
+  CHECK(trees - before > 20);
+  CHECK(vm.load("grass(radius: 70, density: 2, seed: 5)\n", "road.loop"));
+  auto gapOf = [&](size_t i) { const Mat4& m = st.scene.instances[i].transform; return st.roadGap(m.m[3][0], m.m[3][2]); };
+  for (size_t i = before; i < trees; ++i) CHECK(gapOf(i) >= 1.5f);
+  float deepest = 1e9f;
+  for (size_t i = trees; i < st.scene.instances.size(); ++i) deepest = std::min(deepest, gapOf(i));
+  CHECK(deepest > -0.31f && deepest < 0.3f);  // ragged: tufts creep just over the edge, never into the middle
+}
+
 // Sitting: move_player(sitting: yes) keeps the player on a seat; a plain move_player ends it.
 TEST(the_player_can_sit) {
   Vm vm;
