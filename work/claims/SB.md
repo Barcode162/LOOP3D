@@ -8,5 +8,5 @@ touch:    projects/swordbound, engine/game, engine/anim/moves.h, engine/anim/mov
 pictures: no
 expected: 600
 started:  2026-12-03T10:11Z
-updated:  2026-12-03T23:20Z
-note:     P1 published: the Training Yard is live (#yard) and on the recording page; waiting for the owner to play it (the P1 gate); then P2. LOG: 2026-12-03 Swordbound P1 live: the Training Yard on the phone (grey hero, longsword combo from the tables, dummies, Thicket Boar), the fight kit's words, data tables on the web, step-in swings, keys run
+updated:  2026-12-04T00:30Z
+note:     Quality pass done and published: sharp, clean screen, icon controls and Interact, land, fence, boat. LOG: 2026-12-04 The owner's quality list: sharper picture, a clean screen (menu icon, no numbers), icon thumb buttons and a floating stick, an Interact button (usable), the yard in rolling hills with woods, meadow, a split-rail fence and a stone gate, Captain Rusk to talk to, a real boat (loft)

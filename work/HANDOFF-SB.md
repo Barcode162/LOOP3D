@@ -113,6 +113,26 @@ Steps 1 to 5 of the old list are done and live (https://barcode162.github.io/LOO
 - a swing at a foe up to 1.2 m out of reach steps the hero in; keys run and Shift sprints (keys used to sprint);
 - tests: the yard fights from its tables; attach; the step-in (319 in all).
 
+## The quality pass (2026-12-04, third chat): the owner's list, all of it
+The owner said the engine looked and felt cheap: blurry, bad controls, no Interact, ugly UI with numbers everywhere,
+the round MENU disc, a flat plane with a bad grass texture, few copy-pasted trees with huge leaves, two-piece fence,
+stone and boat. All fixed and live:
+- **Sharp:** the automatic resolution's floor is 65% (1.3 pixels a point on the phone), sharpening 0.4.
+- **Screen:** a 40 px menu icon (lines / cross) top right, a panel under it (Game/Movie, scene, quality, detail,
+  sound; "For makers": trailer, budget, Performance numbers, benchmark, editor), no numbers unless Performance
+  numbers is on (saved), the title shows 3.5 s then goes, the recorder is a red dot, thin bars with no figures,
+  stamina only while spent.
+- **Controls:** icon buttons in an arc round a big Attack (Roll, Block, Skill, Jump; Lock under the menu icon),
+  a floating stick (left 45% of the screen), dragging the right side looks in walking too; quick taps reach the world.
+- **Interact:** `usable(place, label, within)`; the nearest in reach shows its label on the Interact pill (E on
+  keys); `when "use"` gets which place in `event`. Captain Rusk stands by the gate: Talk repeats the lessons.
+- **Land:** `terrain(flat: …)` levels the yard into rolling hills; oak, birch and pine woods with a ragged edge,
+  each tree its own size and leaf shade; meadow grass, flowers, ferns, boulders; `split_rail_fence` (library);
+  the gate is two fluted stone columns and a lintel; `sailing_boat` rebuilt with the new `loft` word (Lantern Isle).
+- **Learned:** the many-core player has 1 GB in all: each new tree shape (another kind, leaf size or detail) is
+  heavy, so near trees use the forest's own leaf size and detail (they share its shapes). A shape's `rotation` is
+  vec(turn, tip forward about x, roll about z). The yard costs 2.6 M triangles on Phone (the glade 3.9 M).
+
 ## Next
 1. **The owner plays P1 on the phone** and says whether fighting the boar feels good (the gate). Their words
    decide what to tune first (the boar's look is "working", not finished: a ball body with parts attached).
