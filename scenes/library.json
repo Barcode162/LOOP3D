@@ -870,14 +870,14 @@
   "what": "a thick wool rug with a deep soft pile and a darker woven border band"
  },
  {
-  "about": "sailing_boat(at, turn) places one and gives it back; move_boat(boat, at, turn) moves the whole boat (its hull, deck, mast, sail and lamp together), rocking gently on the water.",
+  "about": "sailing_boat(at, turn) places one and gives it back; move_boat(boat, at, turn) moves the whole boat (hull, rig, sail and lamp together), bobbing gently on the water. Its bow points along -z at turn 0; the waterline is at `at`'s height. 5.2 m long.",
   "credit": "J Production, made in Loop3D",
-  "from": "The Lantern Isle (2026-11-06)",
+  "from": "The Lantern Isle (2026-11-06), rebuilt with a lofted hull for Swordbound's quality bar (2026-12-04)",
   "kind": "model",
   "licence": "our own work, free for every J Production project",
   "name": "sailing_boat",
   "place": "sailing_boat(at: AT)",
-  "what": "a small wooden boat with a mast, a sail and a lamp at its bow"
+  "what": "a small clinker-built sailing boat: lapped oak planks, a pointed bow and stern, thwarts, a mast with a gaff sail, a lamp at the bow"
  },
  {
   "about": "sculpture(at, kind, turn) stands it on `at`: about 0.2 m tall.",
@@ -1448,6 +1448,16 @@
   "name": "splashback",
   "place": "splashback(AT)",
   "what": "a tiled splashback between a worktop and the wall cupboards"
+ },
+ {
+  "about": "split_rail_fence(a, b, height, rails, span, seed) runs one from a to b, each post set on the land under it (so it climbs hills), rails passing through the posts; no two posts or rails alike. Gives back the fence (one group). Leave a gap by running two.",
+  "credit": "J Production, made in Loop3D",
+  "from": "Swordbound, the Training Yard (2026-12-04)",
+  "kind": "piece",
+  "licence": "our own work, free for every J Production project",
+  "name": "split_rail_fence",
+  "place": "split_rail_fence(AT, AT + vec(6, 0, 0))",
+  "what": "a post-and-rail fence of split oak: hewn posts that lean a little, rough rails between them, weathered grey to brown"
  },
  {
   "about": "stair_straight(at, rises, rise, going, width, tread, steel) stands it with `at` at the middle of the first rise's foot and climbs towards +z. One tread fewer than rises: the last rise meets the upper floor, which is rises x rise high and starts at the top tread's back edge. No risers, no rail.",

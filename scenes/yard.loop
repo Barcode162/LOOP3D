@@ -10,42 +10,80 @@ fog density: 0.004, top: 30, color: rgb(0.8, 0.85, 0.9)
 sound "birds", volume: 0.35
 sound "wind", volume: 0.15
 
-# ---- the land: grass all round, the yard's packed earth, a fence with its gap to the north
-ground 160, material: "grass"
-let earth = material(like: "soil", color: rgb(0.42, 0.33, 0.24), roughness: 0.95)
-box size: vec(26, 0.04, 24), at: vec(0, 0.02, 0), material: earth, collide: no
-let rail = material(like: "old wood")
-to fence_run(a, b)
-  let d = b - a
-  let n = round(length(d) / 2.6)
-  for i from 0 to n
-    let p = a + d * (i / n)
-    box size: vec(0.14, 1.2, 0.14), at: p + vec(0, 0.6, 0), material: rail
-  let mid = (a + b) / 2
-  let turn = atan(d.x, d.z)
-  for each y in [0.55, 1.0]
-    box size: vec(0.06, 0.1, length(d)), at: mid + vec(0, y, 0), turn: turn, material: rail
-fence_run(vec(-13, 0, 12), vec(-3, 0, 12))
-fence_run(vec(3, 0, 12), vec(13, 0, 12))
-fence_run(vec(-13, 0, -12), vec(-13, 0, 12))
-fence_run(vec(13, 0, -12), vec(13, 0, 12))
-fence_run(vec(-13, 0, -12), vec(-4, 0, -12))
-fence_run(vec(4, 0, -12), vec(13, 0, -12))
+# ---- the land: rolling hills, the yard levelled into them; trampled earth inside a split-rail fence
+let land = terrain(size: 420, height: 26, ridges: 0.3, seed: 9, erosion: yes, flat: 21, flat_edge: 30, material: "grass")
+to y_at(x, z)
+  return height_at(vec(x, 0, z))
+# the earth: one trodden floor inside the fence, its edge lost in the grass
+let earth = material(like: "soil", color: rgb(0.4, 0.32, 0.23), roughness: 0.95)
+cylinder(radius: 14.6, height: 0.03, at: vec(0, 0.012, 0), scale: vec(1, 1, 0.9), sides: 48, material: earth, collide: no)
 
-# trees round the field, and a few rocks
-for each t in [vec(-20, 0, -30), vec(-28, 0, -12), vec(22, 0, -26), vec(30, 0, -6), vec(-24, 0, 18), vec(26, 0, 20), vec(-8, 0, -40), vec(12, 0, -42)]
-  tree(kind: "oak", at: t, height: 9, variant: round(abs(t.x)) % 4)
-rock size: 1.2, at: vec(-9, 0, -24), seed: 3, material: "mossy stone"
-rock size: 0.8, at: vec(8, 0, -30), seed: 7, material: "mossy stone"
+# the fence round the yard, a gap to the north (to the field) and the gate's gap to the south
+use "split_rail_fence"
+split_rail_fence(vec(-13, 0, 12), vec(-3.2, 0, 12), seed: 1)
+split_rail_fence(vec(3.2, 0, 12), vec(13, 0, 12), seed: 2)
+split_rail_fence(vec(-13, 0, -12), vec(-13, 0, 12), seed: 3)
+split_rail_fence(vec(13, 0, 12), vec(13, 0, -12), seed: 4)
+split_rail_fence(vec(-13, 0, -12), vec(-4, 0, -12), seed: 5)
+split_rail_fence(vec(4, 0, -12), vec(13, 0, -12), seed: 6)
 
-# ---- the Spire Gate (a stand-in: two stone pillars and a lintel in the south fence's gap): where the hero stands up again
-let gate_stone = material(like: "stone", color: rgb(0.55, 0.53, 0.5))
+# ---- the woods: oak and birch round the field with a ragged edge, pines up on the hills behind
+forest kind: "oak", around: vec(0, 0, -6), radius: 56, spacing: 11, clearing: 27, clear_around: vec(0, 0, -6), seed: 4, leaf_size: 0.4, detail: 0.45
+forest kind: "birch", around: vec(0, 0, -6), radius: 56, spacing: 16, clearing: 25, clear_around: vec(0, 0, -6), seed: 7, leaf_size: 0.55, detail: 0.45
+forest kind: "pine", around: vec(0, 0, -6), radius: 105, spacing: 12, clearing: 48, clear_around: vec(0, 0, -6), seed: 11, leaf_size: 0.8, detail: 0.4
+# big trees close by (the forest's own trees, so no new shapes to hold: the many-core player has 1 GB in all): a spreading oak over the yard's corner, others round the field
+let near_trees = [["oak", -17, 4, 12.5, 1], ["oak", 18.5, -4, 11, 2], ["birch", -16, -17, 13, 3], ["oak", 16, -22, 10, 0], ["birch", 17.5, 14, 12, 1], ["oak", -19, 16, 9.5, 3]]
+for each t in near_trees
+  tree(t[0], at: vec(t[1], y_at(t[1], t[2]) - 0.2, t[2]), height: t[3], variant: t[4], leaf_size: 0.4 if t[0] == "oak" else 0.55, detail: 0.45)
+# bushes along the fence and the wood's edge
+seed(5)
+for i from 0 to 13
+  let side = -1 if i % 2 == 0 else 1
+  let x = side * random(14, 19)
+  let z = random(-14, 14)
+  tree("bush", at: vec(x, y_at(x, z) - 0.1, z), height: random(1.5, 2.6), variant: random_int(0, 3), leaves: "fresh leaves", leaf_size: 0.6, detail: 0.5)
+
+# ---- the meadow: grass all round the yard, thick at the fence and in the field, flowers in it, ferns at the wood's edge
+grass(around: vec(0, 0, 0), radius: 22, density: 5, height: 0.45, clearing: 11.5, seed: 3)
+grass(around: vec(0, 0, -6), radius: 46, density: 1.6, height: 0.65, clearing: 23, seed: 9)
+flowers(around: vec(0, 0, -20), radius: 16, count: 220, kinds: ["daisy", "daisy", "violet", "bluebell"], size: 1.4, seed: 6)
+flowers(around: vec(-8, 0, 18), radius: 7, count: 60, kinds: ["poppy", "daisy"], size: 1.3, seed: 8)
+seed(13)
+for i from 0 to 17
+  let a = random(0, 6.283)
+  let r = random(24, 30)
+  let x = sin(a) * r
+  let z = cos(a) * r - 6
+  fern(vec(x, 0, z), size: random(0.9, 1.5), seed: random_int(0, 3))
+
+# rocks: a few big mossy boulders half sunk in the field, smaller ones round them
+let boulder = material(like: "mossy stone", color: rgb(0.5, 0.5, 0.45))
+for each r in [[-9, -24, 1.6, 3], [-10.5, -22.6, 0.6, 4], [9, -30, 1.2, 7], [10.2, -28.8, 0.5, 8], [-22, -2, 2.2, 11], [21, 6, 1.4, 12], [6, 22, 1.0, 15], [-5.5, 24, 0.7, 16]]
+  rock size: r[2], at: vec(r[0], y_at(r[0], r[1]) - r[2] * 0.25, r[1]), seed: r[3], material: boulder
+
+# ---- the Spire Gate (a stand-in): two weathered stone columns on a worn step in the south fence's gap, a band of blue light between: where the hero stands up again
+let gate_stone = material(like: "ruin stone", color: rgb(0.6, 0.58, 0.54))
 let gate_glow = material(color: rgb(0.5, 0.7, 1.0), glow: rgb(0.5, 0.75, 1.0) * 30)
+box size: vec(6.2, 0.22, 1.6), at: vec(0, 0.1, 12.6), material: gate_stone, round: 0.06
 for each s in [-1, 1]
-  box size: vec(0.7, 4, 0.7), at: vec(s * 2.3, 2, 12.6), material: gate_stone, round: 0.05
-box size: vec(5.4, 0.6, 0.9), at: vec(0, 4.3, 12.6), material: gate_stone, round: 0.05
-box size: vec(3.8, 0.06, 0.06), at: vec(0, 3.9, 12.6), material: gate_glow, collide: no
+  box size: vec(1.0, 0.4, 1.0), at: vec(s * 2.3, 0.4, 12.6), material: gate_stone, round: 0.05
+  column(at: vec(s * 2.3, 0.58, 12.6), height: 3.6, radius: 0.32, seed: 2 if s < 0 else 5, material: gate_stone)
+use "lintel"
+lintel(vec(-2.3, 4.4, 12.6), vec(2.3, 4.4, 12.6), height: 0.5, depth: 0.9, material: gate_stone)
+box size: vec(3.6, 0.05, 0.05), at: vec(0, 3.95, 12.6), material: gate_glow, collide: no
 let gate = vec(0, 0, 9)
+
+# ---- Captain Rusk, by the gate: talk to him for the lessons again
+let rusk = person(at: vec(2.3, 0, 9.9), height: 1.84, facing: 220 deg,
+  skin: material(like: "skin", color: rgb(0.58, 0.42, 0.32)),
+  shirt: material(like: "leather", color: rgb(0.3, 0.2, 0.13)), trousers: material(like: "wool", color: rgb(0.22, 0.22, 0.24)))
+let rusk_spot = usable(vec(2.3, 0, 9.9), label: "Talk", within: 2.6)
+let lessons = ["Walk to a dummy. Tap Attack, or click, to swing. Keep going for a four-hit combo.", "Hold Block, or right click: it takes most of a hit. Roll with the Roll button, or F.", "The boar in the field chases where you were. Walk circles round it and its charge misses."]
+let lesson = 1
+when "use"
+  if event == rusk_spot
+    line "Captain Rusk", lessons[lesson]
+    lesson = (lesson + 1) % lessons.length
 
 # ---- the hero: the grey stand-in with the iron longsword (data: weapons.iron_longsword)
 let h = make_hero(gate, "iron_longsword", level: 1)
