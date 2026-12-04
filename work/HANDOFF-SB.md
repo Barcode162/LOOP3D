@@ -133,6 +133,16 @@ stone and boat. All fixed and live:
   heavy, so near trees use the forest's own leaf size and detail (they share its shapes). A shape's `rotation` is
   vec(turn, tip forward about x, roll about z). The yard costs 2.6 M triangles on Phone (the glade 3.9 M).
 
+## Ground and roads (2026-12-04, third chat): "the ground looks mushy, no real road"
+- **Ground:** three library surfaces laid from above in the world: `meadow_ground` (the land: blades in three greens,
+  straw drifts, soil low down), `trodden_earth` (the yard and footpaths: grit, pebbles, damp patches), `dirt_road`.
+  The old built-in `grass` pattern has nothing under 25 cm: that was the mush. Judge surfaces at `render.res` 1:
+  the test browser drops to half resolution and blurs everything.
+- **Roads:** `road(points, width, material, edge, even, level, verge, seed)` (engine/geometry/terrain.cpp: the line,
+  levelling, the crowned top with faint ruts; words_land.cpp: the word, the verge tufts, the land drawn again as a
+  new mesh with the old one emptied). Plants made after a road keep off it; `on_road(at, margin)` for single ones.
+  The yard: a dirt road from the Spire Gate south over the hills, a footpath from the field gap north into the woods.
+
 ## Next
 1. **The owner plays P1 on the phone** and says whether fighting the boar feels good (the gate). Their words
    decide what to tune first (the boar's look is "working", not finished: a ball body with parts attached).
