@@ -8,5 +8,5 @@ touch:    projects/swordbound, engine/game, engine/anim/moves.h, engine/anim/mov
 pictures: no
 expected: 600
 started:  2026-12-03T10:11Z
-updated:  2026-12-04T04:25Z
-note:     Ground and roads published (47e7947). LOG: 2026-12-04 The owner: the ground looks mushy, no real road. Crisp library ground surfaces (meadow_ground, trodden_earth, dirt_road); the word road (follows and levels the land, grassy wandering edges, plants keep off) and on_road; the yard gets a dirt road out of the gate over the hills and a footpath across the field (47e7947)
+updated:  2026-12-04T06:28Z
+note:     Sword in hand published (1fa0ad4). LOG: 2026-12-04 The owner: right click freezes the camera and steers the sword arm; a drawn stroke chooses the swing, power from speed; shapes and quick runs make specials. Right mouse = sword in hand, left = draw a stroke (8 ways, tap thrusts), circle left/right, square, U and slash runs (X, up-down-left-right) play seven specials from data; Block moves to Q; on the phone a swipe from Attack (1fa0ad4)
