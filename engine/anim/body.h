@@ -70,8 +70,12 @@ float fleshField(const std::vector<Flesh>& flesh, Vec3 p);
 // is pulled by the pieces it lies on (the nearest most, fading over each piece's blend) and, within a
 // piece, by its bones (the nearest most). Clothes over the skin are pulled as the skin under them is.
 void weighByFlesh(Mesh& mesh, const std::vector<Flesh>& flesh, const Skeleton& s);
-// The skin and its layers in the skeleton's rest space, each with its pulls.
+// The skin and its layers in the skeleton's rest space, each with its pulls. Over the standard human skeleton
+// the skin is a cage of rings smoothed onto the flesh (anim/cage.h); over any other, the flesh made into one
+// surface on a grid.
 std::vector<BodyPart> makeBody(const BodySpec& spec, const Skeleton& s);
+// Why makeBody could not use the cage for this body ("" when it could).
+std::string cageProblem(const BodySpec& spec, const Skeleton& s);
 
 class Rig {
  public:

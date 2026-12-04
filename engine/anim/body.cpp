@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "engine/anim/cage.h"
 #include "engine/anim/clip.h"
 #include "engine/anim/skeleton.h"
 #include "engine/anim/skin.h"
@@ -317,10 +318,90 @@ void weighByFlesh(Mesh& mesh, const std::vector<Flesh>& flesh, const Skeleton& s
 
 float fleshField(const std::vector<Flesh>& flesh, Vec3 p) { return Field(flesh)(p); }
 
+namespace {
+// The standard human's body the way a modeller makes one (anim/cage.h): the cage cast onto the sculpt, smoothed
+// and pressed onto it; clothes from the cage's faces under each layer's covers, pressed onto the skin grown by
+// their thickness, with a hem; the skin left out deep under them. Nothing when the skeleton is not the human's.
+std::vector<BodyPart> cageBody(const BodySpec& spec, const Skeleton& s, std::string* why) {
+  std::vector<Flesh> solid;
+  for (const Flesh& f : spec.flesh)
+    if (!f.carve) solid.push_back(f);
+  const Field sculpt(solid);
+  // the eyeballs (the layer named "eyes", a ball each) and the lids' shell just over them
+  float eyeR = 0;
+  for (const Layer& l : spec.layers)
+    if (l.name == "eyes" && !l.flesh.empty()) eyeR = l.flesh[0].ra;
+  const std::vector<Transform> rest = Pose::rest(s).world(s, Transform());
+  std::vector<Vec3> eyes;
+  for (const char* n : {"left_eye", "right_eye"})
+    if (int b = s.find(n); b >= 0) eyes.push_back(rest[static_cast<size_t>(b)].position);
+  // read on the left side only, so the two sides come out mirror images to the last digit (melting the pieces
+  // in order is not quite the same from the right)
+  const FieldFn field = [&](Vec3 p) {
+    p.x = -std::fabs(p.x);
+    float d = sculpt(p);
+    if (eyeR > 0)
+      for (Vec3 e : eyes) d = smin(d, length(p - e) - (eyeR + 0.0025f), 0.002f);
+    return d;
+  };
+  const EditMesh cage = buildCage(field, s, eyeR, why);
+  if (cage.faceCount() == 0) return {};
+  // as many smoothings as the skin's triangles allow (each makes four faces of one)
+  auto levelsFor = [&](size_t faces, int triangles) {
+    int l = 1;
+    while (l < 3 && faces * 2 * (size_t(1) << (2 * (l + 1))) <= static_cast<size_t>(triangles)) ++l;
+    return l;
+  };
+  std::vector<const Layer*> hiding;
+  for (const Layer& l : spec.layers)
+    if (l.hides && l.flesh.empty() && !l.covers.empty()) hiding.push_back(&l);
+  auto under = [&](Vec3 p) {
+    for (const Layer* l : hiding)
+      if (coverField(l->covers, p) < 0) return true;
+    return false;
+  };
+  std::vector<BodyPart> parts;
+  {
+    const EditMesh seen = withoutCovered(cage, under);
+    Mesh m = smoothOnto(seen, field, levelsFor(seen.faceCount(), spec.triangles)).toMesh();
+    finish(m);
+    parts.push_back({"skin", std::move(m)});
+  }
+  for (const Layer& l : spec.layers) {
+    Mesh m;
+    if (!l.flesh.empty()) {
+      // its own shape (the eyes): as before, from its own flesh
+      const Field own(l.flesh);
+      FieldOptions fo;
+      fo.cell = spec.cell;
+      m = meshField([&](Vec3 p) { return own(p); }, own.box(), fo);
+      simplifyTo(m, l.triangles, spec.cell * 0.3f);
+      FleshPulls(l.flesh, s).weigh(m);
+    } else {
+      size_t under = 0;
+      for (const EditMesh::Face& f : cage.faces)
+        if (f.alive && coverField(l.covers, cage.points[f.corners[0].point].pos) < 0) ++under;
+      if (under == 0) continue;
+      m = clothOver(cage, field, [&](Vec3 p) { return coverField(l.covers, p); }, l.thickness, levelsFor(under, l.triangles));
+    }
+    finish(m);
+    parts.push_back({l.name, std::move(m)});
+  }
+  return parts;
+}
+}  // namespace
+
+std::string cageProblem(const BodySpec& spec, const Skeleton& s) {
+  std::string why;
+  if (cageBody(spec, s, &why).empty() && why.empty()) why = "no cage";
+  return why;
+}
+
 std::vector<BodyPart> makeBody(const BodySpec& spec, const Skeleton& s) {
   std::vector<BodyPart> parts;
   const Field body(spec.flesh);
   if (!body.box().valid()) return parts;
+  if (std::vector<BodyPart> caged = cageBody(spec, s, nullptr); !caged.empty()) return caged;
   FieldOptions fo;
   fo.cell = spec.cell;
   // every point pulled by the bones of the flesh it lies on; clothes as the skin under them

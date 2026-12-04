@@ -37,9 +37,17 @@ Sources: [High Poly Head use](https://forums.nexusmods.com/topic/11497688-how-to
 
 ## 3. The new human, in parts (each shown on the phone)
 
-1. **The base:** one body and head mesh with proper loops. *The owner chooses:* the CC0 MakeHuman base mesh
-   (with its eyes, teeth and tongue; free to use, credited) taken in as our own library entry, or a base mesh
-   written from scratch.
+1. **The base** *(done 2026-12-04; the owner chose our own, nothing copied, no credit owed)*: the skin is a
+   cage of four-sided faces in rings (`anim/cage.h`), written from scratch: rings round the trunk (20 points),
+   each leg (12), arm (10), finger (4) and the neck, a hand with a palm, four fingers and a thumb, and on the
+   head rows and columns with a loop round each eye (lids that close on the eyeball) and round the mouth (the
+   lips meet on one line). Each point is cast from inside the body onto the sculpt (`human_body.loop`), then the
+   cage is smoothed (Catmull-Clark) and pressed onto the sculpt at each step: a retopology made every time from
+   the skeleton and the sculpt. Weights are painted ring by ring (a joint's ring half with each bone), so no
+   point is pulled by a bone it has nothing to do with. Clothes and hair are the same cage over the skin, cut
+   on a smooth line with turned hems; the skin hidden under them is left out. Left for later parts: the ears
+   are still flaps and the face still a mannequin's (part 4, by moving cage points), the eyes have no white
+   yet (part 4), and a crowd needs a lighter level (about 46,000 triangles a person now).
 2. **The bones:** the standard skeleton fitted to it, twist bones in the forearms, upper arms and thighs; weights
    stored with the mesh; clothes copy them.
 3. **Shape sliders:** height, build and face as morphs on the one mesh.

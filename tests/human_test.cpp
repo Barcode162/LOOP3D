@@ -3,8 +3,11 @@
 // past its length; a turn to look behind is shared from the eyes down to the feet.
 #include <cmath>
 #include <cstdio>
+#include <algorithm>
 #include <functional>
+#include <map>
 #include <string>
+#include <tuple>
 
 #include "engine/anim/body.h"
 #include "engine/anim/clip.h"
@@ -163,6 +166,10 @@ TEST(the_skin_is_pulled_only_by_the_bones_under_it) {
       const float t = std::clamp(dot(x - a, ab) / std::max(1e-10f, lengthSq(ab)), 0.0f, 1.0f);
       return length(x - (a + ab * t));
     };
+    auto trunk = [&](int b) {
+      const std::string& n = h.bones[static_cast<size_t>(b)].name;
+      return n == "hips" || n == "spine" || n == "spine_2" || n == "chest" || n == "upper_chest";
+    };
     int strays = 0;
     std::string worst;
     for (auto [placed, bend] : p.body) {
@@ -170,8 +177,8 @@ TEST(the_skin_is_pulled_only_by_the_bones_under_it) {
       const Mesh& m = st.scene.meshes[static_cast<size_t>(st.scene.instances[static_cast<size_t>(st.placed[static_cast<size_t>(placed)].instance)].mesh)];
       for (size_t v = 0; v < m.positions.size(); ++v)
         for (int k = 0; k < 8 && m.pulls[v].pull[k] > 0; ++k)
-          // the hips' bone is short, and the pelvis round it wide: it may reach further
-          if (m.pulls[v].pull[k] > 0.1f && far(m.pulls[v].bone[k], m.positions[v]) > (h.bones[m.pulls[v].bone[k]].name == "hips" ? 0.3f : 0.22f))
+          // the trunk's bones run up its middle, and the trunk is wide: they may reach out to the armpits and hips
+          if (m.pulls[v].pull[k] > 0.1f && far(m.pulls[v].bone[k], m.positions[v]) > (trunk(m.pulls[v].bone[k]) ? 0.3f : 0.22f))
             ++strays, worst = h.bones[m.pulls[v].bone[k]].name;
     }
     if (strays) std::printf("    %d pulls from far bones (one: %s)\n", strays, worst.c_str());
@@ -196,6 +203,96 @@ TEST(the_skin_is_pulled_only_by_the_bones_under_it) {
     };
     CHECK(pullOf(nose, "head") > 0.95f);
     CHECK(pullOf(tip, "left_index_3") > 0.8f);
+  });
+  CHECK(ran);
+}
+
+TEST(the_skin_is_a_cage_of_rings_smoothed_onto_the_flesh) {
+  // the standard human's skin is made the way a modeller makes one (anim/cage.h): so its two sides are mirror
+  // images, bone for bone; its triangles are well shaped (no slivers, which shade and bend badly); and each
+  // eye has the opening its lids close round
+  bool ran = false;
+  play("person(at: vec(0, 0, 0), facing: 0)\n", 0.05f, nullptr, [&](const Stage& st) {
+    ran = true;
+    const Stage::Person& p = st.people[0];
+    const Skeleton& h = p.rig->skeleton();
+    const Mesh& skin = st.scene.meshes[static_cast<size_t>(st.scene.instances[static_cast<size_t>(st.placed[static_cast<size_t>(p.body[0].first)].instance)].mesh)];
+    // mirror images: every point has its twin across the middle (within half a millimetre: pressing onto the
+    // flesh rounds each side a little differently), pulled by the twin bones as much
+    std::map<std::tuple<int, int, int>, std::vector<size_t>> at;
+    auto cell = [](Vec3 x) { return std::make_tuple(static_cast<int>(std::floor(x.x * 1e3f)), static_cast<int>(std::floor(x.y * 1e3f)), static_cast<int>(std::floor(x.z * 1e3f))); };
+    for (size_t v = 0; v < skin.positions.size(); ++v) at[cell(skin.positions[v])].push_back(v);
+    auto unlikeness = [&](size_t v, size_t t) {
+      float most = 0;
+      for (int k = 0; k < 8 && skin.pulls[v].pull[k] > 0; ++k) {
+        const int b = skin.pulls[v].bone[k], twin = h.bones[static_cast<size_t>(b)].mirror >= 0 ? h.bones[static_cast<size_t>(b)].mirror : b;
+        float w = 0;
+        for (int j = 0; j < 8; ++j)
+          if (skin.pulls[t].pull[j] > 0 && skin.pulls[t].bone[j] == twin) w += skin.pulls[t].pull[j];
+        most = std::max(most, std::fabs(w - skin.pulls[v].pull[k]));
+      }
+      return most;
+    };
+    // the twin: of the points at the mirror place, the one pulled most alike
+    auto twinOf = [&](size_t v) -> long {
+      const Vec3 x(-skin.positions[v].x, skin.positions[v].y, skin.positions[v].z);
+      const auto [i, j, k] = cell(x);
+      long best = -1;
+      for (int a = -1; a <= 1; ++a)
+        for (int b = -1; b <= 1; ++b)
+          for (int c = -1; c <= 1; ++c)
+            if (auto it = at.find({i + a, j + b, k + c}); it != at.end())
+              for (size_t u : it->second)
+                if (length(skin.positions[u] - x) < 5e-4f && (best < 0 || unlikeness(v, u) < unlikeness(v, static_cast<size_t>(best)))) best = static_cast<long>(u);
+      return best;
+    };
+    int lonely = 0, unlike = 0;
+    for (size_t v = 0; v < skin.positions.size(); ++v) {
+      const long t = twinOf(v);
+      if (t < 0) ++lonely;
+      else if (unlikeness(v, static_cast<size_t>(t)) > 0.02f) ++unlike;
+    }
+    // and no two points pressed onto one place (where they are, the skin is folded)
+    int piled = 0;
+    for (size_t v = 0; v < skin.positions.size(); ++v) {
+      const auto [i, j, k] = cell(skin.positions[v]);
+      for (int a = -1; a <= 1; ++a)
+        for (int b = -1; b <= 1; ++b)
+          for (int c = -1; c <= 1; ++c)
+            if (auto it = at.find({i + a, j + b, k + c}); it != at.end())
+              for (size_t u : it->second)
+                if (u > v && length(skin.positions[u] - skin.positions[v]) < 3e-4f) ++piled;
+    }
+    std::printf("    %zu points, %d without a twin, %d pulled unlike their twin, %d on top of another\n", skin.positions.size(), lonely, unlike, piled);
+    CHECK(lonely == 0);
+    CHECK(unlike == 0);
+    CHECK(piled == 0);  // no two points pressed onto one place (a fold)
+    // well shaped: all but 2 in 100 triangles have every corner wider than 15 degrees (most of those are round
+    // the ears, which the face's own step gives a shape of their own)
+    int sliver = 0;
+    const size_t tris = skin.indices.size() / 3;
+    for (size_t t = 0; t < tris; ++t) {
+      const Vec3 a = skin.positions[skin.indices[3 * t]], b = skin.positions[skin.indices[3 * t + 1]], c = skin.positions[skin.indices[3 * t + 2]];
+      auto corner = [](Vec3 o, Vec3 p, Vec3 q) { return std::acos(std::clamp(dot(normalize(p - o), normalize(q - o)), -1.0f, 1.0f)); };
+      if (std::min({corner(a, b, c), corner(b, c, a), corner(c, a, b)}) < 15 * kPi / 180) ++sliver;
+    }
+    std::printf("    %zu triangles, %d with a corner under 15 degrees\n", tris, sliver);
+    CHECK(sliver < static_cast<int>(tris / 50));
+    // the eyes' openings: edges with a face on one side only, close round each eye
+    std::map<std::pair<uint32_t, uint32_t>, int> uses;
+    for (size_t t = 0; t < tris; ++t)
+      for (int e = 0; e < 3; ++e) {
+        const uint32_t a = skin.indices[3 * t + e], b = skin.indices[3 * t + (e + 1) % 3];
+        uses[{std::min(a, b), std::max(a, b)}] += 1;
+      }
+    const std::vector<Transform> rest = Pose::rest(h).world(h, Transform());
+    for (const char* eye : {"left_eye", "right_eye"}) {
+      const Vec3 e = rest[static_cast<size_t>(h.find(eye))].position;
+      int rim = 0;
+      for (auto& [edge, n] : uses)
+        if (n == 1 && length(skin.positions[edge.first] - e) < 0.02f) ++rim;
+      CHECK(rim > 16);
+    }
   });
   CHECK(ran);
 }

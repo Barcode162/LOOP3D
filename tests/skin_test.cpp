@@ -118,7 +118,9 @@ TEST(skin_rest_pose_leaves_every_point_where_it_was) {
   }
 }
 
-TEST(skin_no_point_moves_farther_than_its_bones_do) {
+// Bent by dual quaternions (skin.h), a joint's skin swings a little wider than any one of its bones would carry
+// it (that is how it keeps its volume), but never far: here at most a fifth of the tube's thickness.
+TEST(skin_no_point_moves_much_farther_than_its_bones_do) {
   Mesh m = tubeMesh(0.05f, 0.9f);
   Skeleton s = chain(3, 0.3f);
   const std::vector<Transform> rest = Pose::rest(s).world(s, Transform());
@@ -128,25 +130,27 @@ TEST(skin_no_point_moves_farther_than_its_bones_do) {
   const std::vector<Mat4> bones = bendMatrices(Mat4(), rest, pose.world(s, Transform()));
   Mesh out;
   bend(m, bones, out);
-  float most = 0;
+  float most = 0, over = 0;
   for (size_t i = 0; i < m.positions.size(); ++i) {
     float farthest = 0;  // how far the bone that carries it farthest would carry it alone
     for (int k = 0; k < 8 && m.pulls[i].pull[k] > 0; ++k)
       farthest = std::max(farthest, length(bones[m.pulls[i].bone[k]].point(m.positions[i]) - m.positions[i]));
     const float moved = length(out.positions[i] - m.positions[i]);
-    CHECK(moved <= farthest + 1e-5f);
+    over = std::max(over, moved - farthest);
     most = std::max(most, moved);
     CHECK_NEAR(length(out.normals[i]), 1, 1e-4);
   }
+  std::printf("     the farthest past its bones: %.2f mm\n", over * 1000);
+  CHECK(over < 0.01f);
   CHECK(most > 0.2f);  // and it did bend
   // the foot of the tube follows the first bone, which did not move
   for (size_t i = 0; i < m.positions.size(); ++i)
     if (m.positions[i].y < 0.1f) CHECK_NEAR(length(out.positions[i] - m.positions[i]), 0, 1e-5);
 }
 
-TEST(skin_a_tube_bent_90_degrees_keeps_this_much_of_its_volume) {
-  // The figure the helper bones (T-B2) must beat: linear blend alone, a tube
-  // of radius 5 cm bent to a right angle at a joint, pulls as `weigh` makes them.
+TEST(skin_a_tube_bent_90_degrees_keeps_its_volume) {
+  // A tube of radius 5 cm bent to a right angle at a joint, pulls as `weigh` makes them. Linear blending alone
+  // kept 0.929 of it (the elbow pinched); bending by dual quaternions keeps it all.
   Mesh m = tubeMesh(0.05f, 0.6f);
   Skeleton s = chain(2, 0.3f);
   const std::vector<Transform> rest = Pose::rest(s).world(s, Transform());
@@ -155,7 +159,7 @@ TEST(skin_a_tube_bent_90_degrees_keeps_this_much_of_its_volume) {
   bend(m, bendMatrices(Mat4(), rest, bentAt(s, 1, 90 * kDeg).world(s, Transform())), out);
   const float kept = std::fabs(out.volume()) / std::fabs(m.volume());
   std::printf("     a tube bent 90 degrees keeps %.4f of its volume\n", kept);
-  CHECK_NEAR(kept, 0.929, 0.004);
+  CHECK(kept > 0.99f);
   // no gap: every triangle is still there
   CHECK(out.indices == m.indices);
 }
