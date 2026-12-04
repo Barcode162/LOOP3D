@@ -110,5 +110,18 @@ if (fs.existsSync(loop)) {
   try { execFileSync(loop, ['check', f], { stdio: 'pipe' }); } catch (e) { failed++; console.log('FAIL the engine refuses the edited script:\n' + script + '\n' + String(e.stdout) + String(e.stderr)); }
 }
 
+// the desktop app (docs/DESKTOP.md): the card the browser installs from, its icons, the editor's link to it
+{
+  const root = path.join(__dirname, '..');
+  const card = JSON.parse(fs.readFileSync(path.join(root, 'web/app/app.webmanifest'), 'utf8'));
+  eq([card.name, card.start_url, card.scope, card.display], ['Loop3D', './editor.html', './', 'standalone'], 'app card: name, start, scope, own window');
+  const pngSize = (f) => { const b = fs.readFileSync(f); return b.toString('latin1', 1, 4) === 'PNG' ? b.readUInt32BE(16) + 'x' + b.readUInt32BE(20) : 'not a png'; };
+  for (const icon of card.icons) eq(pngSize(path.join(root, 'web', icon.src)), icon.sizes, 'app icon ' + icon.src + ' is the size its card says');
+  eq(card.icons.some((i) => i.purpose === 'any' && i.sizes === '512x512') && card.icons.some((i) => i.purpose === 'maskable'), true, 'app card: a 512 icon and a maskable one');
+  const page = fs.readFileSync(path.join(root, 'web/editor/editor.html'), 'utf8');
+  eq(page.includes('<link rel="manifest" href="app.webmanifest">'), true, 'the editor links the app card');
+  eq(fs.readFileSync(path.join(root, 'tools/build_site.sh'), 'utf8').includes('cp web/app/app.webmanifest site/'), true, 'the site build carries the app card');
+}
+
 console.log(checks + ' editor source checks, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

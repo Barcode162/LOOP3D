@@ -33,6 +33,8 @@ fi
 cp web/index.html web/loop_ui.js web/isolate.js site/
 cp web/editor/editor.html site/editor.html
 mkdir -p site/editor && cp web/editor/*.js web/editor/*.css site/editor/
+# the desktop app: its card (start: the editor) and icons (tools/app_icons.py; docs/DESKTOP.md)
+cp web/app/app.webmanifest site/ && mkdir -p site/app && cp web/app/icon-*.png site/app/
 # stamp the build (benchmarks record which build they ran) and the tracker's link
 stamp="$(git rev-parse --short HEAD 2>/dev/null || echo dev) $(date -u +%F)"
 # build.stamp: false in a project.json leaves the pages unstamped
