@@ -2,6 +2,7 @@
 // wears (anim/body.h), and every person standing on the library's standard human (words_people.cpp).
 #include <cmath>
 #include <map>
+#include <string>
 #include <utility>
 
 #include "engine/anim/body.h"
@@ -54,8 +55,8 @@ TEST(body_skin_is_one_surface_and_cloth_lies_over_it) {
   BodySpec spec;
   spec.cell = 0.01f;
   spec.triangles = 3000;
-  spec.flesh = {{Vec3(0, 0.5f, 0), Vec3(0, 1.1f, 0), 0.15f, 0.13f, 1, 0.7f, 0.03f, false},
-                {Vec3(0.2f, 0.9f, 0), Vec3(0.55f, 1.0f, 0), 0.05f, 0.04f, 1, 1, 0.04f, false}};
+  spec.flesh = {{Vec3(0, 0.5f, 0), Vec3(0, 1.1f, 0), 0.15f, 0.13f, 1, 0.7f, 0.03f, false, {}, {}},
+                {Vec3(0.2f, 0.9f, 0), Vec3(0.55f, 1.0f, 0), 0.05f, 0.04f, 1, 1, 0.04f, false, {}, {}}};
   Layer shirt;
   shirt.name = "shirt", shirt.thickness = 0.01f, shirt.triangles = 1500;
   shirt.covers = {{Vec3(0, 0.6f, 0), Vec3(0, 1.05f, 0), 0.2f}};
@@ -100,8 +101,9 @@ TEST(every_person_is_the_standard_human_with_hands_and_feet_where_they_go) {
   }
   for (int i = 0; i < 60; ++i) st.update(1.0f / 60);
   const Stage::Person& per = st.people[0];
-  // its skin and clothes: skin, shirt, trousers, shoes, hair, eyes, each bent by its own copy of the bones
-  CHECK(per.body.size() == 6);
+  // its skin and clothes: skin, shirt, trousers, shoes, hair, brows; and its face's own parts: the eyes' whites,
+  // irises, pupils and corneas, the lashes, teeth, gums and tongue; each bent by its own copy of the bones
+  CHECK(per.body.size() == 14);
   const anim::Skeleton& human = st.skeletons.at("human");
   CHECK(human.bones.size() >= 67);
   CHECK(per.bones.size() == human.bones.size());
@@ -111,8 +113,13 @@ TEST(every_person_is_the_standard_human_with_hands_and_feet_where_they_go) {
   std::vector<Transform> w = per.animator->world();
   auto walker = [&](const char* n) { return w[static_cast<size_t>(per.skeleton->find(n))].position; };
   (void)joint;
-  CHECK(length(bone("right_hand") - walker("right wrist")) < 0.03f);
-  CHECK(length(bone("left_hand") - walker("left wrist")) < 0.03f);
+  // a resting hand reaches the way the walker's does, as far as its own (longer) arm goes; the feet stand
+  // where the walker's do
+  for (const char* side : {"right", "left"}) {
+    const Vec3 walkerArm = walker((std::string(side) + " wrist").c_str()) - walker((std::string(side) + " shoulder").c_str());
+    const Vec3 bodyArm = bone((std::string(side) + "_hand").c_str()) - bone((std::string(side) + "_upper_arm").c_str());
+    CHECK(dot(normalize(walkerArm), normalize(bodyArm)) > std::cos(0.1f));
+  }
   CHECK(length(bone("right_foot") - walker("right ankle")) < 0.03f);
   CHECK(length(bone("left_foot") - walker("left ankle")) < 0.03f);
   // the bones' matrices are numbers, and the skin stands where the person does

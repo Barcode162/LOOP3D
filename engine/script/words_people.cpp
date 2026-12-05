@@ -1,5 +1,7 @@
 // The world words: people (registered by installSceneApi, scene_api.cpp).
+#include <algorithm>
 #include <filesystem>
+#include <map>
 
 #include "engine/anim/body.h"
 #include "engine/core/file.h"
@@ -20,6 +22,10 @@ struct HumanKit {
   anim::Skeleton skeleton;
   std::vector<anim::BodyPart> parts;
   std::vector<Mat4> restInverse;
+  // the sculpt it was made from, and each of its shapes' morphs at either end ("weight+", "nose-"), made the
+  // first time a person takes that shape
+  anim::BodySpec spec;
+  std::map<std::string, anim::Morph> morphs;
 };
 
 float numberIn(Vm& vm, Table* t, const char* k, float otherwise, const std::string& what) {
@@ -56,9 +62,30 @@ std::vector<anim::Flesh> fleshFrom(Vm& vm, Value* v, const std::string& what) {
     else vm.fail(w + " needs `r`: its radius at each end, like r: [0.1, 0.08]");
     f.wide = numberIn(vm, t, "wide", 1, w), f.deep = numberIn(vm, t, "deep", 1, w), f.blend = numberIn(vm, t, "blend", 0.02f, w);
     f.carve = yesIn(t, "carve", false);
+    // how it follows the body's shapes: its size times the first number at -1, times the second at 1
+    if (Value* sv = t->find("shape")) {
+      Table* st = sv->as<Table>();
+      if (!st) vm.fail(w + ": `shape` should be a table, like shape: {weight: [0.9, 1.25]}");
+      for (const auto& [name, value] : st->entries) {
+        List* two = value.as<List>();
+        if (!two || two->items.size() != 2 || !two->items[0].isNumber() || !two->items[1].isNumber() || two->items[0].n <= 0 || two->items[1].n <= 0)
+          vm.fail(w + ": its shape `" + name + "` should be two sizes, at -1 and at 1, like [0.9, 1.25]");
+        f.shapes.push_back({name, Vec2(static_cast<float>(two->items[0].n), static_cast<float>(two->items[1].n))});
+      }
+    }
+    // the bones it goes with, by name (a twin goes with the twin bones: left_ for right_)
+    if (Value* bv = t->find("bones")) {
+      List* bl = bv->as<List>();
+      if (bl) {
+        for (const Value& b : bl->items) f.bones.push_back(vm.show(b));
+      } else f.bones.push_back(vm.show(*bv));
+    }
     out.push_back(f);
     if (yesIn(t, "both", false)) {
       f.a = twinOf(f.a), f.b = twinOf(f.b);
+      for (std::string& b : f.bones)
+        if (b.rfind("left_", 0) == 0) b = "right_" + b.substr(5);
+        else if (b.rfind("right_", 0) == 0) b = "left_" + b.substr(6);
       out.push_back(f);
     }
   }
@@ -105,7 +132,7 @@ anim::BodySpec bodySpecFrom(Vm& vm, const Value& v) {
   return spec;
 }
 
-const HumanKit& humanKit(Vm& vm) {
+HumanKit& humanKit(Vm& vm) {
   static HumanKit kit;
   Stage& s = stageOf(vm);
   const std::string lib = findLibrary(s.folder);
@@ -140,11 +167,22 @@ const HumanKit& humanKit(Vm& vm) {
   });
   kit.skeleton = it->second;
   kit.parts = anim::makeBody(spec, kit.skeleton);
+  kit.spec = spec;
+  kit.morphs.clear();
   const std::vector<Transform> rest = anim::Pose::rest(kit.skeleton).world(kit.skeleton, Transform());
   kit.restInverse.clear();
   for (const Transform& r : rest) kit.restInverse.push_back(r.matrix().inverse());
   kit.key = key;
   return kit;
+}
+
+// One of the standard human's shapes at one end (`up`: at 1, else at -1), made once.
+const anim::Morph& morphOf(HumanKit& kit, const std::string& name, bool up) {
+  const std::string key = name + (up ? "+" : "-");
+  auto it = kit.morphs.find(key);
+  if (it == kit.morphs.end())
+    it = kit.morphs.emplace(key, anim::morphTo(kit.parts, kit.spec, anim::shaped(kit.spec, {{name, up ? 1.0f : -1.0f}}), kit.skeleton)).first;
+  return it->second;
 }
 
 // The eyes: dark, wet and bright where the light catches them.
@@ -158,6 +196,28 @@ int ownMaterial(Stage& s, const char* name, const char* like, Vec3 colour, float
   m.name = name;
   m.baseColor = Vec3(srgbToLinear(colour.x), srgbToLinear(colour.y), srgbToLinear(colour.z));
   if (roughness >= 0) m.roughness = roughness;
+  s.scene.materials.push_back(m);
+  return static_cast<int>(s.scene.materials.size() - 1);
+}
+
+// The face's materials (engine/anim/face.h), made once a scene: the eye's white (moist, light passing into
+// it), the iris (brown) and pupil, the cornea (clear, a little denser than water), the lashes, the teeth (a
+// little light under their enamel), the gums and the tongue (wet, light under them).
+int faceMaterial(Stage& s, const char* name) {
+  for (size_t i = 0; i < s.scene.materials.size(); ++i)
+    if (s.scene.materials[i].name == name) return static_cast<int>(i);
+  Material m;
+  m.name = name;
+  auto colour = [](float r, float g, float b) { return Vec3(srgbToLinear(r), srgbToLinear(g), srgbToLinear(b)); };
+  const std::string n = name;
+  if (n == "eye white") m.baseColor = colour(0.9f, 0.87f, 0.83f), m.roughness = 0.3f, m.subsurface = 0.4f, m.subsurfaceColor = {1, 0.55f, 0.5f};
+  else if (n == "iris") m.baseColor = colour(0.46f, 0.3f, 0.16f), m.roughness = 0.5f;
+  else if (n == "pupil") m.baseColor = colour(0.015f, 0.012f, 0.01f), m.roughness = 0.5f;
+  else if (n == "cornea") m.baseColor = Vec3(1), m.transmission = 1, m.roughness = 0, m.ior = 1.376f;
+  else if (n == "lash") m.baseColor = colour(0.035f, 0.028f, 0.024f), m.roughness = 0.85f, m.specular = 0.1f;
+  else if (n == "tooth") m.baseColor = colour(0.9f, 0.87f, 0.78f), m.roughness = 0.22f, m.subsurface = 0.3f, m.subsurfaceColor = {1, 0.85f, 0.7f}, m.clearcoat = 0.4f;
+  else if (n == "gum") m.baseColor = colour(0.78f, 0.42f, 0.42f), m.roughness = 0.3f, m.subsurface = 0.5f;
+  else if (n == "tongue") m.baseColor = colour(0.76f, 0.4f, 0.4f), m.roughness = 0.38f, m.subsurface = 0.6f;
   s.scene.materials.push_back(m);
   return static_cast<int>(s.scene.materials.size() - 1);
 }
@@ -179,6 +239,9 @@ void registerPeople(Vm& vm) {
     per.animator->lift = f32(a.num(-1, "lift", 0));
     Stage* sp = &s;
     per.animator->ground = [sp](float x, float z) { return sp->terrains.empty() ? sp->world.groundHeight : sp->terrains.back().height(x, z); };
+    // a person starts settled: standing, their head already the way they face (a walker's head starts facing
+    // north and would otherwise be seen turning round to where they face, on the first frames and in a film)
+    for (int i = 0; i < 20; ++i) per.animator->update(0.1f);
     int index = static_cast<int>(s.people.size());
     per.animator->onFootstep = [sp, index](int foot, Vec3 at, float strength) {
       std::string surface = sp->people[index].footSurface.empty() ? (sp->terrains.empty() ? sp->groundSurface : std::string("grass")) : sp->people[index].footSurface;
@@ -186,22 +249,56 @@ void registerPeople(Vm& vm) {
                      audio::Category::kFootsteps);
     };
     // the body: the standard human (library/skeletons/human.loop) in its skin and clothes (library/bodies/human_body.loop)
-    const HumanKit& kit = humanKit(a.vm);
+    HumanKit& kit = humanKit(a.vm);
+    // their shape: the standard body, morphed as far as each of its sliders is asked (-1 to 1)
+    std::vector<anim::BodyPart> parts;
+    if (const Value* sv = a.get(-1, "shape")) {
+      Table* st = sv->as<Table>();
+      if (!st) a.vm.fail("a person's `shape` should be a table of sliders, like shape: {weight: 0.5, nose: -0.3}");
+      const std::vector<std::string> names = anim::shapeNames(kit.spec);
+      std::string all;
+      for (const std::string& n : names) all += (all.empty() ? "" : ", ") + n;
+      std::vector<std::pair<std::string, float>> amounts;
+      std::vector<std::pair<const anim::Morph*, float>> morphs;
+      for (const auto& [name, value] : st->entries) {
+        if (std::find(names.begin(), names.end(), name) == names.end())
+          a.vm.fail("the standard human has no shape called `" + name + "`", "its shapes are: " + all);
+        if (!value.isNumber()) a.vm.fail("the shape `" + name + "` should be a number from -1 to 1");
+        const float t = std::clamp(static_cast<float>(value.n), -1.0f, 1.0f);
+        if (t != 0) amounts.push_back({name, t}), morphs.push_back({&morphOf(kit, name, t > 0), std::fabs(t)});
+      }
+      if (!morphs.empty()) parts = anim::morphed(kit.parts, kit.spec, anim::shaped(kit.spec, amounts), kit.skeleton, morphs);
+    }
+    if (parts.empty()) parts = kit.parts;
     per.rig = std::make_unique<anim::Rig>();
     if (!per.rig->bind(kit.skeleton, *per.skeleton, h / 1.75f)) a.vm.fail("the standard human's skeleton is missing a bone the walk needs");
+    per.rig->lookWith(per.animator.get());
+    per.rig->seed(static_cast<uint32_t>(s.people.size()) + 1);  // each blinks in their own time
+    per.rig->face.mouth = std::clamp(f32(a.num(-1, "mouth", 0)), 0.0f, 1.0f);
+    per.rig->face.blinks = a.flag(-1, "blinks", true);
+    per.rig->settle();
     auto material = [&](const char* field, const char* otherwise) { return materialFrom(a.vm, a.get(-1, field) ? *a.get(-1, field) : a.vm.text(otherwise)); };
     auto wears = [&](const char* field, const char* own, const char* like, Vec3 colour) { return a.get(-1, field) ? material(field, like) : ownMaterial(s, own, like, colour); };
-    for (const anim::BodyPart& part : kit.parts) {
+    for (anim::BodyPart& part : parts) {
       int mat;
       if (part.name == "skin") mat = material("skin", "skin");
       else if (part.name == "shirt") mat = material("shirt", "fabric");
       else if (part.name == "trousers") mat = wears("trousers", "trousers", "wool", Vec3(0.2f, 0.19f, 0.18f));
       else if (part.name == "shoes") mat = wears("shoes", "shoes", "leather", Vec3(0.14f, 0.09f, 0.06f));
-      else if (part.name == "hair") mat = material("hair", "hair");
+      else if (part.name == "hair" || part.name == "brows") mat = material("hair", "hair");
       else if (part.name == "eyes") mat = ownMaterial(s, "eye", "", Vec3(0.2f, 0.16f, 0.13f), 0.06f);
+      // the face's own parts (engine/anim/face.h)
+      else if (part.name == "eye_whites") mat = faceMaterial(s, "eye white");
+      else if (part.name == "irises") mat = a.get(-1, "eyes") ? material("eyes", "") : faceMaterial(s, "iris");
+      else if (part.name == "pupils") mat = faceMaterial(s, "pupil");
+      else if (part.name == "corneas") mat = faceMaterial(s, "cornea");
+      else if (part.name == "lashes") mat = faceMaterial(s, "lash");
+      else if (part.name == "teeth") mat = faceMaterial(s, "tooth");
+      else if (part.name == "gums") mat = faceMaterial(s, "gum");
+      else if (part.name == "tongue") mat = faceMaterial(s, "tongue");
       else mat = material(part.name.c_str(), "fabric");
       // each person bends a copy of their own (the live renderer bends a skin once for all its copies)
-      s.scene.add(s.scene.addMesh(anim::BodyPart(part).mesh), mat);
+      s.scene.add(s.scene.addMesh(std::move(part.mesh)), mat);
       s.scene.instances.back().bend = static_cast<int>(s.scene.bends.size());
       s.scene.bends.emplace_back(kit.skeleton.bones.size(), Mat4());
       Stage::Placed pl;
@@ -215,7 +312,7 @@ void registerPeople(Vm& vm) {
     s.update(1e-4f);
     ++s.version;
     return Value::object(a.vm.newThing(&kPersonClass, index));
-  }, "person(at, height, skin, shirt, trousers, shoes, hair, facing): the standard human (one smooth skin and its clothes over the library's 67-bone skeleton), who breathes, walks, looks and sits");
+  }, "person(at, height, shape, skin, shirt, trousers, shoes, hair, eyes, mouth, blinks, facing): the standard human (one smooth skin and its clothes over the library's standard skeleton, with eyes, lashes, teeth and a tongue), who breathes, walks, looks, blinks and sits; `shape` sets its sliders from -1 to 1 (weight, muscle, jaw, chin, cheeks, nose, lips, brow, ears), `eyes` colours the irises, `mouth` opens it (0 shut, 1 wide), `blinks: no` keeps the eyes open");
 }
 
 }  // namespace loop::script::words

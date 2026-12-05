@@ -49,6 +49,13 @@ Vec3 heldToLimits(const Bone& b, Vec3 bendSideTwist);
 // The same for every bone of a pose. True when something had to be held back.
 bool holdToLimits(const Skeleton& s, Pose& pose);
 
+// A bone of ring 2 is a twist bone: it lies along its parent and goes wherever its parent goes, but does not
+// take its parent's twist (the turn about the parent's own length). It is never posed; the skin near it pulls
+// on it and on its parent, so a twist spreads along the limb: a forearm's skin stays at the elbow and turns
+// fully at the wrist, instead of wringing round one joint. Given every bone's place with each twist bone
+// carried as a plain child of its parent (Pose::world, or a rig), sets each twist bone's turn.
+void followTwists(const Skeleton& s, std::vector<Transform>& world);
+
 // How tall the skeleton stands in its rest pose: from the ground to its highest bone tip.
 float standingHeight(const Skeleton& s);
 // The rotation whose axes are these (each of length 1, at right angles).

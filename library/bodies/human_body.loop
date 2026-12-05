@@ -6,7 +6,10 @@
 # Written in the skeleton's rest pose (metres, standing at the middle of the world, facing -z, left at -x,
 # arms 45 degrees down and out, palms down). Each piece of flesh is a rounded cone from `a` to `b`, radius
 # `r` at each end, stretched `wide` across and `deep` front to back, melting into the pieces before it over
-# `blend`; `both: yes` writes its twin on the right; `carve: yes` takes it away (an eye's socket). A layer
+# `blend`; `both: yes` writes its twin on the right; `carve: yes` takes it away (an eye's socket); `shape`
+# says how it follows the body's sliders (each from -1 to 1): its size times the first number at -1 and the
+# second at 1 (weight: thin to heavy; muscle: soft to strong; jaw, chin, cheeks, nose, lips, brow and ears:
+# smaller to bigger), so person(shape: {weight: 0.5}) is this body, morphed (docs/HUMAN.md, part 3). A layer
 # is the skin grown `thickness` over its `covers` (round the line a-b within `reach`, cut flat at a and b),
 # or, given its own `flesh`, its own shape. Its name says which material it takes: person(skin, shirt,
 # trousers, shoes, hair).
@@ -35,31 +38,42 @@ to human_body()
   let thumb_way = normalize(hand_arm * 0.6 + hand_front * 0.75 + hand_palm * 0.2)
   let flesh = [
     # ---- the trunk, from the hips up
-    {a: vec(0, 0.875, 0.012), b: vec(0, 0.985, 0), r: [0.15, 0.138], deep: 0.72, blend: 3 cm},
-    {a: vec(0, 0.99, 0), b: vec(0, 1.16, 0.004), r: [0.132, 0.128], deep: 0.7, blend: 6 cm},
-    {a: vec(0, 1.17, 0.004), b: vec(0, 1.34, 0.012), r: [0.138, 0.15], deep: 0.66, blend: 6 cm},
-    {a: vec(0, 1.33, 0.012), b: vec(0, 1.4, 0.022), r: [0.1, 0.085], wide: 1.55, deep: 0.85, blend: 5 cm},
-    {a: vec(-0.065, 1.32, -0.055), b: vec(-0.075, 1.3, -0.06), r: [0.06, 0.055], wide: 1.2, deep: 0.55, blend: 4 cm, both: yes},
-    {a: vec(-0.07, 1.36, 0.06), b: vec(-0.08, 1.28, 0.065), r: [0.06, 0.05], deep: 0.5, blend: 5 cm, both: yes},
-    {a: vec(-0.075, 0.92, 0.055), b: vec(-0.07, 0.86, 0.06), r: [0.085, 0.08], deep: 0.85, blend: 5 cm, both: yes},
+    {a: vec(0, 0.875, 0.012), b: vec(0, 0.985, 0), r: [0.15, 0.138], deep: 0.72, blend: 3 cm, shape: {weight: [0.92, 1.2], muscle: [0.98, 1.03]}},
+    {a: vec(0, 0.99, 0), b: vec(0, 1.16, 0.004), r: [0.132, 0.128], deep: 0.7, blend: 6 cm, shape: {weight: [0.88, 1.3], muscle: [1.02, 0.97]}},
+    {a: vec(0, 1.17, 0.004), b: vec(0, 1.34, 0.012), r: [0.138, 0.15], deep: 0.66, blend: 6 cm, shape: {weight: [0.93, 1.16], muscle: [0.95, 1.08]}},
+    {a: vec(0, 1.33, 0.012), b: vec(0, 1.4, 0.022), r: [0.1, 0.085], wide: 1.55, deep: 0.85, blend: 5 cm, shape: {weight: [0.96, 1.08], muscle: [0.93, 1.1]}},
+    {a: vec(-0.065, 1.32, -0.055), b: vec(-0.075, 1.3, -0.06), r: [0.06, 0.055], wide: 1.2, deep: 0.55, blend: 4 cm, both: yes, shape: {weight: [0.9, 1.22], muscle: [0.86, 1.2]}},
+    {a: vec(-0.07, 1.36, 0.06), b: vec(-0.08, 1.28, 0.065), r: [0.06, 0.05], deep: 0.5, blend: 5 cm, both: yes, shape: {weight: [0.93, 1.14], muscle: [0.9, 1.14]}},
+    {a: vec(-0.075, 0.92, 0.055), b: vec(-0.07, 0.86, 0.06), r: [0.085, 0.08], deep: 0.85, blend: 5 cm, both: yes, shape: {weight: [0.9, 1.22], muscle: [0.95, 1.08]}},
     # the slope from the neck to each shoulder, and the shoulder's round
-    {a: vec(-0.035, 1.45, 0.025), b: vec(-0.17, 1.435, 0.01), r: [0.05, 0.04], deep: 0.9, blend: 5 cm, both: yes},
-    {a: vec(-0.188, 1.425, 0), b: vec(-0.235, 1.37, 0), r: [0.058, 0.045], blend: 4 cm, both: yes},
-    # ---- the neck and head
-    {a: vec(0, 1.43, 0.025), b: vec(0, 1.6, 0.005), r: [0.06, 0.052], blend: 4 cm},
-    {a: vec(0, 1.648, 0.008), b: vec(0, 1.672, 0.004), r: [0.082, 0.08], wide: 0.9, deep: 1.14, blend: 3 cm},
-    {a: vec(0, 1.645, -0.035), b: vec(0, 1.575, -0.045), r: [0.065, 0.045], blend: 3 cm},
-    {a: vec(0, 1.585, -0.04), b: vec(0, 1.545, -0.075), r: [0.042, 0.022], wide: 1.1, blend: 2.5 cm},
-    {a: vec(-0.058, 1.61, -0.005), b: vec(-0.035, 1.56, -0.06), r: [0.025, 0.018], blend: 2 cm, both: yes},
-    {a: vec(0, 1.648, -0.098), b: vec(0, 1.612, -0.112), r: [0.009, 0.013], wide: 1.1, blend: 1.2 cm},
-    {a: vec(-0.05, 1.672, -0.08), b: vec(-0.015, 1.676, -0.092), r: [0.014, 0.014], blend: 1.6 cm, both: yes},
-    {a: vec(-0.078, 1.648, 0.004), b: vec(-0.08, 1.615, 0.01), r: [0.018, 0.013], wide: 0.45, blend: 1 cm, both: yes},
-    {a: vec(-0.032, 1.642, -0.1), b: vec(-0.032, 1.642, -0.1), r: [0.017, 0.017], blend: 1 cm, carve: yes, both: yes},
+    {a: vec(-0.035, 1.45, 0.025), b: vec(-0.165, 1.415, 0.008), r: [0.05, 0.034], deep: 0.9, blend: 5 cm, bones: ["left_collar", "upper_chest"], both: yes, shape: {weight: [0.95, 1.1], muscle: [0.86, 1.22]}},
+    {a: vec(-0.19, 1.418, 0), b: vec(-0.235, 1.37, 0), r: [0.05, 0.043], blend: 4 cm, bones: ["left_upper_arm", "left_collar"], both: yes, shape: {weight: [0.95, 1.1], muscle: [0.88, 1.18]}},
+    # ---- the neck and head (an adult's landmarks: eyes 1.64 m up, nose tip 1.61, mouth 1.58, chin 1.53)
+    {a: vec(0, 1.43, 0.025), b: vec(0, 1.585, 0.012), r: [0.06, 0.05], blend: 3 cm, shape: {weight: [0.94, 1.16], muscle: [0.94, 1.12]}},
+    {a: vec(0, 1.648, 0.008), b: vec(0, 1.672, 0.004), r: [0.082, 0.08], wide: 0.9, deep: 1.14, blend: 3 cm, bones: "head"},
+    # the forehead, the middle of the face, the cheekbones
+    {a: vec(0, 1.705, -0.035), b: vec(0, 1.675, -0.04), r: [0.06, 0.058], wide: 1.05, blend: 2.5 cm, bones: "head"},
+    {a: vec(0, 1.638, -0.045), b: vec(0, 1.578, -0.048), r: [0.05, 0.04], wide: 1.15, deep: 0.9, blend: 2.5 cm, bones: "head", shape: {weight: [0.98, 1.04]}},
+    {a: vec(-0.044, 1.628, -0.07), b: vec(-0.064, 1.632, -0.035), r: [0.016, 0.012], blend: 2 cm, bones: "head", both: yes, shape: {cheeks: [0.75, 1.3], weight: [0.94, 1.12]}},
+    # the jaw: its body, each side from the angle under the ear to the chin, and the chin
+    {a: vec(0, 1.58, -0.04), b: vec(0, 1.552, -0.055), r: [0.04, 0.028], wide: 1.2, blend: 2 cm, bones: "jaw", shape: {jaw: [0.9, 1.12], weight: [0.96, 1.1]}},
+    {a: vec(-0.05, 1.572, -0.02), b: vec(-0.02, 1.542, -0.074), r: [0.013, 0.013], blend: 2 cm, bones: ["head", "jaw"], both: yes, shape: {jaw: [0.8, 1.3]}},
+    {a: vec(0, 1.55, -0.08), b: vec(0, 1.536, -0.081), r: [0.017, 0.017], wide: 1.4, blend: 1.5 cm, bones: "jaw", shape: {chin: [0.8, 1.25]}},
+    # the nose: its bridge, its tip, its wings
+    {a: vec(0, 1.648, -0.097), b: vec(0, 1.62, -0.11), r: [0.0072, 0.0095], wide: 1.2, blend: 1 cm, bones: "head", shape: {nose: [0.8, 1.3]}},
+    {a: vec(0, 1.617, -0.111), b: vec(0, 1.613, -0.11), r: [0.0098, 0.0098], blend: 8 mm, bones: "head", shape: {nose: [0.75, 1.4]}},
+    {a: vec(-0.013, 1.61, -0.096), b: vec(-0.0145, 1.607, -0.092), r: [0.0068, 0.0062], blend: 6 mm, bones: "head", both: yes, shape: {nose: [0.8, 1.3]}},
+    # the brows, the ears
+    {a: vec(-0.05, 1.666, -0.08), b: vec(-0.015, 1.67, -0.093), r: [0.013, 0.013], blend: 1.6 cm, bones: "head", both: yes, shape: {brow: [0.88, 1.15]}},
+    {a: vec(-0.078, 1.648, 0.004), b: vec(-0.08, 1.615, 0.01), r: [0.018, 0.013], wide: 0.6, blend: 1.5 cm, bones: "head", both: yes, shape: {ears: [0.85, 1.18]}},
+    # the lips: the upper with the head, the lower with the jaw
+    {a: vec(0, 1.59, -0.086), b: vec(-0.023, 1.584, -0.079), r: [0.0052, 0.0015], wide: 0.85, deep: 1.2, blend: 6 mm, bones: "head", both: yes, shape: {lips: [0.75, 1.3]}},
+    {a: vec(0, 1.574, -0.084), b: vec(-0.021, 1.58, -0.078), r: [0.0058, 0.0018], wide: 0.9, deep: 1.15, blend: 6 mm, bones: "jaw", both: yes, shape: {lips: [0.75, 1.3]}},
     # ---- the arms
-    {a: vec(-0.188, 1.425, 0), b: vec(-0.405, 1.208, 0), r: [0.05, 0.039], blend: 3 cm, both: yes},
-    {a: vec(-0.26, 1.36, -0.018), b: vec(-0.35, 1.27, -0.015), r: [0.04, 0.036], blend: 3 cm, both: yes},
-    {a: vec(-0.411, 1.204, 0), b: hand_wrist, r: [0.041, 0.027], blend: 2.5 cm, both: yes},
-    {a: vec(-0.43, 1.185, -0.005), b: vec(-0.5, 1.115, -0.01), r: [0.043, 0.035], blend: 3 cm, both: yes},
+    {a: vec(-0.188, 1.425, 0), b: vec(-0.405, 1.208, 0), r: [0.05, 0.039], blend: 3 cm, both: yes, shape: {weight: [0.9, 1.2], muscle: [0.9, 1.15]}},
+    {a: vec(-0.26, 1.36, -0.018), b: vec(-0.35, 1.27, -0.015), r: [0.04, 0.036], blend: 3 cm, both: yes, shape: {weight: [0.92, 1.16], muscle: [0.82, 1.25]}},
+    {a: vec(-0.411, 1.204, 0), b: hand_wrist, r: [0.041, 0.027], blend: 2.5 cm, both: yes, shape: {weight: [0.95, 1.1], muscle: [0.92, 1.12]}},
+    {a: vec(-0.43, 1.185, -0.005), b: vec(-0.5, 1.115, -0.01), r: [0.043, 0.035], blend: 3 cm, both: yes, shape: {weight: [0.94, 1.12], muscle: [0.87, 1.18]}},
     # ---- the hands: the palm, the thumb, four fingers
     {a: hand_wrist + hand_arm * 0.015 + vec(0, 0, 0.002), b: hand_wrist + hand_arm * 0.065 + vec(0, 0, 0.002), r: [0.026, 0.027], wide: 0.55, deep: 1.5, blend: 1.2 cm, both: yes},
     {a: thumb_base, b: thumb_base + thumb_way * 0.095, r: [0.017, 0.0105], blend: 1.2 cm, both: yes},
@@ -68,29 +82,31 @@ to human_body()
     body_finger(-0.014, 0.092, -0.06, 0.092, 0.0092),
     body_finger(-0.032, 0.082, -0.14, 0.073, 0.0082),
     # ---- the legs and feet
-    {a: vec(-0.088, 0.93, 0.005), b: vec(-0.092, 0.52, -0.008), r: [0.088, 0.056], blend: 6 cm, both: yes},
-    {a: vec(-0.085, 0.83, -0.03), b: vec(-0.09, 0.6, -0.025), r: [0.065, 0.05], blend: 4 cm, both: yes},
+    {a: vec(-0.095, 0.93, 0.005), b: vec(-0.093, 0.52, -0.008), r: [0.085, 0.056], blend: 3 cm, both: yes, shape: {weight: [0.92, 1.15], muscle: [0.93, 1.1]}},
+    {a: vec(-0.085, 0.83, -0.03), b: vec(-0.09, 0.6, -0.025), r: [0.065, 0.05], blend: 4 cm, both: yes, shape: {weight: [0.92, 1.14], muscle: [0.88, 1.16]}},
     {a: vec(-0.092, 0.51, -0.02), b: vec(-0.092, 0.47, -0.02), r: [0.05, 0.048], blend: 3 cm, both: yes},
-    {a: vec(-0.092, 0.5, -0.008), b: vec(-0.092, 0.095, 0.014), r: [0.048, 0.033], blend: 3 cm, both: yes},
-    {a: vec(-0.094, 0.4, 0.022), b: vec(-0.093, 0.2, 0.02), r: [0.05, 0.036], blend: 4 cm, both: yes},
+    {a: vec(-0.092, 0.5, -0.008), b: vec(-0.092, 0.095, 0.014), r: [0.048, 0.033], blend: 3 cm, both: yes, shape: {weight: [0.96, 1.08], muscle: [0.96, 1.05]}},
+    {a: vec(-0.094, 0.4, 0.022), b: vec(-0.093, 0.2, 0.02), r: [0.05, 0.036], blend: 4 cm, both: yes, shape: {weight: [0.94, 1.12], muscle: [0.88, 1.16]}},
     {a: vec(-0.092, 0.08, 0.016), b: vec(-0.092, 0.07, 0.016), r: [0.034, 0.034], blend: 2 cm, both: yes},
     {a: vec(-0.092, 0.035, 0.03), b: vec(-0.093, 0.03, 0), r: [0.032, 0.03], blend: 2 cm, both: yes},
     {a: vec(-0.093, 0.035, 0.005), b: vec(-0.098, 0.026, -0.11), r: [0.032, 0.031], wide: 1.25, deep: 0.85, blend: 2.5 cm, both: yes},
     {a: vec(-0.098, 0.024, -0.11), b: vec(-0.1, 0.02, -0.172), r: [0.03, 0.02], wide: 1.35, deep: 0.7, blend: 2 cm, both: yes}
   ]
   let layers = [
-    {name: "shirt", thickness: 9 mm, triangles: 2600, covers: [
-      {a: vec(0, 0.975, 0), b: vec(0, 1.475, 0.01), reach: 0.26},
+    {name: "shirt", thickness: 9 mm, triangles: 12000, covers: [
+      {a: vec(0, 0.975, 0), b: vec(0, 1.49, 0), reach: 0.26},
       {a: vec(-0.114, 1.5, 0), b: vec(-0.37, 1.244, 0), reach: 0.085, both: yes}]},
-    {name: "trousers", thickness: 7 mm, triangles: 2200, covers: [
-      {a: vec(0, 0.8, 0), b: vec(0, 1.0, 0), reach: 0.24},
-      {a: vec(-0.09, 0.95, 0), b: vec(-0.092, 0.07, 0.015), reach: 0.13, both: yes}]},
-    {name: "shoes", thickness: 6 mm, triangles: 900, covers: [
+    {name: "trousers", thickness: 7 mm, triangles: 12000, covers: [
+      {a: vec(0, 0.8, 0), b: vec(0, 1.02, 0), reach: 0.24},
+      {a: vec(-0.09, 0.95, 0), b: vec(-0.092, 0.09, 0.015), reach: 0.13, both: yes}]},
+    {name: "shoes", thickness: 6 mm, triangles: 4000, covers: [
       {a: vec(-0.093, 0.045, 0.085), b: vec(-0.1, 0.03, -0.23), reach: 0.085, both: yes}]},
-    {name: "hair", thickness: 11 mm, triangles: 1400, covers: [
-      {a: vec(0, 1.685, 0), b: vec(0, 1.8, 0), reach: 0.12},
-      {a: vec(0, 1.66, 0.02), b: vec(0, 1.66, 0.18), reach: 0.12}]},
+    # the hair: everything above a line from the forehead, over the ears, to the nape
+    {name: "hair", thickness: 11 mm, triangles: 5000, covers: [
+      {a: vec(0, 1.655, 0), b: vec(0, 1.865, 0.135), reach: 0.15}]},
+    # the eyes: the eyeballs' size and place; the standard human makes them as a modeller does, with the brows,
+    # lashes, teeth, gums and tongue (engine/anim/face.h)
     {name: "eyes", triangles: 300, hides: no, flesh: [
-      {a: vec(-0.032, 1.641, -0.088), b: vec(-0.032, 1.641, -0.088), r: [0.0125, 0.0125], blend: 0, both: yes}]}
+      {a: vec(-0.032, 1.64, -0.085), b: vec(-0.032, 1.64, -0.085), r: [0.0125, 0.0125], blend: 0, bones: "left_eye", both: yes}]}
   ]
-  return {cell: 4 mm, triangles: 7000, flesh: flesh, layers: layers}
+  return {cell: 4 mm, triangles: 27000, flesh: flesh, layers: layers}

@@ -18,7 +18,7 @@ slow checks only if the picture or editor changed → commit, push → the log l
 reply short: what changed, what to look at on the phone, what's next, and "a new chat is cheaper for the next goal".
 
 ## 3. Where we are (the deployer rewrites this section each time it ships; keep it under 15 lines)
-*Last written 2026-12-03.*
+*Last written 2026-12-05.*
 - **The upgrade and Swordbound (2026-12-03, the owner's word, the reins):** the engine is upgraded in place to
   the bar in `docs/FOUNDATION.md` (read right after NORTH; it replaces the priorities below, `docs/PIPELINE.md`
   and PLAN's order), keeping the moving lamp light the owner liked. Swordbound is being built in full
@@ -35,8 +35,10 @@ reply short: what changed, what to look at on the phone, what's next, and "a new
 - **The library's Scripts shelf** (2026-11-23): camera, controls and a scene starter any project drops in; the editor drags library entries onto the view. Next there: a follow camera, a third-person walk.
 - **Light on the phone** (2026-11-24): soft lamp shadows, panels cast them, moving lamps keep them; the Dark Room (samples). Still short of film: light bounced off things, and 2 shadowed lamps at a time.
 - **The PC version** (2026-12-04, the owner: "forget the phone editor for now; the PC version only"; track APP, `docs/DESKTOP.md`): Loop3D installs as its own app (Chrome or Edge, Install), and on a computer the editor is the PC version, `desk.html`: the first editor's menus, toolbar and docked panels, back on today's engine. Next: step 3, the phone layout's tools (pick and drag with handles, the library, undo kept) move into it.
+- **A real human** (`docs/HUMAN.md`, 2026-12-05): parts 1-4 in (our own body, twist bones, the face, nine shape
+  sliders). **Next: part 5, the skin** (an unwrap made by the cage first), then hair, clothes, moves, balance.
 - **Not built yet:** the Loop3D Workshop dashboard page.
-- **The board:** empty. main is green (297 tests).
+- **The board:** SB and TERRAIN are working. main is green (344 tests).
 
 ## 4. The words (what things mean here)
 | Word | Means |

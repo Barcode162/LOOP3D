@@ -40,27 +40,30 @@ Vec3 turnOf(const Skeleton& s, const Pose& p, int i) {
 }
 }  // namespace
 
-TEST(skeleton_human_has_67_bones_each_with_one_name) {
+TEST(skeleton_human_has_67_bones_to_move_6_twist_bones_and_6_of_the_face_each_with_one_name) {
   std::unique_ptr<looptest::SceneRun> run;
   const Skeleton* s = human(run);
   CHECK(run->problems().empty());
   CHECK(s != nullptr);
   if (!s) return;
   // root, prop, hips, 4 of the back, 2 of the neck, head, jaw, 2 eyes; an arm of 4
-  // and a hand of 19, twice; a leg of 4, twice
-  CHECK(s->bones.size() == 67);
+  // and a hand of 19, twice; a leg of 4, twice; then 3 twist bones a side (upper arm, forearm, thigh); then the
+  // face's: two lids a side and the tongue's two
+  CHECK(s->bones.size() == 79);
   std::set<std::string> names;
-  int left = 0, right = 0, free = 0;
+  int left = 0, right = 0, free = 0, twist = 0, face = 0;
   for (size_t i = 0; i < s->bones.size(); ++i) {
     const Bone& b = s->bones[i];
     names.insert(b.name);
     CHECK(b.parent < static_cast<int>(i));  // a bone comes after the one it hangs from
     CHECK(b.length > 0.005f);
-    CHECK(b.ring == 1);
+    CHECK(b.ring >= 1 && b.ring <= 3);
+    twist += b.ring == 2, face += b.ring == 3;
     left += b.name.rfind("left_", 0) == 0, right += b.name.rfind("right_", 0) == 0, free += b.free;
   }
-  CHECK(names.size() == 67);
-  CHECK(left == 28 && right == 28);
+  CHECK(names.size() == 79);
+  CHECK(twist == 6 && face == 6);
+  CHECK(left == 33 && right == 33);
   CHECK(free == 3);  // the root, the prop and the hips; every other joint has its limits
   for (const char* n : {"root", "prop", "hips", "spine", "spine_2", "chest", "upper_chest", "neck", "neck_2", "head", "jaw", "left_eye", "left_collar",
                         "left_upper_arm", "left_forearm", "left_hand", "left_thumb_3", "left_index_0", "left_little_3", "right_middle_2",
@@ -326,7 +329,7 @@ TEST(skeleton_bones_shows_the_human_at_a_height) {
   auto r = withHuman("bones(\"human\", at: vec(1, 0, -2), height: 1.4)\n");
   CHECK(r->ok);
   CHECK(r->problems().empty());
-  CHECK(r->stage.scene.instances.size() == 67);
+  CHECK(r->stage.scene.instances.size() == 73);  // the 67 bones you move and the face's 6 (twist bones lie inside theirs)
   float top = 0;
   for (const auto& p : r->stage.placed) top = std::max(top, p.position.y);
   CHECK(top > 1.2f && top < 1.4f);  // the head's bone starts under the crown

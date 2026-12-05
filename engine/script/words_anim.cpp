@@ -80,7 +80,9 @@ bool Stage::showClip(int ci) {
 void Stage::bendSkin(int i) {
   Skinned& k = skinned[i];
   const anim::Skeleton& sk = skeletons[k.skeleton];
-  scene.bends[static_cast<size_t>(k.bend)] = anim::bendMatrices(k.meshToWorld, anim::Pose::rest(sk).world(sk, k.root), k.pose.world(sk, k.root));
+  std::vector<Transform> now = k.pose.world(sk, k.root);
+  anim::followTwists(sk, now);
+  scene.bends[static_cast<size_t>(k.bend)] = anim::bendMatrices(k.meshToWorld, anim::Pose::rest(sk).world(sk, k.root), now);
   ++bendsVersion;  // the live renderer bends it again, nothing else is read again
 }
 
@@ -91,6 +93,9 @@ void Stage::seekClip(int ci, double moment) {
 }
 
 void Stage::updateClips(float dt) {
+  // every face lives by the same clock as the keys: its blinks, its mouth easing (anim/body.h's Rig::live)
+  for (Person& per : people)
+    if (per.rig) per.rig->live(dt);
   for (size_t i = 0; i < clips.size(); ++i) {
     Playing& c = clips[i];
     // a thing that has come to rest is something to bump into where it now stands
@@ -352,7 +357,7 @@ void registerAnim(Vm& vm) {
     b.to = a.vec(-1, "to", b.from + Vec3(0, 0.1f, 0));
     b.bends = a.vec(-1, "bends", Vec3(0, 0, -1));
     b.ring = static_cast<int>(a.num(-1, "ring", 1));
-    if (b.ring < 1 || b.ring > 3) a.vm.fail("a bone's `ring` is 1 (the ones you move), 2 (the ones that follow) or 3 (the face)");
+    if (b.ring < 1 || b.ring > 3) a.vm.fail("a bone's `ring` is 1 (the ones you move), 2 (a twist bone, which follows the bone it hangs from) or 3 (the face)");
     b.free = a.flag(-1, "free", false);
     // how far it turns from rest, each as [least, most]; a turn not named does not happen
     const char* turns[3] = {"bend", "side", "twist"};
@@ -412,7 +417,7 @@ void registerAnim(Vm& vm) {
     std::vector<int> parts;
     for (size_t i = 0; i < sk.bones.size(); ++i) {
       const float len = sk.bones[i].length * k;
-      if (len <= 0) continue;
+      if (len <= 0 || sk.bones[i].ring == 2) continue;  // a twist bone lies inside the bone it follows
       const float wide = std::clamp(len * 0.09f, 0.0025f, 0.03f);
       const int pi = placePart(s, mesh, mat, w[i].position, 0, Vec3(wide, len, wide));
       Stage::Placed& p = s.placed[pi];
@@ -422,7 +427,7 @@ void registerAnim(Vm& vm) {
     }
     ++s.version;
     return newGroup(a.vm, s, parts, root.position);
-  }, "bones(skeleton, at, turn, height, material): shows a skeleton by name in its rest pose, each bone a slim shape from its start to its tip");
+  }, "bones(skeleton, at, turn, height, material): shows a skeleton by name in its rest pose, each bone you move a slim shape from its start to its tip");
 
   // ---- skin: a thing's shape follows a skeleton
   vm.native("skin", [](Args& a) {
