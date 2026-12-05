@@ -8,5 +8,5 @@ touch:    engine/anim/body.h, engine/anim/body.cpp, engine/anim/cage.h, engine/a
 pictures: no
 expected: 600
 started:  2026-12-04T14:26Z
-updated:  2026-12-05T01:07Z
-note:     part 3 done: nine shape sliders (weight, muscle, jaw, chin, cheeks, nose, lips, brow, ears) as morphs of the one body: person(shape: {weight: 0.5}); next part 5 (the skin)
+updated:  2026-12-05T01:29Z
+note:     parts 1-4 done and checked (all tests, 16 pictures match); part 5 next in a fresh chat: an unwrap made by the cage first (docs/HUMAN.md). LOG: 2026-12-05 The owner: resume part 2, 4 and the rest. Twist bones; the face (eyes, lids that blink, lashes, brows, teeth, gums, tongue, lips that seal); nine shape sliders as morphs (6b2a885, 3e45eaf)
