@@ -14,6 +14,7 @@
 // elbow and knee the same way, the hands close round a grip or rest, the feet
 // stay flat on the ground. So every person, whatever moves them, is the one
 // standard human underneath.
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -93,12 +94,27 @@ class Rig {
   float scale() const { return scale_; }
   const Skeleton& skeleton() const { return *body_; }
 
+  // The face's life (anim/face.h): the eyes blink every few seconds (now and then twice), and the lids follow
+  // where the eyes look (looking down, the upper lid comes down with the eye). `mouth` opens the jaw: 0 shut,
+  // 1 as far as it goes; a runner's mouth opens a little with each breath. Moved on by `live`, with the
+  // world's clock; `seed` makes each person's blinks their own.
+  struct Face {
+    float mouth = 0;
+    bool blinks = true;
+  };
+  Face face;
+  void seed(uint32_t s);
+  void live(float dt);
+  // starts the face as it is asked to be (the mouth already where `face.mouth` says), as a person is made
+  void settle() { mouthNow_ = std::clamp(face.mouth, 0.0f, 1.0f); }
+  float blink() const { return blink_; }  // how shut the eyes are now (0 open, 1 shut)
+
  private:
   const Skeleton* body_ = nullptr;
   const Skeleton* walker_ = nullptr;
   const Animator* look_ = nullptr;
   float scale_ = 1;
-  enum class Rule : uint8_t { kChain, kFollow, kSpine, kNeck, kEye, kCollar, kUpperArm, kForearm, kHand, kThigh, kShin, kFoot, kFinger };
+  enum class Rule : uint8_t { kChain, kFollow, kSpine, kNeck, kEye, kCollar, kUpperArm, kForearm, kHand, kThigh, kShin, kFoot, kFinger, kLid, kJaw };
   struct Way {
     Rule rule = Rule::kChain;
     int joint = -1;   // the walker's joint it follows
@@ -114,6 +130,13 @@ class Rig {
   int pelvis_ = -1, chest_ = -1, walkerHead_ = -1;
   int hips_ = -1, upperChest_ = -1, head_ = -1;
   int arm_[2][3], leg_[2][3];  // the walker's: shoulder, elbow, wrist; hip, knee, ankle
+  static constexpr float kLowerRise = 5 * kPi / 180;  // how far the lower lid rises in a blink
+  float shut_ = 0.7f;          // how far the upper lid turns to meet the lower (radians)
+  // the face's clock: the time to the next blink, how far into one, whether a second follows; the mouth eased
+  float blink_ = 0, untilBlink_ = 1.5f, inBlink_ = -1, effort_ = 0, mouthNow_ = 0;
+  bool again_ = false;
+  uint32_t random_ = 12345;
+  float nextRandom();
 };
 
 }  // namespace loop::anim

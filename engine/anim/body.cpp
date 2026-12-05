@@ -5,6 +5,7 @@
 
 #include "engine/anim/cage.h"
 #include "engine/anim/clip.h"
+#include "engine/anim/face.h"
 #include "engine/anim/skeleton.h"
 #include "engine/anim/skin.h"
 #include "engine/geometry/field.h"
@@ -369,6 +370,17 @@ std::vector<BodyPart> cageBody(const BodySpec& spec, const Skeleton& s, std::str
   }
   for (const Layer& l : spec.layers) {
     Mesh m;
+    if (l.name == "eyes" && eyeR > 0) {
+      // the face's own parts (anim/face.h): the eyes as a modeller makes them, and with them the lashes, the
+      // teeth, the gums and the tongue
+      FaceSpec fs;
+      fs.eyeRadius = eyeR;
+      std::vector<BodyPart> face = makeFace(s, field, fs);
+      if (!face.empty()) {
+        for (BodyPart& p : face) parts.push_back(std::move(p));
+        continue;
+      }
+    }
     if (!l.flesh.empty()) {
       // its own shape (the eyes): as before, from its own flesh
       const Field own(l.flesh);
@@ -507,6 +519,14 @@ bool Rig::bind(const Skeleton& body, const Skeleton& walker, float scale) {
   const int root = body.find("root");
   if (hips_ < 0 || upperChest_ < 0 || head_ < 0 || root < 0) return false;
   ways_[static_cast<size_t>(root)] = {Rule::kFollow, pelvis_};
+  if (int jaw = body.find("jaw"); jaw >= 0) ways_[static_cast<size_t>(jaw)].rule = Rule::kJaw;
+  {
+    // how far the upper lid turns to shut: from over the eye's middle to the lower lid's edge (which rises a
+    // little to meet it), and a hair further, so they close without a gap
+    const float r = FaceSpec().eyeRadius + kLidGap;
+    auto above = [&](int i) { return std::atan2(kLidEdge[i][1] * 1e-3f, std::sqrt(std::max(0.0f, r * r - kLidEdge[i][1] * kLidEdge[i][1] * 1e-6f))); };
+    shut_ = above(5) - above(1) - kLowerRise + 1.5f * kPi / 180;
+  }
   ways_[static_cast<size_t>(hips_)] = {Rule::kFollow, pelvis_};
   back_.clear(), neck_.clear();
   for (const char* n : {"spine", "spine_2", "chest", "upper_chest"}) back_.push_back(body.find(n));
@@ -542,6 +562,9 @@ bool Rig::bind(const Skeleton& body, const Skeleton& walker, float scale) {
         if (b >= 0) ways_[static_cast<size_t>(b)] = {Rule::kFinger, -1, side, 0, curl[k], ease[k]};
       }
     }
+    // the lids (face.h): the upper and the lower, each following its eye
+    for (int k = 0; k < 2; ++k)
+      if (int b = body.find(n + (k == 0 ? "upper_lid" : "lower_lid")); b >= 0) ways_[static_cast<size_t>(b)] = {Rule::kLid, -1, side, k};
     const float thumb[3] = {0.35f, 0.6f, 0.7f}, thumbEase[3] = {0.05f, 0.12f, 0.15f};
     for (int k = 1; k <= 3; ++k) {
       int b = body.find(n + "thumb_" + std::to_string(k));
@@ -598,6 +621,7 @@ void Rig::pose(const std::vector<Transform>& w, float facing, const float grip[2
 
   // what keeps an elbow out of the body: the trunk, as two capsules side by side, from the hips to the chest
   std::vector<Keepout> trunk;
+  float eyeDown[2] = {0, 0};  // how far each eye looks down (radians), for its lids
   LimbAnswer limbs[2][2];  // [arm, leg][side]
   bool limbDone[2][2] = {{false, false}, {false, false}};
   for (size_t i = 0; i < s.bones.size(); ++i) {
@@ -642,9 +666,26 @@ void Rig::pose(const std::vector<Transform>& w, float facing, const float grip[2
         dir = lengthSq(dir) > 1e-8f ? restHere.conjugate().rotate(normalize(dir)) : Vec3(0, 1, 0);
         Vec3 bst = bendSideTwistFromTurn(Quat::fromTo({0, 1, 0}, dir));
         bst.z = 0;
-        t.rotation = parentRot * localFrom(bone, heldToLimits(bone, bst));
+        bst = heldToLimits(bone, bst);
+        eyeDown[way.side] = bst.x;
+        t.rotation = parentRot * localFrom(bone, bst);
         break;
       }
+      case Rule::kLid: {
+        // the upper lid comes down with an eye that looks down and goes up a little with one that looks up;
+        // the lower drops a little as the eye looks down; a blink shuts both from there
+        const float down = eyeDown[way.side];
+        float bend;
+        if (way.link == 0) {
+          const float follow = down * (down > 0 ? 0.75f : 0.5f);
+          bend = follow + blink_ * (shut_ - follow);
+        } else bend = -0.3f * down + blink_ * kLowerRise;
+        t.rotation = parentRot * localFrom(bone, heldToLimits(bone, Vec3(bend, 0, 0)));
+        break;
+      }
+      case Rule::kJaw:
+        t.rotation = parentRot * localFrom(bone, heldToLimits(bone, Vec3(mouthNow_ * bone.hi.x, 0, 0)));
+        break;
       case Rule::kCollar: {
         // the collar bone lifts as the arm goes up past the shoulder (the shoulder blade turning with it)
         const Vec3 reach = at(arm_[way.side][2]) - at(arm_[way.side][0]);
@@ -706,6 +747,45 @@ void Rig::pose(const std::vector<Transform>& w, float facing, const float grip[2
     out[i] = t;
   }
   followTwists(s, out);
+}
+
+void Rig::seed(uint32_t s) {
+  // stirred well (a hash's last mix), so neighbouring seeds start unrelated
+  s ^= s >> 16, s *= 0x7feb352du, s ^= s >> 15, s *= 0x846ca68bu, s ^= s >> 16;
+  random_ = s | 1u;
+  untilBlink_ = 0.4f + 3.0f * nextRandom();
+}
+
+float Rig::nextRandom() {
+  random_ = random_ * 1664525u + 1013904223u;
+  return static_cast<float>(random_ >> 8) * (1.0f / 16777216.0f);
+}
+
+void Rig::live(float dt) {
+  if (dt <= 0) return;
+  // a blink shuts in 0.07 s, stays shut 0.03 and opens in 0.17 (an eye opens slower than it shuts); one comes
+  // every two to six seconds, and about one in seven is followed by a second
+  const float shutIn = 0.07f, held = 0.03f, openIn = 0.17f;
+  if (inBlink_ >= 0) {
+    inBlink_ += dt;
+    const float t = inBlink_;
+    if (t < shutIn) blink_ = smoothstep(0.0f, shutIn, t);
+    else if (t < shutIn + held) blink_ = 1;
+    else if (t < shutIn + held + openIn) blink_ = 1 - smoothstep(0.0f, openIn, t - shutIn - held);
+    else {
+      blink_ = 0, inBlink_ = -1;
+      untilBlink_ = again_ ? 0.12f : 2.0f + 4.0f * nextRandom();
+      again_ = false;
+    }
+  } else if (face.blinks) {
+    untilBlink_ -= dt;
+    if (untilBlink_ <= 0) inBlink_ = 0, again_ = nextRandom() < 0.15f;
+  } else blink_ = 0;
+  // a runner breathes through the mouth: it opens a little as the effort grows (eased over a second)
+  const float speed = look_ ? length(look_->velocity) : 0.0f;
+  effort_ += (smoothstep(2.2f, 4.0f, speed) - effort_) * (1 - std::exp(-dt / 0.6f));
+  const float want = std::clamp(std::clamp(face.mouth, 0.0f, 1.0f) + effort_ * 0.15f, 0.0f, 1.0f);
+  mouthNow_ += (want - mouthNow_) * (1 - std::exp(-dt / 0.06f));
 }
 
 }  // namespace loop::anim

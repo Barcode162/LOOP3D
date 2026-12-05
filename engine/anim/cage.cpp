@@ -1,5 +1,7 @@
 #include "engine/anim/cage.h"
 
+#include "engine/anim/face.h"
+
 #include <algorithm>
 #include <cmath>
 #include <deque>
@@ -11,13 +13,11 @@
 namespace loop::anim {
 
 namespace {
-
 constexpr float kDeg = kPi / 180;
 constexpr float kTurn = 2 * kPi;
+}  // namespace
 
 // ---------------------------------------------------------------- onto the sculpt
-// Where a ray from `o` first leaves the sculpt (from inside; from outside it first finds the inside), never
-// past `most` metres, and never past x = xMost (a left limb stays on the left, wherever the flesh melts).
 Vec3 castOut(const FieldFn& f, Vec3 o, Vec3 d, float most, float xMost) {
   d = normalize(d);
   if (d.x > 1e-6f) most = std::min(most, std::max(0.0f, (xMost - o.x) / d.x));
@@ -40,6 +40,8 @@ Vec3 castOut(const FieldFn& f, Vec3 o, Vec3 d, float most, float xMost) {
   }
   return o + d * t;
 }
+
+namespace {
 
 Vec3 slope(const FieldFn& f, Vec3 p) {
   const float h = 4e-4f;
@@ -125,6 +127,7 @@ void relax(EditMesh& m, const FieldFn& f, float most) {
 }
 
 // ---------------------------------------------------------------- the cage, built
+constexpr float kMouthRow = -37;  // the lips' crease: degrees down from the head's middle at the eyes' height
 using Ring = std::vector<int>;
 using Weights = std::vector<std::pair<std::string, float>>;
 
@@ -545,7 +548,9 @@ void Builder::build() {
   const Vec3 hc(0, eyeAt.y, headAt.z - 0.006f);
   const float colA[11] = {0, 10, 20, 32, 46, 62, 80, 100, 125, 152, 180};
   const float colM[11] = {0, 16, 26, 36, 48, 62, 80, 100, 125, 152, 180};
-  const float rowF[12] = {-58, -46, -38, -31.4f, -24.5f, -14, -7.6f, 0, 8.8f, 20, 38, 58};
+  // rows down the face, by their angle from the head's middle at the eyes' height: under the chin, the chin,
+  // the fold under the lower lip, the lips' crease (the mouth's row), under the nose, the cheeks, round the eye
+  const float rowF[12] = {-58, -50.5f, -44, kMouthRow, -28, -16, -7.6f, 0, 8.8f, 20, 38, 58};
   const float rowB[12] = {-22, -14, -7, 0, 7, 14, 21, 28, 35, 43, 53, 66};
   const float jawRows[4][11] = {{1, 1, 1, 0.85f, 0.6f, 0.3f},
                                 {1, 1, 1, 0.8f, 0.5f, 0.2f},
@@ -596,31 +601,36 @@ void Builder::build() {
   // the eye: from the opening in the face, a ring halfway down the lid, and the lid's edge on the eyeball
   {
     const float lid = eye_ > 0 ? eye_ : 0.0125f;
-    // the eight places round the eye, as the opening's points run: (outward from the nose, up), in millimetres
+    // the eight places round the eye, as the opening's points run (face.h); the lid's edge goes with its lid
+    // (which turns about the eye's middle, so the edge slides over the eyeball), the fold above and the ring
+    // below a little; the corners stay with the head
     const int hole[8] = {G[6][1], G[6][2], G[6][3], G[7][3], G[8][3], G[8][2], G[8][1], G[7][1]};
-    const float edge[8][2] = {{-6.5f, -3.3f}, {0, -4.6f}, {6.5f, -3.5f}, {11, 0.8f}, {6.5f, 4.6f}, {0, 5.6f}, {-6.5f, 4.4f}, {-10.5f, -0.3f}};
-    const float fold[8][2] = {{-8.5f, -7}, {0, -8.5f}, {8.5f, -7}, {13.8f, 1}, {8.5f, 9.5f}, {0, 11}, {-8.5f, 9}, {-13.6f, 0.4f}};
     auto onBall = [&](float x, float y, float r) {
       const float zz = r * r - x * x - y * y;
       return eyeAt + left * x + up * y + front * std::sqrt(std::max(0.0f, zz));
     };
+    auto lidW = [&](int i, float share) -> Weights {
+      if (kLidOf[i] == 0) return {{"head", 1}};
+      return {{kLidOf[i] > 0 ? "left_upper_lid" : "left_lower_lid", share}, {"head", 1 - share}};
+    };
     int e1[8], e2[8];
     for (int i = 0; i < 8; ++i) {
-      e1[i] = add(onBall(fold[i][0] * 1e-3f, fold[i][1] * 1e-3f, lid + 0.0025f), {{"head", 1}});
-      e2[i] = add(onBall(edge[i][0] * 1e-3f, edge[i][1] * 1e-3f, lid + 0.0008f), {{"head", 1}}, false, 0);
+      e1[i] = add(onBall(kLidFold[i][0] * 1e-3f, kLidFold[i][1] * 1e-3f, lid + kFoldGap), lidW(i, kLidOf[i] > 0 ? 0.3f : 0.35f));
+      e2[i] = add(onBall(kLidEdge[i][0] * 1e-3f, kLidEdge[i][1] * 1e-3f, lid + kLidGap), lidW(i, 1), false, 0);
     }
     for (int i = 0; i < 8; ++i) {
       const int j = (i + 1) % 8;
       quad(hole[i], hole[j], e1[j], e1[i]), quad(e1[i], e1[j], e2[j], e2[i]);
     }
   }
-  // the mouth: from the opening, the lips' outer edge, then the line where they meet, closed
+  // the mouth: from the opening, the lips' outer edge, then each lip's inner edge (they meet, shut, at rest), and
+  // from there the mouth's lining rolls in and back into the head, round the teeth and the tongue (face.h)
   {
     const int hole[5] = {G[2][0], G[2][1], G[3][1], G[4][1], G[4][0]};
-    const Vec3 mc = castOut(f_, hc, headDir(3, 0), 0.4f, kInf);
+    const Vec3 mc = mouthMiddle(f_, s_);
     const Weights lw[5] = {{{"jaw", 0.9f}, {"head", 0.1f}}, {{"jaw", 0.85f}, {"head", 0.15f}}, {{"jaw", 0.5f}, {"head", 0.5f}},
                            {{"head", 0.85f}, {"jaw", 0.15f}}, {{"head", 0.9f}, {"jaw", 0.1f}}};
-    int m1[5], line[2];
+    int m1[5];
     Vec3 meet[5];
     for (int i = 0; i < 5; ++i) {
       // where the lips meet: a line across the mouth, a little in
@@ -631,13 +641,62 @@ void Builder::build() {
       meet[i] = castOut(f_, hc, g - hc, 0.4f, kInf) - front * 0.0015f;
     }
     for (int i = 0; i < 5; ++i) m1[i] = cast(hc, lerp(pts[static_cast<size_t>(hole[i])].pos, meet[i], 0.5f) - hc, lw[i], i == 0 || i == 4);
-    // the line: its middle, and a point halfway to the corner (the corner itself is the lips' outer edge's)
-    line[0] = add(meet[0], lw[2], true, 0);
-    line[1] = add(meet[1], lw[2], false, 0);
+    // each lip's inner edge: its middle, and a point halfway to the corner (the corner itself is the lips' outer
+    // edge's), the upper a hair over the line where they meet, the lower a hair under
+    const Weights upperW{{"head", 0.9f}, {"jaw", 0.1f}}, lowerW{{"jaw", 0.9f}, {"head", 0.1f}};
+    const int u0 = add(meet[0] + up * 0.00025f, upperW, true, 0), u1 = add(meet[1] + up * 0.0006f, upperW, false, 0);
+    const int l0 = add(meet[0] - up * 0.00025f, lowerW, true, 0), l1 = add(meet[1] - up * 0.0006f, lowerW, false, 0);
     for (int i = 0; i < 4; ++i) quad(hole[i], hole[i + 1], m1[i + 1], m1[i]);
-    quad(m1[0], m1[1], line[1], line[0]);  // the lower lip
-    quad(m1[3], m1[4], line[0], line[1]);  // the upper lip
-    tri(m1[1], m1[2], line[1]), tri(m1[2], m1[3], line[1]);  // the corner
+    quad(m1[0], m1[1], l1, l0);  // the lower lip
+    quad(m1[3], m1[4], u0, u1);  // the upper lip
+    tri(m1[1], m1[2], l1), tri(m1[2], m1[3], u1);  // the corner
+    // the lining: rings of five on this side (the middle over, over, the side, under, the middle under), from
+    // the lips' inner edges rolling up and down in front of the gums, out round the teeth (the cheeks lie a few
+    // millimetres outside the back teeth), and back past the tongue's root to the throat, closed there. The
+    // teeth's arches are the same size on every body (face.h), so these are too; a ring point that would come
+    // within 4 mm of the face's outside is drawn back in.
+    const float cornerX = std::fabs(pts[static_cast<size_t>(m1[2])].pos.x);
+    struct Lining {
+      float deep;
+      float at[5][2];  // (out from the middle, up), millimetres
+    };
+    // (the first ring crosses the line, the upper lip's under it and the lower's over it, so the shut lips
+    // press together with no slit between them once smoothed; the rings are far enough apart, there and on,
+    // that the smoothed skin has no thin triangles)
+    const float sideX = std::fabs(pts[static_cast<size_t>(u1)].pos.x - mc.x) * 1000;
+    const Lining rings[] = {{5, {{0, -1.1f}, {sideX, -0.9f}, {cornerX * 930, 0}, {sideX, 0.9f}, {0, 1.1f}}},
+                            {7.5f, {{0, 4.5f}, {sideX + 1.5f, 4.2f}, {cornerX * 890, 0}, {sideX + 1.5f, -4.2f}, {0, -4.7f}}},
+                            {9.5f, {{0, 12.5f}, {14.5f, 11.5f}, {cornerX * 900, 0}, {14.5f, -12}, {0, -13.5f}}},
+                            {12.5f, {{0, 19}, {19, 18}, {27, 0}, {19, -18.5f}, {0, -20}}},
+                            {22, {{0, 20.5f}, {26, 19.5f}, {34, 0}, {26, -19.5f}, {0, -21.5f}}},
+                            {34, {{0, 20.5f}, {29, 19.5f}, {36.5f, 0}, {29, -19.5f}, {0, -21.5f}}},
+                            {46, {{0, 20}, {30, 19}, {37, 0}, {30, -19.5f}, {0, -21.5f}}},
+                            {58, {{0, 19}, {28, 18}, {34, 0}, {28, -18.5f}, {0, -20.5f}}},
+                            {68, {{0, 15}, {21, 14}, {26, 0}, {21, -15}, {0, -16.5f}}}};
+    const int nRings = static_cast<int>(sizeof rings / sizeof rings[0]);
+    // over with the head, under with the jaw, the sides with both; the deepest ring and the throat less with the jaw
+    auto liningW = [&](int k, int j) -> Weights {
+      const float jaw = j <= 1 ? 0.0f : (j == 2 ? 0.5f : (k == nRings - 1 ? 0.6f : 1.0f));
+      return {{"jaw", jaw}, {"head", 1 - jaw}};
+    };
+    auto keepIn = [&](Vec3 p) {
+      const Vec3 out = castOut(f_, hc, p - hc, 0.4f, kInf);
+      const float most = length(out - hc) - 0.004f, now = length(p - hc);
+      return now > most ? hc + (p - hc) * (most / now) : p;
+    };
+    int prev[5] = {u0, u1, m1[2], l1, l0};
+    const Vec3 back = -front;
+    for (int k = 0; k < nRings; ++k) {
+      int ring[5];
+      for (int j = 0; j < 5; ++j) {
+        const Vec3 p = mc + (back * rings[k].deep + left * rings[k].at[j][0] + up * rings[k].at[j][1]) * 0.001f;
+        ring[j] = add(k < 3 ? p : keepIn(p), liningW(k, j), j == 0 || j == 4, 0);
+      }
+      for (int j = 0; j < 4; ++j) quad(prev[j], prev[j + 1], ring[j + 1], ring[j]);
+      for (int j = 0; j < 5; ++j) prev[j] = ring[j];
+    }
+    const int throat = add(keepIn(mc + back * kMouthDeep), {{"head", 0.6f}, {"jaw", 0.4f}}, true, 0);
+    quad(prev[0], prev[1], prev[2], throat), quad(throat, prev[2], prev[3], prev[4]);
   }
 }
 
@@ -743,6 +802,22 @@ EditMesh Builder::finish() {
 }
 
 }  // namespace
+
+Vec3 mouthMiddle(const FieldFn& field, const Skeleton& s) {
+  const std::vector<Transform> rest = Pose::rest(s).world(s, Transform());
+  const int eye = s.find("left_eye"), head = s.find("head");
+  if (eye < 0 || head < 0) return Vec3(0);
+  // from the head's middle at the eyes' height, down and forward to the lips (round the head's row 3): the
+  // crease where they meet is the deepest place between their two rounds
+  const Vec3 hc(0, rest[static_cast<size_t>(eye)].position.y, rest[static_cast<size_t>(head)].position.z - 0.006f);
+  Vec3 best(0, 0, -kInf);
+  for (float a = kMouthRow - 5; a <= kMouthRow + 5; a += 0.1f) {
+    const float p = a * kDeg;
+    const Vec3 hit = castOut(field, hc, Vec3(0, std::sin(p), -std::cos(p)), 0.4f, kInf);
+    if (hit.z > best.z) best = hit;
+  }
+  return best;
+}
 
 EditMesh buildCage(const FieldFn& field, const Skeleton& s, float eyeRadius, std::string* why) {
   Builder b(field, s, eyeRadius);

@@ -253,7 +253,15 @@ TEST(the_skin_is_a_cage_of_rings_smoothed_onto_the_flesh) {
       if (t < 0) ++lonely;
       else if (unlikeness(v, static_cast<size_t>(t)) > 0.02f) ++unlike;
     }
-    // and no two points pressed onto one place (where they are, the skin is folded)
+    // and no two points pressed onto one place (where they are, the skin is folded), but for the shut lips
+    // touching: the upper more with the head and the lower more with the jaw (a fifth of the jaw's pull or more
+    // apart), they part as the mouth opens
+    auto jawOf = [&](size_t v) {
+      float w = 0;
+      for (int k = 0; k < 8; ++k)
+        if (skin.pulls[v].pull[k] > 0 && h.bones[static_cast<size_t>(skin.pulls[v].bone[k])].name == "jaw") w += skin.pulls[v].pull[k];
+      return w;
+    };
     int piled = 0;
     for (size_t v = 0; v < skin.positions.size(); ++v) {
       const auto [i, j, k] = cell(skin.positions[v]);
@@ -262,7 +270,7 @@ TEST(the_skin_is_a_cage_of_rings_smoothed_onto_the_flesh) {
           for (int c = -1; c <= 1; ++c)
             if (auto it = at.find({i + a, j + b, k + c}); it != at.end())
               for (size_t u : it->second)
-                if (u > v && length(skin.positions[u] - skin.positions[v]) < 3e-4f) ++piled;
+                if (u > v && length(skin.positions[u] - skin.positions[v]) < 3e-4f && std::fabs(jawOf(u) - jawOf(v)) < 0.15f) ++piled;
     }
     std::printf("    %zu points, %d without a twin, %d pulled unlike their twin, %d on top of another\n", skin.positions.size(), lonely, unlike, piled);
     CHECK(lonely == 0);

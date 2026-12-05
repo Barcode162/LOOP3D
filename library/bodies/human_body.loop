@@ -101,7 +101,9 @@ to human_body()
     # the hair: everything above a line from the forehead, over the ears, to the nape
     {name: "hair", thickness: 11 mm, triangles: 5000, covers: [
       {a: vec(0, 1.655, 0), b: vec(0, 1.865, 0.135), reach: 0.15}]},
+    # the eyes: the eyeballs' size and place; the standard human makes them as a modeller does, with the brows,
+    # lashes, teeth, gums and tongue (engine/anim/face.h)
     {name: "eyes", triangles: 300, hides: no, flesh: [
       {a: vec(-0.032, 1.64, -0.085), b: vec(-0.032, 1.64, -0.085), r: [0.0125, 0.0125], blend: 0, bones: "left_eye", both: yes}]}
   ]
-  return {cell: 4 mm, triangles: 24000, flesh: flesh, layers: layers}
+  return {cell: 4 mm, triangles: 27000, flesh: flesh, layers: layers}

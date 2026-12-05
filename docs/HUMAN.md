@@ -56,8 +56,20 @@ Sources: [High Poly Head use](https://forums.nexusmods.com/topic/11497688-how-to
    forearm keeps its thickness (`human_test`). The weights are painted on the cage and carried by every piece
    of clothing cut from it (part 1); the automatic weighing of other skins leaves twist bones out.
 3. **Shape sliders:** height, build and face as morphs on the one mesh.
-4. **The face:** eyeballs (white, iris under a clear cornea), lids, lashes, brows, teeth, gums, tongue; a jaw and
-   lids that move.
+4. **The face** *(done 2026-12-05)*: what a character modeller makes beside the skin, each its own mesh and
+   material, made from the skeleton and the sculpt (`anim/face.h`), so a body of another shape gets its face
+   fitted. Each eye is a white ball with a round opening, the iris (a shallow cone round the pupil) in it, and a
+   clear dome over them, the cornea, where the light catches. The lids ride on bones of their own (a third
+   ring: two lids an eye, and the tongue's two) that turn about the ball's middle: a blink shuts in 0.07 s and
+   opens in 0.17, every two to six seconds, now and then twice, each person in their own time; the upper lid
+   follows the eye as it looks down. Lashes are little curved cards along each lid (22 over, 10 under); brows
+   are 84 short cards in four rows on the skin, the hair's colour. The mouth: the lips press together when shut
+   (no slit, checked a tenth of a millimetre at a time), and behind them the lining rolls in round fourteen
+   teeth an arch (incisors to molars, the upper with the head, the lower with the jaw), the gums, and the
+   tongue on its two bones, back to the throat; nothing inside ever shows through the skin. `person` takes
+   `eyes:` (the irises' colour), `mouth:` (0 shut, 1 wide) and `blinks: no`; a runner's mouth opens a little
+   with the effort (`face_test`). Left for later: the face is still a mannequin's, the nose's base is odd and
+   the lids bulge in a pale ring (a sculpt pass, with part 5).
 5. **The skin:** colour variation, pores and fine wrinkles made from a recipe (no image files), two shine lobes,
    light under the skin; live from every lamp.
 6. **Hair:** cards grown along the scalp from a groom recipe, hair shading, sway.

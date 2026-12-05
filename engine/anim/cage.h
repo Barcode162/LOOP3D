@@ -35,6 +35,14 @@ using FieldFn = std::function<float(Vec3)>;  // below 0 inside the sculpt, about
 // lacks a bone it needs or a face would not join.
 EditMesh buildCage(const FieldFn& field, const Skeleton& s, float eyeRadius, std::string* why = nullptr);
 
+// Where a ray from `o` first leaves the sculpt (from inside; from outside it first finds the inside), never
+// past `most` metres, and never past x = xMost (a left limb stays on the left, wherever the flesh melts).
+Vec3 castOut(const FieldFn& f, Vec3 o, Vec3 d, float most, float xMost);
+
+// Where the lips meet at the front, in the middle (the mouth's opening in the cage, and the face's teeth
+// behind it: anim/face.h), cast onto `field` from inside the head of the standard human at rest.
+Vec3 mouthMiddle(const FieldFn& field, const Skeleton& s);
+
 // Smooths `cage` `levels` times, pressing every point onto the surface after each (as far as its mask says),
 // then pushes it `out` metres further out (cloth over the skin).
 EditMesh smoothOnto(const EditMesh& cage, const FieldFn& field, int levels, float out = 0);

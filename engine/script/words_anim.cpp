@@ -93,6 +93,9 @@ void Stage::seekClip(int ci, double moment) {
 }
 
 void Stage::updateClips(float dt) {
+  // every face lives by the same clock as the keys: its blinks, its mouth easing (anim/body.h's Rig::live)
+  for (Person& per : people)
+    if (per.rig) per.rig->live(dt);
   for (size_t i = 0; i < clips.size(); ++i) {
     Playing& c = clips[i];
     // a thing that has come to rest is something to bump into where it now stands
