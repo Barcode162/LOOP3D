@@ -20,7 +20,7 @@ struct MeshInfo { clusterFirst : u32, clusterCount : u32, vertexBase : u32, pad 
 struct CullU {
   planes : array<vec4f, 6>,  // the view's sides (inside: dot >= 0)
   eye : vec4f,               // xyz, w: pixels per metre at 1 m
-  params : vec4f,            // x: the error limit in pixels, y: how many copies
+  params : vec4f,            // x: the error limit in pixels, y: how many copies, z: room, w: how many are solid (first)
   occl : vec4f,              // what's hidden (phase 4): x 0 off, 1 not hidden in last frame's walls,
                              // 2 hidden then but not by this frame's first pass; y, zw: the old pyramid's levels, level 0's size
   occl2 : vec4f,             // the new pyramid's: x levels, yz level 0's size
@@ -33,7 +33,7 @@ struct CullU {
 @group(0) @binding(3) var<storage, read> meshes : array<MeshInfo>;
 @group(0) @binding(4) var<storage, read> pool : array<u32>;
 @group(0) @binding(5) var<storage, read_write> drawn : array<vec2u>;       // packed: (instance, cluster)
-@group(0) @binding(6) var<storage, read_write> args : array<u32, 4>;       // the draw's: corners, clusters, 0, 0
+@group(0) @binding(6) var<storage, read_write> args : array<u32, 12>;      // two draws (corners, clusters, 0, 0): solid, cut-out; then all
 @group(0) @binding(7) var<storage, read_write> stretch : array<vec2u>;     // each copy's chosen clusters
 @group(0) @binding(8) var<storage, read_write> counts : array<vec2u>;      // per copy: how many chosen, where its list starts when packed
 @group(0) @binding(9) var oldWalls : texture_2d<f32>;   // the depth pyramids: the farthest depth over each patch,
@@ -53,7 +53,7 @@ fn looks(err : f32, c : vec3f, r : f32) -> f32 {
 fn hiddenIn(walls : texture_2d<f32>, vp : mat4x4f, bc : vec3f, br : f32, size0 : vec2f, levels : f32) -> bool {
   var lo = vec2f(1e9);
   var hi = vec2f(-1e9);
-  var near = 2.0;
+  var near = -1.0;  // the camera's depth is reversed (WG3): nearer is greater
   for (var i = 0u; i < 8u; i++) {
     let corner = bc + br * vec3f(select(-1.0, 1.0, (i & 1u) != 0u), select(-1.0, 1.0, (i & 2u) != 0u), select(-1.0, 1.0, (i & 4u) != 0u));
     let q = vp * vec4f(corner, 1.0);
@@ -62,9 +62,9 @@ fn hiddenIn(walls : texture_2d<f32>, vp : mat4x4f, bc : vec3f, br : f32, size0 :
     let uv = vec2f(n.x * 0.5 + 0.5, 0.5 - n.y * 0.5);
     lo = min(lo, uv);
     hi = max(hi, uv);
-    near = min(near, n.z);
+    near = max(near, n.z);
   }
-  if (lo.x < 0.0 || lo.y < 0.0 || hi.x > 1.0 || hi.y > 1.0 || near <= 0.0) { return false; }
+  if (lo.x < 0.0 || lo.y < 0.0 || hi.x > 1.0 || hi.y > 1.0 || near >= 1.0) { return false; }  // past the near plane: can't judge
   // level 0's texel j covers the depth picture's pixels 2j..2j+2, level l's
   // texel k level l-1's 2k..2k+2: a point's texel on level l is its level-0
   // texel halved l times (size0 is the depth picture's size halved, unrounded)
@@ -74,9 +74,9 @@ fn hiddenIn(walls : texture_2d<f32>, vp : mat4x4f, bc : vec3f, br : f32, size0 :
   let last = vec2i(ceil(ceil(size0) / scale)) - 1;
   let a = min(vec2i(floor(lo * size0 / scale)), last);
   let b = min(vec2i(floor(hi * size0 / scale)), last);
-  let far = max(max(textureLoad(walls, a, lvl).x, textureLoad(walls, vec2i(b.x, a.y), lvl).x),
-                max(textureLoad(walls, vec2i(a.x, b.y), lvl).x, textureLoad(walls, b, lvl).x));
-  return near > far;
+  let far = min(min(textureLoad(walls, a, lvl).x, textureLoad(walls, vec2i(b.x, a.y), lvl).x),
+                min(textureLoad(walls, vec2i(a.x, b.y), lvl).x, textureLoad(walls, b, lvl).x));
+  return near < far;  // its nearest point is farther than the farthest wall over it
 }
 fn chosen(m : mat4x4f, scale : f32, id : u32) -> bool {
   let b = pool[1] + id * 16u;
@@ -128,8 +128,10 @@ var<workgroup> found : array<u32, 64>;
 }
 // where every copy's list starts, in copy order (one group counts them all up)
 var<workgroup> sums : array<u32, 256>;
+var<workgroup> splitAt : u32;
 @compute @workgroup_size(256) fn count(@builtin(local_invocation_index) li : u32) {
   let n = u32(cu.params.y);
+  let ns = min(u32(cu.params.w), n);  // copies before this cut no holes (WG3)
   let run = (n + 255u) / 256u;
   let first = min(li * run, n);
   let last = min(first + run, n);
@@ -140,14 +142,26 @@ var<workgroup> sums : array<u32, 256>;
   var at = 0u;
   for (var j = 0u; j < li; j++) { at += sums[j]; }
   for (var k = first; k < last; k++) {
+    if (k == ns) { splitAt = at; }
     counts[k].y = at;
     at += counts[k].x;
   }
+  workgroupBarrier();
   if (li == 255u) {
+    // the solid draw, the cut-out draw (its clusters packed from the far end of the list), then the whole count
+    let split = select(splitAt, at, ns >= n);
     args[0] = 128u * 3u;
-    args[1] = at;
+    args[1] = split;
     args[2] = 0u;
     args[3] = 0u;
+    args[4] = 128u * 3u;
+    args[5] = at - split;
+    args[6] = 0u;
+    args[7] = 0u;
+    args[8] = at;
+    args[9] = 0u;
+    args[10] = 0u;
+    args[11] = 0u;
   }
 }
 @compute @workgroup_size(64) fn pack(@builtin(workgroup_id) wg : vec3u, @builtin(num_workgroups) nwg : vec3u, @builtin(local_invocation_index) li : u32) {
@@ -155,7 +169,14 @@ var<workgroup> sums : array<u32, 256>;
   if (f32(k) >= cu.params.y) { return; }
   let c = cullList[k];
   let n = counts[k];
-  for (var i = li; i < n.x; i += 64u) { drawn[n.y + i] = stretch[c.y + i]; }
+  if (k < u32(cu.params.w)) {
+    for (var i = li; i < n.x; i += 64u) { drawn[n.y + i] = stretch[c.y + i]; }
+  } else {
+    // a copy that cuts holes: from the list's far end backwards, so the solid ones stay one run from the start
+    let last = arrayLength(&drawn) - 1u;
+    let back = n.y - args[1];
+    for (var i = li; i < n.x; i += 64u) { drawn[last - (back + i)] = stretch[c.y + i]; }
+  }
 }
 )";
 

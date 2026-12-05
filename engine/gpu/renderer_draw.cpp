@@ -67,7 +67,10 @@ bool GpuRenderer::draw(const Camera& cam, const Look& look, float dt, float time
   float aspect = static_cast<float>(width_) / height_;
   Mat4 view = Mat4::lookAt(cam.position, cam.target, cam.up);
   float fovY = cam.fovY();
-  Mat4 proj = Mat4::perspective(fovY, aspect, 0.05f, std::max(C.world.drawDistance, 1.0f));
+  // reversed-Z with no far plane (WG3): far hills keep fine depth steps and nothing is clipped at a distance. What is
+  // drawn is still chosen by the draw distance: `cullViewProj` is the same view with a far plane there.
+  Mat4 proj = Mat4::perspectiveReversedInfinite(fovY, aspect, 0.05f);
+  const Mat4 cullViewProj = Mat4::perspective(fovY, aspect, 0.05f, std::max(C.world.drawDistance, 1.0f)) * view;
   const Mat4 steadyViewProj = proj * view;  // without frame blending's shift
   // a photograph (capture: the picture tests, a screenshot) is taken from
   // the unshifted view: which of the 8 shifts it landed on decided thin
@@ -163,15 +166,16 @@ bool GpuRenderer::draw(const Camera& cam, const Look& look, float dt, float time
   // view; the room drawn once more from the eye mirrored in its plane, at a
   // quarter of the pixels, with this frame's lamps, shadows and light cache
   Vec4 pane;
-  Mat4 mirrorViewProj;
+  Mat4 mirrorViewProj, mirrorCullViewProj;
   mirrorOn_ = quality_ != Quality::kUltra && C.render.mirrorPane && mirrorView_ && !(skip & 32768) &&
-              choosePane(Frustum::fromViewProj(f.viewProj), cam.position, f.viewProj, pane, mirrorRect_);
+              choosePane(Frustum::fromViewProj(cullViewProj), cam.position, f.viewProj, pane, mirrorRect_);
   if (mirrorOn_) {
     const Mat4 R = mirrorIn(pane);
     // without the frame's fraction-of-a-pixel shift: the mirror's picture is never blended over
     // frames, so a shift would move it each frame and its thin bright lines (the stair's strips, the
     // cabinets' edges) would crackle in the glass (the owner's phone, 2026-11-19)
     mirrorViewProj = steadyViewProj * R;
+    mirrorCullViewProj = cullViewProj * R;
     FrameU g = f;
     g.viewProj = mirrorViewProj;
     g.invViewProj = mirrorViewProj.inverse();
@@ -310,14 +314,14 @@ bool GpuRenderer::draw(const Camera& cam, const Look& look, float dt, float time
   const bool farStale = farWanted && farBuilding_;
   const bool shadowStale = changes_.stale(shadowMade_, shadowFrom) || (splitting && !stillDrawn_) || ((skip & 2048) && !movers_.empty());
   // ---- what each pass draws: the copies its view can see
-  const Frustum mirrorFrustum = Frustum::fromViewProj(mirrorViewProj);
+  const Frustum mirrorFrustum = Frustum::fromViewProj(mirrorCullViewProj);
   if (raster) {
-    buildDrawLists(Frustum::fromViewProj(f.viewProj), Frustum::fromViewProj(f.shadowViewProj), sunOn_ && !(skip & 1), cam.position,
+    buildDrawLists(Frustum::fromViewProj(cullViewProj), Frustum::fromViewProj(f.shadowViewProj), sunOn_ && !(skip & 1), cam.position,
                    static_cast<float>(height_) / (2 * std::tan(cam.fovY() * 0.5f)), mirrorOn_ ? &mirrorFrustum : nullptr, pane);
     if (clustersReady()) {
       float perPixel = static_cast<float>(height_) / (2 * std::tan(cam.fovY() * 0.5f));
-      prepareList(eyeList_, sceneDraws_, f.viewProj, cam.position, perPixel, occluding && hzbValid_ ? 1.0f : 0.0f);
-      if (occluding && hzbValid_) prepareList(eyeList2_, sceneDraws_, f.viewProj, cam.position, perPixel, 2.0f);
+      prepareList(eyeList_, sceneDraws_, f.viewProj, cam.position, perPixel, occluding && hzbValid_ ? 1.0f : 0.0f, 0, &cullViewProj, true);
+      if (occluding && hzbValid_) prepareList(eyeList2_, sceneDraws_, f.viewProj, cam.position, perPixel, 2.0f, 0, &cullViewProj, true);
       // the sun's shadows pick their pieces' detail by the shadow picture's own
       // sharpness (its texels a metre, at a middling distance), not the
       // screen's: a 2x screen asked them for 7 times the detail they can show
@@ -517,7 +521,7 @@ bool GpuRenderer::draw(const Camera& cam, const Look& look, float dt, float time
     da.view = mirrorDepthView_;
     da.depthLoadOp = wgpu::LoadOp::Clear;
     da.depthStoreOp = wgpu::StoreOp::Discard;
-    da.depthClearValue = 1;
+    da.depthClearValue = kDepthClear;  // reversed depth (WG3)
     wgpu::RenderPassDescriptor rp;
     rp.colorAttachmentCount = 1;
     rp.colorAttachments = &ca;
@@ -558,7 +562,7 @@ bool GpuRenderer::draw(const Camera& cam, const Look& look, float dt, float time
       da.view = depthView_;
       da.depthLoadOp = first ? wgpu::LoadOp::Clear : wgpu::LoadOp::Load;
       da.depthStoreOp = wgpu::StoreOp::Store;
-      da.depthClearValue = 1;
+      da.depthClearValue = kDepthClear;  // reversed depth (WG3)
       wgpu::RenderPassDescriptor rp;
       rp.colorAttachmentCount = 1;
       rp.colorAttachments = &ca;
@@ -572,8 +576,10 @@ bool GpuRenderer::draw(const Camera& cam, const Look& look, float dt, float time
       pass.SetBindGroup(2, rayGroup_);
       pass.SetBindGroup(3, L.drawGroup);
       pass.SetPipeline(visPipe_);
-      pass.DrawIndirect(L.args, 0);
-      ++drawCalls_;
+      pass.DrawIndirect(L.args, 0);  // what cuts no holes first: no discard, so the tiler skips hidden pixels
+      pass.SetPipeline(visCutPipe_);
+      pass.DrawIndirect(L.args, 16);  // then leaves and cut-outs, tested against it (WG3)
+      drawCalls_ += 2;
       pass.End();
     };
     // what's hidden (phase 4): the first pass skips what last frame's walls
@@ -611,7 +617,7 @@ bool GpuRenderer::draw(const Camera& cam, const Look& look, float dt, float time
       wgpu::RenderPassDepthStencilAttachment da;
       da.view = depthView_;
       da.depthReadOnly = true;  // nothing here writes it; the ambient occlusion reads it
-      da.depthClearValue = 1;   // unused, but the browser wants a number
+      da.depthClearValue = kDepthClear;  // unused, but the browser wants a number
       wgpu::RenderPassDescriptor rp;
       rp.colorAttachmentCount = 1;
       rp.colorAttachments = &ca;
@@ -689,7 +695,7 @@ bool GpuRenderer::draw(const Camera& cam, const Look& look, float dt, float time
     da.view = depthView_;
     da.depthLoadOp = wgpu::LoadOp::Clear;
     da.depthStoreOp = wgpu::StoreOp::Discard;
-    da.depthClearValue = 1;
+    da.depthClearValue = kDepthClear;  // reversed depth (WG3)
     wgpu::RenderPassDescriptor rp;
     rp.colorAttachmentCount = 1;
     rp.colorAttachments = &ca;
@@ -769,10 +775,10 @@ bool GpuRenderer::draw(const Camera& cam, const Look& look, float dt, float time
   const bool counting = piecesWanted_ && !gs_->piecesBusy && eyeList_.args;
   if (counting) {
     if (!gs_->piecesBuf) gs_->piecesBuf = buffer(16, wgpu::BufferUsage::MapRead | wgpu::BufferUsage::CopyDst);
-    enc.CopyBufferToBuffer(eyeList_.args, 4, gs_->piecesBuf, 0, 4);
-    if (secondDrawn_ && eyeList2_.args) enc.CopyBufferToBuffer(eyeList2_.args, 4, gs_->piecesBuf, 4, 4);
+    enc.CopyBufferToBuffer(eyeList_.args, 32, gs_->piecesBuf, 0, 4);  // all the clusters (WG3: two draws)
+    if (secondDrawn_ && eyeList2_.args) enc.CopyBufferToBuffer(eyeList2_.args, 32, gs_->piecesBuf, 4, 4);
     else enc.ClearBuffer(gs_->piecesBuf, 4, 4);
-    if (sunList_.args) enc.CopyBufferToBuffer(sunList_.args, 4, gs_->piecesBuf, 8, 4);
+    if (sunList_.args) enc.CopyBufferToBuffer(sunList_.args, 32, gs_->piecesBuf, 8, 4);
     else enc.ClearBuffer(gs_->piecesBuf, 8, 4);
     gs_->piecesBusy = true;
   }

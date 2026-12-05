@@ -257,6 +257,21 @@ struct Mat4 {
     r.m[3][3] = 0;
     return r;
   }
+  // The live camera's projection (WG3): reversed-Z with no far plane. Depth is zNear / distance: 1 at the near
+  // plane, falling towards 0 at the horizon, so the float depth keeps its fine steps far away (a hill 4 km off is
+  // told from one 0.5 mm behind it; standard depth to a 4 km far plane could not tell 19 m) and nothing is clipped
+  // at a draw distance. Nearer is greater: depth tests use Greater, and a cleared depth picture holds 0.
+  static Mat4 perspectiveReversedInfinite(float fovY, float aspect, float zNear) {
+    float f = 1.0f / std::tan(fovY * 0.5f);
+    Mat4 r;
+    r.m[0][0] = f / aspect;
+    r.m[1][1] = f;
+    r.m[2][2] = 0;
+    r.m[3][2] = zNear;
+    r.m[2][3] = -1;
+    r.m[3][3] = 0;
+    return r;
+  }
   static Mat4 ortho(float l, float r_, float b, float t, float n, float f) {
     Mat4 r;
     r.m[0][0] = 2 / (r_ - l);

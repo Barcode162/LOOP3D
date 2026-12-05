@@ -38,9 +38,14 @@ struct VisOut {
 };
 // One draw for every cluster: each instance of the draw is one drawn cluster,
 // its 384 corners are its (up to) 128 triangles; the rest fold to nothing.
-@vertex fn vsVis(@builtin(vertex_index) vi : u32, @builtin(instance_index) k : u32) -> VisOut {
+// The solid draw reads the list from its start; the cut-out draw (WG3) from its far end, where the count packed the
+// clusters of copies that cut holes.
+@vertex fn vsVis(@builtin(vertex_index) vi : u32, @builtin(instance_index) k : u32) -> VisOut { return visVertex(vi, drawn[k]); }
+@vertex fn vsVisCut(@builtin(vertex_index) vi : u32, @builtin(instance_index) k : u32) -> VisOut {
+  return visVertex(vi, drawn[arrayLength(&drawn) - 1u - k]);
+}
+fn visVertex(vi : u32, d : vec2u) -> VisOut {
   var o : VisOut;
-  let d = drawn[k];
   let cl = poolCluster(d.y);
   let tri = vi / 3u;
   if (tri >= cl.count) {
@@ -55,7 +60,7 @@ struct VisOut {
   o.nrm = mat3x3f(inst.normal0.xyz, inst.normal1.xyz, inst.normal2.xyz) * pv.nrm;
   o.uv = pv.uv;
   o.mat = inst.material.x;
-  o.id = vec2u(d.x + 1u, (d.y << 7u) | tri);  // the copy (0: nothing here), its cluster and triangle
+  o.id = vec2u(visX(VIS_CLUSTER, d.x), (d.y << 7u) | tri);  // the kind and copy (0: nothing here), its cluster and triangle (visibility_id.h)
   return o;
 }
 @fragment fn fsVis(i : VisOut) -> @location(0) vec2u {
@@ -69,6 +74,8 @@ struct VisOut {
   if (holes(v)) { discard; }
   return i.id;
 }
+// solid things: no hole test and no discard in the shader at all, so the phone's tiler can skip what is hidden
+@fragment fn fsVisSolid(i : VisOut) -> @location(0) vec2u { return i.id; }
 
 // The sun's shadow from clusters: the same one draw, in the sun's view, depth
 // only (leaves still cut to their outline by fsShadow).
@@ -135,7 +142,7 @@ fn reflectionSeen(p : vec3f, n : vec3f, v : vec3f, rough : f32, pix : vec2f) -> 
     if (any(abs(ndc.xy) > vec2f(1.0))) { break; }
     let at = vec2i((ndc.xy * vec2f(0.5, -0.5) + 0.5) * frame.screen.xy);
     let d = textureLoad(sceneDepth, clamp(at, vec2i(0), size - 1), 0);
-    if (d < 1.0) {
+    if (d > 0.0) {  // not the sky (the camera's depth is reversed, WG3: the horizon is 0)
       let w = frame.invViewProj * vec4f(ndc.xy, d, 1.0);
       var hit = w.xyz / w.w;
       let gap = length(q - frame.camPos.xyz) - length(hit - frame.camPos.xyz);
@@ -154,7 +161,7 @@ fn reflectionSeen(p : vec3f, n : vec3f, v : vec3f, rough : f32, pix : vec2f) -> 
             let wm = frame.invViewProj * vec4f(nm.xy, dm, 1.0);
             let hm = wm.xyz / wm.w;
             let gm = length(qm - frame.camPos.xyz) - length(hm - frame.camPos.xyz);
-            if (dm < 1.0 && gm > 0.0 && gm < 0.1 + mid * 0.05) { hi = mid; hit = hm; } else { lo = mid; }
+            if (dm > 0.0 && gm > 0.0 && gm < 0.1 + mid * 0.05) { hi = mid; hit = hm; } else { lo = mid; }
           }
         }
         // where that point was in last frame's picture
@@ -198,7 +205,7 @@ fn ambientSeen(p : vec3f, n : vec3f, pix : vec2f) -> f32 {
     let at = vec2i((ndc.xy * vec2f(0.5, -0.5) + 0.5) * frame.screen.xy);
     if (any(at < vec2i(0)) || any(at >= size)) { continue; }
     let d = textureLoad(sceneDepth, at, 0);
-    if (d >= 1.0) { continue; }
+    if (d <= 0.0) { continue; }  // the sky
     let w = frame.invViewProj * vec4f(ndc.xy, d, 1.0);
     let seen = length(w.xyz / w.w - frame.camPos.xyz);
     let gap = length(q - frame.camPos.xyz) - seen;
@@ -245,8 +252,8 @@ fn bary(p : vec3f, a : vec3f, b : vec3f, c : vec3f) -> vec3f {
   // edge-on, and cutting it then left a black hole (your phone, the world's trees)
   resolving = true;
   let id = textureLoad(visTex, vec2i(r.clip.xy), 0).rg;
-  if (id.x == 0u) { discard; }
-  let inst = instances[id.x - 1u];
+  if (visEmpty(id.x) || visKind(id.x) != VIS_CLUSTER) { discard; }  // (land, grass, scatter: their own lighting, to come)
+  let inst = instances[visThing(id.x)];
   let cl = poolCluster(id.y >> 7u);
   let base = cl.first + (id.y & 127u) * 3u;
   let A = poolVertex(poolCorner(base));
@@ -272,7 +279,7 @@ fn bary(p : vec3f, a : vec3f, b : vec3f, c : vec3f) -> vec3f {
   v.thing = A.pos * b0.x + B.pos * b0.y + C.pos * b0.z;
   v.thingNrm = A.nrm * b0.x + B.nrm * b0.y + C.nrm * b0.z;
   v.marks = A.marks * b0.x + B.marks * b0.y + C.marks * b0.z;
-  v.inst = id.x - 1u;
+  v.inst = visThing(id.x);
   // the slopes per pixel of the full picture, not of the smaller drawing: frame
   // blending fills in the detail between, so patterns and pictures keep the
   // detail the screen shows (they faded out early: your bricks)

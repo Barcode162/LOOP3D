@@ -31,10 +31,12 @@ void registerLand(Vm& vm) {
         }
     }
     if (a.flag(-1, "erosion", true)) {
-      HeightMap::Erosion e;
-      e.droplets = static_cast<int>(a.num(-1, "rain", res * res * 2.5));
-      h.erodeHydraulic(e);
-      h.erodeThermal(6);
+      // rivers cut in until they settle; slopes rest at loose rock's angle (one Land: engine/geometry/land.h).
+      // rain: how hard they cut (the old droplet count still reads: res x res x 2.5 is the usual)
+      Carve c;
+      c.rain = f32(a.num(-1, "rain", res * res * 2.5) / (res * res * 2.5));
+      if (island) c.sea = h.minHeight() + 1;
+      h.carve(c);
     }
     // keep the middle near zero so things placed at y 0 sit on the land; an
     // island's sea is at 0 instead: the land is raised so its shore (where the

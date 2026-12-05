@@ -172,6 +172,11 @@ struct ExposureU {
 static_assert(sizeof(FrameU) == 1600, "frame layout");
 static_assert(sizeof(InstanceU) == 128, "instance layout");
 
+// The camera's depth is reversed (WG3, Mat4::perspectiveReversedInfinite): nearer is greater, a cleared depth
+// picture holds 0 (the horizon). Shadow maps keep standard depth (their own projections, nearer is less).
+constexpr wgpu::CompareFunction kNearer = wgpu::CompareFunction::Greater;
+constexpr wgpu::CompareFunction kNearerOrSame = wgpu::CompareFunction::GreaterEqual;
+constexpr float kDepthClear = 0.0f;
 constexpr int kMaxLights = 256;
 constexpr int kBloomLevels = 6;
 constexpr int kFinalPass = 2 * kBloomLevels - 1;  // pass uniforms: bloom down, bloom up, then the film
@@ -366,6 +371,7 @@ class GpuRenderer final : public Renderer {
     wgpu::Buffer ubo, cullList, drawn, args, stretch, counts;
     size_t cullListCap = 0, drawnCap = 0, stretchCap = 0, countsCap = 0;
     uint32_t count = 0;
+    uint32_t solid = 0;         // the copies first in the list that cut no holes (WG3: drawn before the cut-out ones)
     std::vector<uint32_t> cpu;  // per copy its instance and where its stretch starts
     wgpu::BindGroup cullGroup, drawGroup;
     wgpu::BindGroup cullGroupB;  // the same with the two depth pyramids the other way round
@@ -435,11 +441,16 @@ class GpuRenderer final : public Renderer {
   // have. Detail is chosen from where the eye is, whatever the view (the sun's
   // shadow keeps the detail you see).
   // movers: 0 every copy, 1 only what stands still, 2 only what moved lately
+  // `cull`, when given, is the view whose six planes pick the clusters (the camera's: the same view with a far plane at
+  // the draw distance, since the camera's own projection has none, WG3); `viewProj` is the one drawn with.
+  // `split` (the eye's lists, WG3): copies that cut no holes first, those that do (leaves, cut-out pictures, a grid's
+  // gaps) after; the count gives two draws, so the solid one runs with no discard in its shader (the phone's tiler
+  // then skips hidden pixels) and only the cut-out one tests holes.
   void prepareList(ClusterList& L, const std::vector<Batch>& draws, const Mat4& viewProj, Vec3 eye, float perPixel, float occlusion = 0,
-                   int movers = 0);
+                   int movers = 0, const Mat4* cull = nullptr, bool split = false);
   // The same for a list of copies (places in the instance buffer).
   void prepareSlots(ClusterList& L, const std::vector<uint32_t>& slots, const Mat4& viewProj, Vec3 eye, float perPixel);
-  void finishList(ClusterList& L, size_t room, const Mat4& viewProj, Vec3 eye, float perPixel, float occlusion);
+  void finishList(ClusterList& L, size_t room, const Mat4& viewProj, Vec3 eye, float perPixel, float occlusion, const Mat4* cull = nullptr);
   // choose (each copy its own list, in order), count up where each list
   // starts, pack: the same order every frame
   // A pass of the step now running gets the chip's two stamps (its start and
@@ -576,7 +587,8 @@ class GpuRenderer final : public Renderer {
   wgpu::Texture visTex_;
   wgpu::TextureView visView_;
   wgpu::BindGroupLayout clusterDrawLayout_, clusterResolveLayout_, cullLayout_;
-  wgpu::RenderPipeline visPipe_, shadowVisPipe_;
+  wgpu::RenderPipeline visPipe_, visCutPipe_, shadowVisPipe_;  // the visibility pass: solid, then cut-out (WG3)
+  std::vector<uint8_t> matCuts_;  // per material: does it cut holes (scene.wgsl.h holes())
   wgpu::BindGroupLayout emptyLayout_;  // groups a pipeline has room for but doesn't use
   wgpu::BindGroup emptyGroup_;
   wgpu::ComputePipeline cullPipe_, countPipe_, packPipe_;

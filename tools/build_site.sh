@@ -36,6 +36,8 @@ cp web/editor/desk.html site/desk.html  # the editor's computer layout (docs/DES
 mkdir -p site/editor && cp web/editor/*.js web/editor/*.css site/editor/
 # the desktop app: its card (start: the editor) and icons (tools/app_icons.py; docs/DESKTOP.md)
 cp web/app/app.webmanifest site/ && mkdir -p site/app && cp web/app/icon-*.png site/app/
+# the phone lab (WG1, docs/LAB.md): one page that times the phone's graphics chip, at <site>/lab/
+tools/build_lab.sh site/lab
 # stamp the build (benchmarks record which build they ran) and the tracker's link
 stamp="$(git rev-parse --short HEAD 2>/dev/null || echo dev) $(date -u +%F)"
 # build.stamp: false in a project.json leaves the pages unstamped

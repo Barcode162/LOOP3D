@@ -135,21 +135,31 @@ TEST(loft_skins_sections_and_faces_out) {
   CHECK(open.vertexCount() == 4 && open.triangleCount() == 2);
 }
 
-TEST(terrain_erosion_carves) {
+TEST(terrain_rivers_carve) {
   HeightMap h(129, 1000);
   HeightMap::Shape s;
   h.generate(s);
   float before = h.maxHeight() - h.minHeight();
   CHECK(before > 30);
   HeightMap base = h;
-  HeightMap::Erosion e;
-  e.droplets = 20000;
-  h.erodeHydraulic(e);
-  h.erodeThermal(10);
+  h.carve();
   double diff = 0;
+  int higher = 0;
   for (int z = 0; z < 129; ++z)
-    for (int x = 0; x < 129; ++x) diff += std::fabs(h.at(x, z) - base.at(x, z));
+    for (int x = 0; x < 129; ++x) {
+      diff += std::fabs(h.at(x, z) - base.at(x, z));
+      if (h.at(x, z) > base.at(x, z) + 1e-3f) ++higher;  // carving only lowers (in a hollow the water stands)
+    }
   CHECK(diff / (129 * 129) > 0.01);
+  CHECK(higher == 0);
+  // and no slope out of the water is left steeper than loose rock (33 degrees, a hair over for the grid's rounding)
+  const Land& L = h.land();
+  float steepest = 0;
+  for (int z = 1; z < 128; ++z)
+    for (int x = 1; x < 128; ++x)
+      if (L.water[L.at(x, z)] <= L.height[L.at(x, z)] + 1e-3f) steepest = std::max(steepest, L.slopeAt(x, z));
+  std::printf("    carved %.2f m on average; steepest out of the water %.1f degrees\n", diff / (129 * 129), std::atan(steepest) * 180 / kPi);
+  CHECK(steepest < 0.68f);
   for (int z = 0; z < 129; ++z)
     for (int x = 0; x < 129; ++x) CHECK(std::isfinite(h.at(x, z)));
   Mesh m = h.toMesh(4);

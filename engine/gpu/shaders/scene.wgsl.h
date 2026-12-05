@@ -1091,7 +1091,7 @@ struct SkyOut {
 @vertex fn vsSky(@builtin(vertex_index) vi : u32) -> SkyOut {
   let p = vec2f(f32((vi << 1u) & 2u), f32(vi & 2u)) * 2.0 - 1.0;
   var o : SkyOut;
-  o.clip = vec4f(p, 1.0, 1.0);
+  o.clip = vec4f(p, 0.0, 1.0);  // depth 0: the horizon (the camera's depth is reversed, WG3)
   o.ndc = p;
   return o;
 }
