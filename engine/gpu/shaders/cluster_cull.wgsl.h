@@ -20,7 +20,7 @@ struct MeshInfo { clusterFirst : u32, clusterCount : u32, vertexBase : u32, pad 
 struct CullU {
   planes : array<vec4f, 6>,  // the view's sides (inside: dot >= 0)
   eye : vec4f,               // xyz, w: pixels per metre at 1 m
-  params : vec4f,            // x: the error limit in pixels, y: how many copies
+  params : vec4f,            // x: the error limit in pixels, y: how many copies, z: room, w: how many are solid (first)
   occl : vec4f,              // what's hidden (phase 4): x 0 off, 1 not hidden in last frame's walls,
                              // 2 hidden then but not by this frame's first pass; y, zw: the old pyramid's levels, level 0's size
   occl2 : vec4f,             // the new pyramid's: x levels, yz level 0's size
@@ -33,7 +33,7 @@ struct CullU {
 @group(0) @binding(3) var<storage, read> meshes : array<MeshInfo>;
 @group(0) @binding(4) var<storage, read> pool : array<u32>;
 @group(0) @binding(5) var<storage, read_write> drawn : array<vec2u>;       // packed: (instance, cluster)
-@group(0) @binding(6) var<storage, read_write> args : array<u32, 4>;       // the draw's: corners, clusters, 0, 0
+@group(0) @binding(6) var<storage, read_write> args : array<u32, 12>;      // two draws (corners, clusters, 0, 0): solid, cut-out; then all
 @group(0) @binding(7) var<storage, read_write> stretch : array<vec2u>;     // each copy's chosen clusters
 @group(0) @binding(8) var<storage, read_write> counts : array<vec2u>;      // per copy: how many chosen, where its list starts when packed
 @group(0) @binding(9) var oldWalls : texture_2d<f32>;   // the depth pyramids: the farthest depth over each patch,
@@ -128,8 +128,10 @@ var<workgroup> found : array<u32, 64>;
 }
 // where every copy's list starts, in copy order (one group counts them all up)
 var<workgroup> sums : array<u32, 256>;
+var<workgroup> splitAt : u32;
 @compute @workgroup_size(256) fn count(@builtin(local_invocation_index) li : u32) {
   let n = u32(cu.params.y);
+  let ns = min(u32(cu.params.w), n);  // copies before this cut no holes (WG3)
   let run = (n + 255u) / 256u;
   let first = min(li * run, n);
   let last = min(first + run, n);
@@ -140,14 +142,26 @@ var<workgroup> sums : array<u32, 256>;
   var at = 0u;
   for (var j = 0u; j < li; j++) { at += sums[j]; }
   for (var k = first; k < last; k++) {
+    if (k == ns) { splitAt = at; }
     counts[k].y = at;
     at += counts[k].x;
   }
+  workgroupBarrier();
   if (li == 255u) {
+    // the solid draw, the cut-out draw (its clusters packed from the far end of the list), then the whole count
+    let split = select(splitAt, at, ns >= n);
     args[0] = 128u * 3u;
-    args[1] = at;
+    args[1] = split;
     args[2] = 0u;
     args[3] = 0u;
+    args[4] = 128u * 3u;
+    args[5] = at - split;
+    args[6] = 0u;
+    args[7] = 0u;
+    args[8] = at;
+    args[9] = 0u;
+    args[10] = 0u;
+    args[11] = 0u;
   }
 }
 @compute @workgroup_size(64) fn pack(@builtin(workgroup_id) wg : vec3u, @builtin(num_workgroups) nwg : vec3u, @builtin(local_invocation_index) li : u32) {
@@ -155,7 +169,14 @@ var<workgroup> sums : array<u32, 256>;
   if (f32(k) >= cu.params.y) { return; }
   let c = cullList[k];
   let n = counts[k];
-  for (var i = li; i < n.x; i += 64u) { drawn[n.y + i] = stretch[c.y + i]; }
+  if (k < u32(cu.params.w)) {
+    for (var i = li; i < n.x; i += 64u) { drawn[n.y + i] = stretch[c.y + i]; }
+  } else {
+    // a copy that cuts holes: from the list's far end backwards, so the solid ones stay one run from the start
+    let last = arrayLength(&drawn) - 1u;
+    let from = n.y - args[1];
+    for (var i = li; i < n.x; i += 64u) { drawn[last - (from + i)] = stretch[c.y + i]; }
+  }
 }
 )";
 

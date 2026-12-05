@@ -30,7 +30,7 @@ struct TaaU {
 @group(0) @binding(2) var hist : texture_2d<f32>;
 @group(0) @binding(3) var depthTex : texture_depth_2d;
 @group(0) @binding(4) var lin : sampler;
-@group(0) @binding(5) var seen : texture_2d<u32>;            // which copy each pixel shows (+1; 0: none)
+@group(0) @binding(5) var seen : texture_2d<u32>;            // which copy each pixel shows (visibility_id.h: kind and copy + 1; 0: none)
 @group(0) @binding(6) var<storage, read> back : array<mat4x4f>;  // each copy: now -> where it was last frame
 struct Out { @builtin(position) pos : vec4f };
 @vertex fn vsTaa(@builtin(vertex_index) vi : u32) -> Out {
@@ -99,8 +99,8 @@ fn histSharp(uv : vec2f) -> vec3f {
   // a skin bending (its corner w is 2): its points moved each their own way, so
   // its past is read where it is and the fresh sample counts more (no smear)
   var bending = false;
-  if (id > 0u) {
-    let b = back[id - 1u];
+  if (!visEmpty(id) && visKind(id) == VIS_CLUSTER) {
+    let b = back[visThing(id)];
     bending = b[3].w > 1.5;
     if (!bending) { was = b * wp; }
   }

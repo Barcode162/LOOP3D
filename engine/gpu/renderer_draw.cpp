@@ -320,8 +320,8 @@ bool GpuRenderer::draw(const Camera& cam, const Look& look, float dt, float time
                    static_cast<float>(height_) / (2 * std::tan(cam.fovY() * 0.5f)), mirrorOn_ ? &mirrorFrustum : nullptr, pane);
     if (clustersReady()) {
       float perPixel = static_cast<float>(height_) / (2 * std::tan(cam.fovY() * 0.5f));
-      prepareList(eyeList_, sceneDraws_, f.viewProj, cam.position, perPixel, occluding && hzbValid_ ? 1.0f : 0.0f, 0, &cullViewProj);
-      if (occluding && hzbValid_) prepareList(eyeList2_, sceneDraws_, f.viewProj, cam.position, perPixel, 2.0f, 0, &cullViewProj);
+      prepareList(eyeList_, sceneDraws_, f.viewProj, cam.position, perPixel, occluding && hzbValid_ ? 1.0f : 0.0f, 0, &cullViewProj, true);
+      if (occluding && hzbValid_) prepareList(eyeList2_, sceneDraws_, f.viewProj, cam.position, perPixel, 2.0f, 0, &cullViewProj, true);
       // the sun's shadows pick their pieces' detail by the shadow picture's own
       // sharpness (its texels a metre, at a middling distance), not the
       // screen's: a 2x screen asked them for 7 times the detail they can show
@@ -576,8 +576,10 @@ bool GpuRenderer::draw(const Camera& cam, const Look& look, float dt, float time
       pass.SetBindGroup(2, rayGroup_);
       pass.SetBindGroup(3, L.drawGroup);
       pass.SetPipeline(visPipe_);
-      pass.DrawIndirect(L.args, 0);
-      ++drawCalls_;
+      pass.DrawIndirect(L.args, 0);  // what cuts no holes first: no discard, so the tiler skips hidden pixels
+      pass.SetPipeline(visCutPipe_);
+      pass.DrawIndirect(L.args, 16);  // then leaves and cut-outs, tested against it (WG3)
+      drawCalls_ += 2;
       pass.End();
     };
     // what's hidden (phase 4): the first pass skips what last frame's walls
@@ -773,10 +775,10 @@ bool GpuRenderer::draw(const Camera& cam, const Look& look, float dt, float time
   const bool counting = piecesWanted_ && !gs_->piecesBusy && eyeList_.args;
   if (counting) {
     if (!gs_->piecesBuf) gs_->piecesBuf = buffer(16, wgpu::BufferUsage::MapRead | wgpu::BufferUsage::CopyDst);
-    enc.CopyBufferToBuffer(eyeList_.args, 4, gs_->piecesBuf, 0, 4);
-    if (secondDrawn_ && eyeList2_.args) enc.CopyBufferToBuffer(eyeList2_.args, 4, gs_->piecesBuf, 4, 4);
+    enc.CopyBufferToBuffer(eyeList_.args, 32, gs_->piecesBuf, 0, 4);  // all the clusters (WG3: two draws)
+    if (secondDrawn_ && eyeList2_.args) enc.CopyBufferToBuffer(eyeList2_.args, 32, gs_->piecesBuf, 4, 4);
     else enc.ClearBuffer(gs_->piecesBuf, 4, 4);
-    if (sunList_.args) enc.CopyBufferToBuffer(sunList_.args, 4, gs_->piecesBuf, 8, 4);
+    if (sunList_.args) enc.CopyBufferToBuffer(sunList_.args, 32, gs_->piecesBuf, 8, 4);
     else enc.ClearBuffer(gs_->piecesBuf, 8, 4);
     gs_->piecesBusy = true;
   }

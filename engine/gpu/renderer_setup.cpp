@@ -1,5 +1,6 @@
 // The live renderer: its setup part (see renderer_internal.h).
 #include "engine/gpu/renderer_internal.h"
+#include "engine/gpu/visibility_id.h"
 
 namespace loop::gpu::impl {
 
@@ -241,7 +242,7 @@ void GpuRenderer::buildPipelines() {
   mirrorLayout_ = layout({tex(15, F)});  // the mirror's picture, for the glass (order M60)
   postLayout_ = layout({ubo(0, F), tex(1, F), tex(2, F), samp(3, F), ssbo(4, F), ubo(5, F)});
   expLayout_ = layout({ubo(0, wgpu::ShaderStage::Compute), tex(1, wgpu::ShaderStage::Compute, false, true), ssbo(2, wgpu::ShaderStage::Compute, true)});
-  std::string sceneCode = std::string("diagnostic(off, derivative_uniformity);\n") + kCommonWgsl + kRayWgsl + kSceneWgsl + kClusterDrawWgsl;
+  std::string sceneCode = std::string("diagnostic(off, derivative_uniformity);\n") + kVisIdWgsl + kCommonWgsl + kRayWgsl + kSceneWgsl + kClusterDrawWgsl;
   wgpu::ShaderModule sm = module(sceneCode, "scene");
   wgpu::ShaderModule pm = module(kPostWgsl, "post");
   wgpu::ShaderModule em = module(kExposureWgsl, "exposure");
@@ -316,7 +317,7 @@ void GpuRenderer::buildPipelines() {
       ct.format = wgpu::TextureFormat::RG32Uint;
       wgpu::FragmentState fst;
       fst.module = sm;
-      fst.entryPoint = "fsVis";
+      fst.entryPoint = "fsVisSolid";
       fst.targetCount = 1;
       fst.targets = &ct;
       d.fragment = &fst;
@@ -327,6 +328,10 @@ void GpuRenderer::buildPipelines() {
       ds.depthCompare = kNearer;  // the camera's depth is reversed (WG3)
       d.depthStencil = &ds;
       visPipe_ = device_.CreateRenderPipeline(&d);
+      // the cut-out things after (WG3): the far end of the list, and their holes cut
+      d.vertex.entryPoint = "vsVisCut";
+      fst.entryPoint = "fsVis";
+      visCutPipe_ = device_.CreateRenderPipeline(&d);
     }
     {
       // the sun's shadow from clusters (groups 1 and 2 empty: the shadow map
@@ -387,7 +392,7 @@ void GpuRenderer::buildPipelines() {
     seen.texture.sampleType = wgpu::TextureSampleType::Uint;
     taaLayout_ = layout({ubo(0, F), tex(1, F), tex(2, F), tex(3, F, true), samp(4, F), seen, ssbo(6, F)});
     {
-      wgpu::ShaderModule tm = module(kTaaWgsl, "frame blending");
+      wgpu::ShaderModule tm = module(std::string(kVisIdWgsl) + kTaaWgsl, "frame blending");
       wgpu::RenderPipelineDescriptor d;
       d.layout = pipeLayout({taaLayout_}, "blend");
       d.vertex.module = tm;

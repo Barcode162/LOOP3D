@@ -60,6 +60,13 @@ void GpuRenderer::sync(const Scene& scene, bool geometryChanged, bool skyChanged
       u.colorB.w = static_cast<float>(m.pattern.seed);
     }
   }
+  // which materials cut holes (the same three tests as holes() in scene.wgsl.h): their copies draw after the solid
+  // ones in the visibility pass (WG3)
+  matCuts_.assign(mats.size(), 0);
+  for (size_t i = 0; i < mats.size(); ++i) {
+    const MaterialU& u = mats[i];
+    matCuts_[i] = u.extra.z > 0.5f || (u.tex.x >= 0 && u.tex2.x > 0) || (static_cast<int>(u.pattern.x) == 10 && u.emission.w < 0.5f);
+  }
   ensureStorage(materialsBuf_, materialsCap_, sizeof(MaterialU), mats.size());
   queue_.WriteBuffer(materialsBuf_, 0, mats.data(), mats.size() * sizeof(MaterialU));
   readLights(scene);

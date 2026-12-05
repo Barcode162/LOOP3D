@@ -109,25 +109,35 @@ bool GpuRenderer::clustersReady() const {
   return config().render.clusters && quality_ != Quality::kUltra && poolClusters_ && visView_ && pooledMeshes_ == meshes_.size() && pooledMeshes_ > 0;
 }
 
-void GpuRenderer::prepareList(ClusterList& L, const std::vector<Batch>& draws, const Mat4& viewProj, Vec3 eye, float perPixel, float occlusion, int movers, const Mat4* cull) {
+void GpuRenderer::prepareList(ClusterList& L, const std::vector<Batch>& draws, const Mat4& viewProj, Vec3 eye, float perPixel, float occlusion, int movers, const Mat4* cull, bool split) {
   L.cpu.clear();
+  L.solid = UINT32_MAX;
   size_t room = 0;
-  for (const Batch& b : draws) {
-    if (b.glass) continue;
-    for (uint32_t i = b.first; i < b.first + b.count; ++i) {
-      uint32_t slot = visible_[i];
-      if (movers && ((slot < isMover_.size() && isMover_[slot]) ? 2 : 1) != movers) continue;
-      uint32_t mesh = slot < instData_.size() ? instData_[slot].material[1] : 0;
-      L.cpu.push_back(slot);
-      L.cpu.push_back(static_cast<uint32_t>(room));  // its stretch: room for every cluster it has
-      room += mesh < meshClusterCount_.size() ? meshClusterCount_[mesh] : 0;
+  auto cuts = [&](uint32_t slot) {
+    const uint32_t mat = slot < instData_.size() ? instData_[slot].material[0] : 0;
+    return mat < matCuts_.size() && matCuts_[mat] != 0;
+  };
+  for (int pass = 0; pass < (split ? 2 : 1); ++pass) {
+    for (const Batch& b : draws) {
+      if (b.glass) continue;
+      for (uint32_t i = b.first; i < b.first + b.count; ++i) {
+        uint32_t slot = visible_[i];
+        if (movers && ((slot < isMover_.size() && isMover_[slot]) ? 2 : 1) != movers) continue;
+        if (split && cuts(slot) != (pass == 1)) continue;  // solid ones first, then the ones that cut holes
+        uint32_t mesh = slot < instData_.size() ? instData_[slot].material[1] : 0;
+        L.cpu.push_back(slot);
+        L.cpu.push_back(static_cast<uint32_t>(room));  // its stretch: room for every cluster it has
+        room += mesh < meshClusterCount_.size() ? meshClusterCount_[mesh] : 0;
+      }
     }
+    if (split && pass == 0) L.solid = static_cast<uint32_t>(L.cpu.size() / 2);
   }
   finishList(L, room, viewProj, eye, perPixel, occlusion, cull);
 }
 
 void GpuRenderer::prepareSlots(ClusterList& L, const std::vector<uint32_t>& slots, const Mat4& viewProj, Vec3 eye, float perPixel) {
   L.cpu.clear();
+  L.solid = UINT32_MAX;
   size_t room = 0;
   for (uint32_t slot : slots) {
     uint32_t mesh = slot < instData_.size() ? instData_[slot].material[1] : 0;
@@ -140,9 +150,10 @@ void GpuRenderer::prepareSlots(ClusterList& L, const std::vector<uint32_t>& slot
 
 void GpuRenderer::finishList(ClusterList& L, size_t room, const Mat4& viewProj, Vec3 eye, float perPixel, float occlusion, const Mat4* cull) {
   L.count = static_cast<uint32_t>(L.cpu.size() / 2);
+  L.solid = std::min(L.solid, L.count);
   if (L.cpu.empty()) L.cpu = {0, 0};
   if (!L.ubo) L.ubo = buffer(288, wgpu::BufferUsage::Uniform | wgpu::BufferUsage::CopyDst);
-  if (!L.args) L.args = buffer(16, wgpu::BufferUsage::Storage | wgpu::BufferUsage::Indirect | wgpu::BufferUsage::CopyDst | wgpu::BufferUsage::CopySrc);
+  if (!L.args) L.args = buffer(48, wgpu::BufferUsage::Storage | wgpu::BufferUsage::Indirect | wgpu::BufferUsage::CopyDst | wgpu::BufferUsage::CopySrc);
   if (ensureStorage(L.cullList, L.cullListCap, 8, L.cpu.size() / 2)) bindGroupsDirty_ = true;
   if (ensureStorage(L.drawn, L.drawnCap, 8, std::max<size_t>(room, 1))) bindGroupsDirty_ = true;
   if (ensureStorage(L.stretch, L.stretchCap, 8, std::max<size_t>(room, 1))) bindGroupsDirty_ = true;
@@ -164,7 +175,7 @@ void GpuRenderer::finishList(ClusterList& L, size_t room, const Mat4& viewProj, 
   Frustum fr = Frustum::fromViewProj(cull ? *cull : viewProj);
   for (int i = 0; i < 6; ++i) u.planes[i] = Vec4(fr.p[i].n, fr.p[i].d);
   u.eye = Vec4(eye, perPixel);
-  u.params = Vec4(config().render.clusterError, static_cast<float>(L.count), static_cast<float>(room), 0.0f);  // render.clusterError: pixels
+  u.params = Vec4(config().render.clusterError, static_cast<float>(L.count), static_cast<float>(room), static_cast<float>(L.solid));  // render.clusterError: pixels
   queue_.WriteBuffer(L.ubo, 0, &u, sizeof u);
 }
 
