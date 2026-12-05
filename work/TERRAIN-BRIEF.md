@@ -192,3 +192,108 @@ to a professional bar: real grass, plants and ground surfaces instead of almost 
   [ASTC on iOS](https://web3dsurvey.com/webgpu/features/texture-compression-astc/platform/iOS) ·
   [WebKit BC bug](https://bugs.webkit.org/show_bug.cgi?id=299237)
 - KCD2: [Xbox Wire](https://news.xbox.com/en-us/2025/02/04/building-an-authentic-bohemia-in-kingdom-come-deliverance-2/)
+
+---
+
+# Part two: the lead's draft and maths review (2026-12-05)
+
+The owner's order is: draft from the survey (v0), study the maths, then say what we would do differently (v1).
+The panel's job is to beat v1.
+
+## 6. The draft from the survey (v0: "do what Unreal does")
+1. A height map in square chunks; sculpt brushes (raise, lower, smooth, flatten, ramp, noise, erode); edit layers.
+2. Ground layers painted as weights (4 to 8 a chunk), blended by height per pixel; triplanar on cliffs.
+3. Foliage painted or scattered by rules and **stored** as instances; grass from layer weights.
+4. Water bodies by hand: an ocean, lakes and river splines that carve the land; Gerstner waves.
+5. Trees from a tree tool, with LOD meshes and billboards far away.
+6. Erosion and big shapes in an offline-style graph (World Machine, Gaea), imported.
+
+## 7. The maths study (what makes land read as real, and what each choice costs)
+**7.1 Real land has statistics noise lacks.** fBm is the same everywhere and in every direction; real land is
+not. Valleys are smooth (sediment fills them), ridges are rough, and the drainage branches like a tree. The laws a
+real range obeys, and so our tests should check:
+- *Stream power:* `dh/dt = U − K·A^m·S^n + κ∇²h` (uplift, minus cutting by water, plus soil creep). With m/n ≈ 0.45
+  and n ≈ 1, the steady state gives **Flint's law** `S = (U/K)^(1/n)·A^(−m/n)`: rivers get gentler downstream
+  (concave profiles, θ ≈ 0.35 to 0.6).
+- *Hack's law:* the main stream's length grows as `A^0.5..0.6`. *Horton-Strahler:* branches merge in orders.
+- *Hillslopes:* rounded hilltops come from creep (diffusion); slopes near the threshold go straight (non-linear
+  creep, Roering 1999: `q = −κ∇h / (1 − (|∇h|/Sc)²)`); loose rock rests at 30 to 40 degrees (talus).
+- *No hollow without an outlet,* except lakes, whose level is the spill height.
+**7.2 The steady state is a single pass.** With the drainage tree known, the stream-power steady state is
+`h(node) = h(its receiver) + (U/(K·A^m))^(1/n)·Δx` (Cordonnier 2016; Tzathas 2024). Repeat a few times
+{receivers from h, drainage area, one upstream pass} and it converges: whole mountain ranges in milliseconds
+from a painted uplift map, no time steps. The uplift map is the creator's brush.
+**7.3 Glaciers make the Skyrim look.** Skyrim, Skellige and the Alps are glacial: U-shaped valleys, cirques,
+horns, hanging valleys, fjords. The shallow-ice approximation: ice flux
+`q = −(2A/(n+2))·(ρg)^n·H^(n+2)·|∇s|^(n−1)·∇s` (Glen's n = 3), mass balance `∂H/∂t = M(s) − ∇·q` with
+`M = β·(s − ELA)` (snow above the equilibrium line, melt below), and bed erosion `∂b/∂t = −Kg·|u_slide|`. An
+"ice age" stage between river stages on the coarse grid gives U-valleys and cirques. Gaea 2.2 added glaciers in
+2025; no engine runs this live.
+**7.4 Hardness in layers.** Make `K` (how easily rock is cut) a function of depth, folded:
+`K(x, z, h) = K0·hard(h + fold(x, z))`. Hard caps then make cliffs, mesas, benches and waterfalls on their own,
+and the **same function** colours the cliff bands: what you see is what the erosion felt.
+**7.5 Detail without storage.** 8 km at 1 m is 67 million samples (134 MB as 16-bit): too much to store or ship.
+Simulate at 4 to 16 m; add the 1 m to 10 cm detail at run time with a **gully filter**: per octave, stripes
+aligned with the steepest-descent direction, each octave steering the next so small gullies branch off big ones
+(clayjohn 2018; Rune Skovbo Johansen's "erosion filter" and phacelle noise, 2025-26: no simulation, each point
+alone, GPU-friendly). We write our own; the idea is free, the code is MPL.
+**7.6 Rivers from discharge, not by hand.** Discharge `Q = runoff · A`. Hydraulic geometry (Leopold and Maddock
+1953): width `∝ Q^0.5`, depth `∝ Q^0.4`, speed `∝ Q^0.1`. Meanders on flat land follow the **sine-generated curve**
+(Langbein and Leopold 1966): heading `θ(s) = ω·sin(2πs/M)`, wavelength M ≈ 10 to 14 river widths. White water
+where the Froude number `Fr = v/√(g·d)` is high. Waterfalls where the river's profile drops at a hard layer;
+the fall follows `y = −g·t²/2`. Lakes by Priority-Flood (O(N log N), exact).
+**7.7 Plants by tolerance, not by brush.** Each species has a tolerance curve for warmth (6.5 °C a km of height,
+colder on shaded slopes), wetness (rain, flow, distance to water), light (canopy shade, aspect), slope and soil
+depth (the erosion's deposit mask). Suitability = the product of its curves (Shelford's law). Real plants clump
+(seed fall) and natural forests have many young trees and few old ones (a reverse-J size spread). Placement from
+**ranked blue-noise tiles**: a point is kept where its rank is below the density there (Yuksel 2015's sample
+elimination makes the ranks): O(1) a point, the same on every machine, no stored list, endlessly streamable.
+**7.8 Light on land.** Far mountains' shadows without cascades: for a sun direction, `shadowTop(x) =
+max(h(x), shadowTop(x − d) − |d|·tan(elevation))` is one sweep along the sun's direction, O(N), redone as the sun
+moves (live). Add the forest canopy's height to it and far forests shade valleys too. For the distance field
+(FOUNDATION 2.5), the land needs no bricks: `d ≈ (y − h(x,z)) / √(1 + |∇h|²)` is a safe distance.
+**7.9 Pixels.** Blending N layers per pixel costs N × (2 to 6) texture reads, times 3 for triplanar, times 3 for
+hex tiling. A cache that composes the ground **once per texel** when it comes into view, and is then read once
+per pixel, moves all the expensive quality (height blending, hex tiling, wetness, strata, colour washed by rain)
+off the per-frame path. A camera-centred texture clipmap updates a strip of texels as you walk (a few thousand a
+frame), with no feedback pass. Cliffs (steep pixels) and the nearest 8 m (fine detail) are shaded directly.
+**7.10 The phone.** Apple GPUs hide unseen pixels before shading, but `discard` (alpha-tested cards) switches that
+off: opaque grass blades and opaque leaf shapes beat alpha cards here. Bandwidth is the phone's real cost; ASTC
+is on every Apple GPU and cuts texture traffic 4 to 8 times. WebGPU has no tessellation: detail comes from denser
+grids near the camera or parallax.
+**7.11 Same land everywhere.** Many players stand on the same land, so the height they stand on must agree on
+every machine. GPU float maths is not bit-exact across devices. So shape is **cooked once** (on the creator's
+machine or the server) from the text, cached by fingerprint and shared byte-exact; run-time detail (the gully
+filter) is for looks only, millimetres off at most from what the feet use.
+
+## 8. What I would do differently (v1), choice by choice
+| The obvious choice (v0) | Better | Why, and by how much (to be measured) |
+|---|---|---|
+| Ranges made in an outside tool, imported | Paint uplift; stream-power steady state (7.2) and an ice-age stage (7.3) run live in our editor | geology a creator can steer; seconds, not hours; level 3 on a phone |
+| Simulate erosion at 1 m | Simulate at 4-16 m, gully filter at run time (7.5) | 16 to 256 times less storage and cook time |
+| Uniform noise and one hardness | Hardness strata (7.4), driving both erosion and cliff colour | cliffs, mesas and falls by themselves |
+| N weighted layers per pixel | Compose once into a ground clipmap (7.9); read once | 70 to 90% less ground pixel cost (estimate) |
+| Hex tiling per pixel (3x) | Hex tiling inside the composition | its quality at no frame cost |
+| Triplanar on every pixel | Only where steep (biplanar: 2 reads) | most pixels are flat: 1 read |
+| Stored foliage instances | Rules and ranked blue noise every frame on the GPU (Horizon, 7.7) | no memory, edits show at once |
+| Alpha-tested grass cards | Opaque Bezier blades made on the GPU (Tsushima, 7.10) | keeps the phone's hidden-pixel removal |
+| Grass casting shadow-map shadows | None; root darkening, contact shadows, the land and canopy shadow sweep | the biggest grass cost avoided |
+| Cascades to the horizon | Cascades near; the shadow sweep (7.8) far | far shadows for about 0.1 ms, live |
+| Land voxelised into distance-field bricks | Analytic height-field distance (7.8) | most outdoor memory of the field saved |
+| Uniform clipmap triangles | Clipmap for the data, error-driven quadtree for the triangles | fewer triangles on flat land (2-4x, estimate) |
+| Billboards and impostor cards for far forest | Octahedral impostors mid-range; a canopy layer of the land beyond ~600 m | far forest costs almost nothing and is lit live |
+| River width and course by hand | Hydraulic geometry and sine-generated meanders from the flow network (7.6) | rivers that look right without tuning |
+| FFT sea | Gerstner (analytic, so boats and swimmers read the same waves) plus small detail | one formula for looks and physics |
+| Each plant swayed its own way | One wind field everyone reads | one of everything; gusts you can watch cross a field |
+| RGBA8 textures | ASTC made on the GPU at cook time | 4x less memory and traffic |
+| Edits stored as height images | Edits as text strokes, cooked and cached by fingerprint | text stays the source; undo is "drop the last stroke" |
+
+**Level 3 candidates (nobody ships these):** geology painted live on a phone (uplift, rain, ice); one land model
+lit fully live with bounce (FOUNDATION) to the horizon; ground recipes fitted to a photo automatically (the scan
+as the ruler, the recipe as the source); seasons and weather as a dial over the same fields (snow line, leaf
+colour, wetness, river flow), since everything is worked out from rules.
+
+**Draft order:** measure the phone → the land's frame (one land object, cook, clipmap drawing) → shape (uplift,
+erosion, strata, ice, gullies) → ground composition and the first eight surfaces → GPU grass and ground cover with
+the wind → water (lakes, rivers, falls, sea) → trees, rocks and cliffs with ecology → far view and air → the
+showcase valley. Every system ships with its editor tool.
