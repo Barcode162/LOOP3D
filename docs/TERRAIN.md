@@ -49,7 +49,8 @@ horizon. Mountains go blue in the haze, and at sunset their shadows sweep across
 **The order.** Six streams, several chats at once (section 15). Each step is one thing you can see on the phone.
 The first one measures your phone, because every number in this plan is a guess until your phone times it.
 
-**One question for you** (end of this page): which valley we make first, to the finished bar, before any other.
+**The first place, the owner's choice (2026-12-05):** the valley floor, finished to the bar before anything else
+(end of this page).
 
 ---
 
@@ -722,14 +723,15 @@ Code letters: WG groundwork, WL land, WD drawing, WM materials and life, WA wate
 **Stream M, materials and life** (it can start now, on today's `terrain(material:)`, beside stream G)
 - WM1 A test plot: a 30 m square, three fixed views, a reference photo beside each. *Needs nothing.*
 - WM2 The ruler: a page of numbers comparing a surface with its scan. *Needs WM1.*
-- WM3 Spruce needle litter you'd believe at your feet (scatter and shapes). *Needs WM2.*
+- WM3 Leaf litter under the lone oak you'd believe at your feet (scatter and leaf shapes). *Needs WM2.*
 - WM4 Granite with lichen, and scree beneath it (ramp, height blend, cavity, warp, slope blur).
 - WM5 Eight surfaces for the first valley, each passing the ruler and a judge's 7 or more.
 - WM6 A meadow moving in waves of wind, glowing when backlit; then five more grasses and the flowers in them.
   *Needs WD6.*
 - WM7 Bracken, ferns, bilberry, heather and juniper under the trees.
-- WM8 One Scots pine, its red bark lit by a low sun, swaying (the grower, twigs, bark).
-- WM9 Spruce, birch, oak, willow (and its pollards) and aspen first; then beech and the rest; dead wood.
+- WM8 The lone oak, its furrowed bark lit by a low sun, swaying (the grower, twigs, bark).
+- WM9 Birch, willow (and its pollards) and alder first, for the valley floor; then pine, spruce, aspen, beech and
+  the rest; dead wood.
 - WM10 Boulders that match their cliff; pebbles that stand up as you come close. *Needs WD8, WD3.*
 - WM11 A slope grows its own forest and thins to the tree line. *Needs WL4, WM9.*
 - WM12 The first valley finished, with its cart track, mud, field strip and pollarded willows; then autumn on the same
@@ -867,8 +869,8 @@ Research and all links: `work/TERRAIN-BRIEF.md`. Added by the panel:
 
 ---
 
-**The question for the owner:** which valley do we make first, finished to the bar, before any other?
-*Recommended:* **a northern valley**: pine and spruce on the slopes, granite cliffs and snow on the peaks (Skyrim's
-Falkreath), and on the valley floor a river meadow with birch at its edges, a muddy cart track, pollarded willows, a
-lone oak and a field strip (the Witcher's White Orchard). Other choices: the Witcher's warm fields with oak and
-beech; Skyrim's alpine tundra; a fjord coast.
+**The owner's answer (2026-12-05): the valley floor first.** The first place made to the finished bar is the valley
+floor of the northern valley: a river meadow with birch at its edges, a muddy cart track, pollarded willows, a lone
+oak and a field strip (the Witcher's White Orchard). The slopes above it (pine and spruce, granite cliffs, snow on the
+peaks: Skyrim's Falkreath) come after. So stream M starts with the floor's surfaces (meadow thatch, mud, the cart
+track, river gravel, broadleaf litter, forest soil) and its trees (oak, birch, willow, alder).
