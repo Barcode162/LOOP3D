@@ -8,5 +8,5 @@ touch:    docs/TERRAIN.md, work/TERRAIN-BRIEF.md
 pictures: no
 expected: 240
 started:  2026-12-05T00:44Z
-updated:  2026-12-05T00:45Z
-note:     research brief written (work/TERRAIN-BRIEF.md); next: maths review, the five-way panel, the masterplan
+updated:  2026-12-05T01:21Z
+note:     panel of four running (geologist, tools, phone rendering, art and ecology). For the deployer: the owner has no access to Fable; Opus 5.5 is their top model (docs/MODELS.md should say so).
