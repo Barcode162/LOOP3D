@@ -171,6 +171,7 @@
   async function runTests(list, opts = {}) {
     if (state.running) return;
     state.running = true; state.stop = { stop: false };
+    state.when = new Date(); state.notes = []; state.errors = [];   // one run: its own id, its own notes
     document.body.classList.add('busy');
     $('stop').hidden = false;
     let lock = null;

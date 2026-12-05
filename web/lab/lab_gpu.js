@@ -288,7 +288,7 @@ fn place(v: vec4<f32>) -> VOut {
           ms.push(r.ms); gpu.push(r.gpuMs);
           log(`${k} ${(c / 1e6).toFixed(2)} M triangles: ${C.fmt(r.ms)} ms`);
         }
-        out.countSweep[k] = { counts, ms, gpuMs: gpu, msPerMtri: ms.map((m, i) => m / (counts[i] / 1e6)), jump: C.findJump(counts, ms) };
+        out.countSweep[k] = { counts, ms, gpuMs: gpu, msPerMtri: ms.map((m, i) => m / (counts[i] / 1e6)), jump: C.findJump(counts, gpu.every((g) => g !== null) ? gpu : ms) };
       }
       mesh.destroy();
     }
@@ -403,12 +403,19 @@ struct VOut { @builtin(position) p: vec4<f32>, @location(0) uv: vec2<f32>, @loca
     const layers = 7.5, side = 12;                       // 12 px cards, about 7.5 screens deep: a thick canopy
     const cards = Math.round(layers * W * H / (side * side) * sc);
     const out = { cards, cardPx: side, layers };
-    for (const [name, frag] of [['opaque', 'opaque'], ['sampled', 'sampled'], ['cutout', 'cutout']]) {
-      const f = await set.get({ shape: 'card', frag, radius: side / 2 });
-      const r = await timeIt(ctx, (enc, p) => f.draw(p, cards));
-      out[name] = { ms: r.ms, gpuMs: r.gpuMs, tris: cards * 2 };
-      log(`cards ${name}: ${C.fmt(r.ms)} ms`);
+    // the second level is eight times as thick (60 screens deep): the first phone run (2026-12-05) found 7.5 too light
+    // to tell the three apart, so the slope between the two levels says what each layer costs
+    for (const [suffix, mult] of [['', 1], ['X8', 8]]) {
+      for (const [name, frag] of [['opaque', 'opaque'], ['sampled', 'sampled'], ['cutout', 'cutout']]) {
+        if (mult > 1 && name === 'sampled') continue;
+        const f = await set.get({ shape: 'card', frag, radius: side / 2 });
+        const n = cards * mult;
+        const r = await timeIt(ctx, (enc, p) => f.draw(p, n));
+        out[name + suffix] = { ms: r.ms, gpuMs: r.gpuMs, tris: n * 2 };
+        log(`cards ${name}${suffix ? ' x8' : ''}: ${C.fmt(r.gpuMs !== null ? r.gpuMs : r.ms, 3)} ms`);
+      }
     }
+    out.layersX8 = layers * 8;
     t.destroy(); set.destroy();
     return out;
   }

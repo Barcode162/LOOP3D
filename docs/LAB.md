@@ -49,3 +49,38 @@ Emscripten; `tools/build_site.sh` calls it) · `tools/lab_add.py` keeps a run.
 
 Check on a test machine: `NODE_PATH=/opt/node-tools/node_modules xvfb-run -a node tools/lab_check.js <dir> "small&auto=quick" out.json shot.png` (`<dir>` from `tools/build_lab.sh <dir>`; `tools/lab_bundle.py <dir> out.html` makes one single-file page for a place that serves one page)
 (`?small` shrinks every test to a twentieth, `?auto=quick|all|<ids>` starts at once, `?heat=<seconds>` sets the curve).
+
+## First phone run (2026-12-05)
+`perf/lab/raw/20261205T025220Z.json`, a row in `perf/lab/runs.md`. An iPhone on iOS 18.7, **inside the Claude app (a
+WebView), not Safari itself**; the whole run, with the 10-minute curve. Times below are the chip's own timers (Safari
+rounds the page's clock to about 1 ms, so the outside times are coarse; the lab now shows the chip's by default).
+- **What it offers:** `timestamp-query`, `shader-f16`, `float32-filterable`, ASTC (and BC, ETC2): yes. **Subgroups: no**
+  (the plan already avoids them). 44 storage buffers a stage, also in the vertex stage; 1 GB buffers; 32 KB workgroup memory.
+- **Triangles:** a straight line, **about 2.0 ms a million** (0.25 M 0.74 ms, 0.9 M 1.97 ms, 2 M 4.19 ms). **No jump near
+  0.9 M**: the tile flush the plan feared did not show (at 4 px² quads in a 1280 x 720 pass). Size barely matters
+  (500 k triangles: 1.0 ms at 1 px², 1.14 ms at 64 px²): the count is what costs. Pulling from a storage buffer (as
+  clusters are) costs 3 to 20% more than indexed (900 k: 2.28 against 1.97 ms). So **0.9 M triangles alone take about
+  2 ms, the whole "See and draw" step** (TERRAIN 11); the plan's 0.4 ms for 230 k tree triangles and 0.4 ms for 215 k
+  grass triangles fit (about 0.45 each).
+- **Discard:** the test was too light (7.5 screens deep): solid, sampled and cut-out all came out 0.655 ms, the pass's
+  own fixed cost. That does **not** show discard is free. The lab now also runs a canopy eight times as thick; run
+  "What cut-out leaves cost" again for the slope.
+- **ASTC:** works. ASTC 4x4 samples about twice as fast as RGBA8 (about 20 against 10 Gsamples/s, outside times). The
+  buffer-to-texture copy rates (40 to 50 GB/s) are above what the memory can do, so read them as "not a bottleneck",
+  not as a number. `queue.writeTexture` from the page: 2 to 3 GB/s.
+- **Compact:** counts right everywhere. At 100 k items both kernels are below the timers' resolution (about 0.1 ms);
+  at 1 M items the plain one-atomic-an-item kernel took 0.125 ms against 0.4 ms for the workgroup-scan one. So the
+  scan kernel was not faster here (the plan's 0.12 ms grass compute stands either way). The chip's timers gave nothing
+  for the scan kernel's passes.
+- **Leaves:** the same covered pixels: solid leaves (346 k triangles) 0.89 ms, clump outlines (17 k) 0.067 ms,
+  cut-out cards 0.069 ms. Outlines are about 13 times cheaper: keep solid leaves to the near zone (TERRAIN 6.5).
+- **150 MB:** survived (50, 101, 151 MB, data read back right). The ceiling was not tried, and this is not Safari.
+- **World cook** (today's `generateWorld`, in WebAssembly): **257² 0.34 s, 513² 1.6 s, 1025² 7.1 s** in one worker.
+  Four workers at once take about **1.9 times** one (so about 2.1 times the work of one core across four): real
+  parallel workers, not four full cores. Every worker made the same bytes (checksums equal). One cook cannot use more
+  than one core here: `SharedArrayBuffer` is not there (the page is not cross-origin isolated).
+- **Heat:** a 3 ms frame for 10 minutes: 2.94 to 3.13 ms (+6%, all in the first minute, flat after), one 16 ms hitch
+  at 205 s. No throttling seen, but a 3 ms frame is a light load for the chip, and whether the phone was on charge is
+  not known.
+- **Not measured yet:** Safari itself (this needs the public page: the deployer ships `site/lab/`); discard at a real
+  load; the memory ceiling; threads with `SharedArrayBuffer` (the public player's isolated page).

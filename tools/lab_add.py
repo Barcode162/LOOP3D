@@ -4,15 +4,15 @@
     python3 tools/lab_add.py result.json [--name iphone15pm]
 
 Puts the run whole in perf/lab/raw/<id>.json and adds one line to perf/lab/runs.md, made from the run's
-`summary` (the same flat numbers the page computes). Running it twice with the same run changes nothing.
+`summary` (the same flat numbers the page computes). Keeping the same run again replaces its line (and its file).
 """
 import json, os, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LAB = os.path.join(ROOT, 'perf', 'lab')
 KEYS = [
-    ('tri_idx_4px_ms_per_mtri', 'ms/Mtri indexed 4px²'), ('tri_pull_4px_ms_per_mtri', 'pulled'),
-    ('tile_flush_indexed_at', 'flush at'), ('discard_cost_x', 'cut-out ×'),
+    ('tri_idx_900k_ms', '900k tris indexed ms'), ('tri_pull_900k_ms', 'pulled'), ('tri_idx_ms_per_mtri', 'ms/Mtri'),
+    ('tile_flush_indexed_at', 'flush at'), ('discard_cost_x', 'cut-out ×'), ('discard_x8_cost_ms', 'cut-out extra at 8× thick ms'),
     ('astc4_upload_mbps', 'ASTC copy MB/s'), ('rgba8_upload_mbps', 'RGBA8 copy MB/s'),
     ('compact_100k_group_ms', 'compact grouped ms'), ('compact_100k_naive_ms', 'naive ms'),
     ('leaves_solid_ms', 'leaves ms'), ('leaves_outline_ms', 'outlines ms'), ('load_survived_mb', 'load MB'),
@@ -55,12 +55,12 @@ def main(argv):
     head = '| run | machine | ' + ' | '.join(h for _, h in KEYS) + ' |\n|' + '---|' * (len(KEYS) + 2) + '\n'
     line = f'| {rid} | {where} | ' + ' | '.join(cell(s.get(k)) for k, _ in KEYS) + ' |\n'
     old = open(runs, encoding='utf-8').read() if os.path.exists(runs) else ''
-    if f'| {rid} |' not in old:
-        if not old:
-            old = ('# Phone lab runs\n\nOne line per run of the lab page (`web/lab`, WG1, `docs/LAB.md`). Whole runs are in `raw/`; add one with '
-                   '`python3 tools/lab_add.py result.json`. Runs on "SwiftShader" come from the test machine and only show the lab works.\n\n' + head)
-        with open(runs, 'w', encoding='utf-8') as f:
-            f.write(old + line)
+    if not old:
+        old = ('# Phone lab runs\n\nOne line per run of the lab page (`web/lab`, WG1, `docs/LAB.md`). Whole runs are in `raw/`; add one with '
+               '`python3 tools/lab_add.py result.json`. Runs on "SwiftShader" come from the test machine and only show the lab works.\n\n' + head)
+    lines = [l for l in old.splitlines(keepends=True) if not l.startswith(f'| {rid} |')]   # a run kept again replaces its line
+    with open(runs, 'w', encoding='utf-8') as f:
+        f.write(''.join(lines) + line)
     print(f'kept {path}')
     return 0
 

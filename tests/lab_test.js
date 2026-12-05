@@ -42,6 +42,12 @@ assert.strictEqual(s.cook_parallel, 1.1);
 assert.strictEqual(s.tile_flush_indexed_at, 900e3);
 assert.ok(Math.abs(s.heat_slower_pct - 40) < 0.01);
 assert.ok(L.tableRows(run).length >= 4);
+// the chip's own timers are the headline when there are any (Safari rounds the page's clock to a millisecond)
+assert.strictEqual(L.pick({ ms: 1, gpuMs: 0.4 }), 0.4);
+assert.strictEqual(L.pick({ ms: 1, gpuMs: null }), 1);
+const withGpu = L.summarize({ results: { discard: { opaque: { ms: 1, gpuMs: 0.5 }, cutout: { ms: 1, gpuMs: 1 }, sampled: { ms: 1 }, opaqueX8: { ms: 2, gpuMs: 1 }, cutoutX8: { ms: 3, gpuMs: 3 } } } });
+assert.strictEqual(withGpu.discard_cost_x, 2);
+assert.strictEqual(withGpu.discard_x8_cost_ms, 2);
 run.summary = s;
 
 // lab_add.py keeps it, once, and does not take a run that is not the lab's
@@ -54,7 +60,9 @@ const runs = path.join(root, 'perf/lab/runs.md');
 const had = fs.existsSync(runs) ? fs.readFileSync(runs, 'utf8') : null;
 try {
   cp.execFileSync('python3', ['tools/lab_add.py', file], { cwd: root });
-  cp.execFileSync('python3', ['tools/lab_add.py', file], { cwd: root });
+  run.summary.marker = 1;
+  fs.writeFileSync(file, JSON.stringify(run));
+  cp.execFileSync('python3', ['tools/lab_add.py', file], { cwd: root });   // kept again: replaces, never doubles
   const md = fs.readFileSync(runs, 'utf8');
   assert.strictEqual(md.split(`| ${run.id} |`).length, 2, 'one line, not two');
   assert.ok(JSON.parse(fs.readFileSync(raw, 'utf8')).lab === 1);
