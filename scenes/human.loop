@@ -1,11 +1,12 @@
-# human · the standard human skeleton, ring 1: the 67 bones you move
+# human · the standard human skeleton: ring 1, the 67 bones you move; ring 2, the 6 twist bones that follow;
+# ring 3, the face's 6 (the lids and the tongue)
 # use "human" brings it in; bones("human", at: vec(0, 0, 0)) shows it standing.
 # An adult 1.75 m tall in the rest pose: facing -z, left at -x, arms 45 degrees
 # down and out, palms down. Each bone says where it starts and ends, the way a
 # positive bend carries its tip, and how far it turns from rest: bend, side,
 # twist. A turn not named does not happen (an elbow never bends sideways).
 # Every left_ bone gets its right_ twin; on the right, side and twist run the
-# other way. Rings 2 (the bones that follow) and 3 (the face) come after.
+# other way. Rings 2 (the twist bones) and 3 (the face) are at the end.
 #
 # kind: skeleton
 # place: bones("human", at: AT)
@@ -94,3 +95,19 @@ skeleton "human"
   # the ankle: 50 down, 20 up; the sole turns 35 in and 18 out
   bone "left_foot", parent: "left_shin", from: vec(-0.092, 0.075, 0.015), to: vec(-0.097, 0.018, -0.115), bends: vec(0, -1, 0), bend: [-20 deg, 50 deg], side: [-15 deg, 15 deg], twist: [-35 deg, 18 deg]
   bone "left_toes", parent: "left_foot", from: vec(-0.097, 0.018, -0.115), to: vec(-0.1, 0.012, -0.185), bends: vec(0, -1, 0), bend: [-70 deg, 45 deg]
+
+  # ---- ring 2: the twist bones (never posed). Each lies along the bone it hangs from and goes where it goes,
+  # but does not twist with it; the skin near it pulls on it and on that bone, so a twist spreads along the
+  # limb: the palm turns over and the elbow stays, the arm turns in and the shoulder stays, the leg turns out
+  # and the hip stays
+  bone "left_upper_arm_twist", parent: "left_upper_arm", from: human_shoulder, to: human_shoulder + human_arm * 0.16, bends: human_front, ring: 2
+  bone "left_forearm_twist", parent: "left_forearm", from: human_elbow, to: human_elbow + (human_wrist - human_elbow) * 0.5, bends: human_front, ring: 2
+  bone "left_thigh_twist", parent: "left_thigh", from: vec(-0.09, 0.93, 0), to: vec(-0.091, 0.715, -0.005), bends: human_front, ring: 2
+
+  # ---- ring 3: the face. The lids turn about the eye's middle, so they slide over the eyeball; a positive bend
+  # closes them (the upper down, the lower up)
+  bone "left_upper_lid", parent: "head", from: vec(-0.032, 1.64, -0.085), to: vec(-0.032, 1.64, -0.1), bends: vec(0, -1, 0), bend: [-12 deg, 50 deg], ring: 3
+  bone "left_lower_lid", parent: "head", from: vec(-0.032, 1.64, -0.085), to: vec(-0.032, 1.64, -0.1), bends: vec(0, 1, 0), bend: [-10 deg, 20 deg], ring: 3
+  # the tongue lies in the lower teeth, from its root to its tip; a positive bend lifts it
+  bone "tongue", parent: "jaw", from: vec(0, 1.567, -0.04), to: vec(0, 1.569, -0.062), bends: vec(0, 1, 0), bend: [-15 deg, 35 deg], side: [-20 deg, 20 deg], ring: 3
+  bone "tongue_2", parent: "tongue", from: vec(0, 1.569, -0.062), to: vec(0, 1.568, -0.08), bends: vec(0, 1, 0), bend: [-30 deg, 50 deg], side: [-25 deg, 25 deg], ring: 3

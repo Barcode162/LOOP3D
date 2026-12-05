@@ -1,7 +1,10 @@
-# The person: the standard human every project's people are. One smooth skin over the 67-bone skeleton,
-# a face, hands with fingers, and a shirt, trousers, shoes and hair worn over it.
+# The person: the standard human every project's people are. One smooth skin over the standard skeleton,
+# a face (eyes that blink, lashes, brows, teeth behind lips that part), hands with fingers, and a shirt,
+# trousers, shoes and hair worn over it; each in a shape of their own (`shape`: weight, muscle, jaw, chin,
+# cheeks, nose, lips, brow, ears, each from -1 to 1).
 # What to look at: no joins anywhere (the shoulder, the elbow, the hip are one surface); the shirt's hem and
-# sleeves sitting just off the skin; the fingers; one walking past, bending as they go.
+# sleeves sitting just off the skin; the fingers; three bodies, one heavier and stronger, one slighter; one
+# walking past, bending as they go.
 title "The person"
 mode "game"
 
@@ -9,8 +12,8 @@ box size: vec(14, 0.1, 10), at: vec(0, -0.05, 0), material: "floorboards"
 box size: vec(14, 6, 0.1), at: vec(0, 3, -3), material: "plaster"
 
 person(at: vec(-0.55, 0, 0), facing: 3.5)
-person(at: vec(0.6, 0, -0.3), facing: 2.7, height: 1.62, shirt: "velvet", trousers: "fabric")
-let walker = person(at: vec(-3, 0, 1.2), facing: 1.57)
+person(at: vec(0.6, 0, -0.3), facing: 2.7, height: 1.62, shirt: "velvet", trousers: "fabric", shape: {weight: -0.6, nose: -0.6, cheeks: 0.5, lips: 0.4})
+let walker = person(at: vec(-3, 0, 1.2), facing: 1.57, shape: {weight: 0.8, muscle: 0.6, jaw: 0.7, chin: 0.5})
 walker.walk_to = vec(3, 0, 1.2)
 
 light(at: vec(-2, 3.2, 2.8), lumens: 3500, kelvin: 3200)
