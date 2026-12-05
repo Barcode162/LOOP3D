@@ -55,7 +55,17 @@ Sources: [High Poly Head use](https://forums.nexusmods.com/topic/11497688-how-to
    turned palm up (150 degrees) turns the skin 0 at the elbow, about 77 halfway and 146 at the wrist, and the
    forearm keeps its thickness (`human_test`). The weights are painted on the cage and carried by every piece
    of clothing cut from it (part 1); the automatic weighing of other skins leaves twist bones out.
-3. **Shape sliders:** height, build and face as morphs on the one mesh.
+3. **Shape sliders** *(done 2026-12-05)*: besides `height`, nine sliders from -1 to 1: `weight` (thin to heavy),
+   `muscle` (soft to strong), and the face's `jaw`, `chin`, `cheeks`, `nose`, `lips`, `brow` and `ears`, as
+   `person(shape: {weight: 0.5, nose: -0.3})`. Each piece of the sculpt says how it follows them (its size at
+   either end, `human_body.loop`). A slider's end is a morph of the one body, made the first time it is asked
+   for: the skin moved as its nearest place on the sculpt moves onto the reshaped sculpt, the clothes onto the
+   new skin grown by their thickness, both eased so nothing pinches; the eyes, teeth and lashes stay where the
+   bones put them. So every shape has the same points and triangles, its weights and its bending, and a person
+   is the standard body plus each morph times its amount (cheap: a crowd can all differ). Summed, the clothes
+   are checked against the shape they add up to and lifted where they come near the skin (`shape_test`: the
+   heavy waist 31 mm wider, the strong forearm 13% thicker, no skin through the clothes in any shape, shut lips
+   and blinks whatever the face; `face_test`).
 4. **The face** *(done 2026-12-05)*: what a character modeller makes beside the skin, each its own mesh and
    material, made from the skeleton and the sculpt (`anim/face.h`), so a body of another shape gets its face
    fitted. Each eye is a white ball with a round opening, the iris (a shallow cone round the pupil) in it, and a

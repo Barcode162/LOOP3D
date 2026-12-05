@@ -38,6 +38,9 @@ EditMesh buildCage(const FieldFn& field, const Skeleton& s, float eyeRadius, std
 // Where a ray from `o` first leaves the sculpt (from inside; from outside it first finds the inside), never
 // past `most` metres, and never past x = xMost (a left limb stays on the left, wherever the flesh melts).
 Vec3 castOut(const FieldFn& f, Vec3 o, Vec3 d, float most, float xMost);
+// The place where the field's surface is, from `p` along its facing `n` (inward when p is outside), no more
+// than `most` away (or as near as it gets).
+Vec3 pressOnto(const FieldFn& f, Vec3 p, Vec3 n, float most);
 
 // Where the lips meet at the front, in the middle (the mouth's opening in the cage, and the face's teeth
 // behind it: anim/face.h), cast onto `field` from inside the head of the standard human at rest.

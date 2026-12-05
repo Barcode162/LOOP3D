@@ -42,15 +42,14 @@ Vec3 castOut(const FieldFn& f, Vec3 o, Vec3 d, float most, float xMost) {
 }
 
 namespace {
-
 Vec3 slope(const FieldFn& f, Vec3 p) {
   const float h = 4e-4f;
   const Vec3 g(f(p + Vec3(h, 0, 0)) - f(p - Vec3(h, 0, 0)), f(p + Vec3(0, h, 0)) - f(p - Vec3(0, h, 0)),
                f(p + Vec3(0, 0, h)) - f(p - Vec3(0, 0, h)));
   return lengthSq(g) > 1e-20f ? normalize(g) : Vec3(0, 1, 0);
 }
+}  // namespace
 
-// The surface on the line through p along n, whichever way it lies within `most`; else down the field's slope.
 Vec3 pressOnto(const FieldFn& f, Vec3 p, Vec3 n, float most) {
   float v = f(p);
   if (std::fabs(v) < 2e-5f) return p;
@@ -79,6 +78,11 @@ Vec3 pressOnto(const FieldFn& f, Vec3 p, Vec3 n, float most) {
   }
   return length(q - p) > most ? p + normalize(q - p) * most : q;
 }
+
+namespace {
+
+
+// The surface on the line through p along n, whichever way it lies within `most`; else down the field's slope.
 
 // Each point's normal: the faces round it, each as much as its area.
 std::vector<Vec3> pointNormals(const EditMesh& m) {

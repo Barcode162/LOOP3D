@@ -36,6 +36,9 @@ struct Flesh {
   // the bones it belongs to (by name); none: the bones that run inside it, or else those of the pieces its
   // middle lies in (a nose goes with the head, never with the eyes beside it)
   std::vector<std::string> bones;
+  // how it changes with each of the body's shapes (its sliders, from -1 to 1): its size times `x` at -1 and
+  // times `y` at 1, by name ("weight", "nose"...)
+  std::vector<std::pair<std::string, Vec2>> shapes;
 };
 // A stretch a layer covers: round the line from a to b, within `reach` of it, cut flat across at a and b.
 struct Cover {
@@ -77,6 +80,25 @@ void weighByFlesh(Mesh& mesh, const std::vector<Flesh>& flesh, const Skeleton& s
 std::vector<BodyPart> makeBody(const BodySpec& spec, const Skeleton& s);
 // Why makeBody could not use the cage for this body ("" when it could).
 std::string cageProblem(const BodySpec& spec, const Skeleton& s);
+
+// The body's shapes (docs/HUMAN.md, part 3): sliders from -1 to 1 that its flesh says how to follow (a heavier
+// belly, a stronger arm, a bigger nose), each a morph of the one body: the same points and triangles, moved.
+// Their names, as the flesh gives them, in order.
+std::vector<std::string> shapeNames(const BodySpec& spec);
+// The body with its shapes at the amounts given (each -1 to 1): each piece of flesh that follows one, grown or
+// shrunk that much.
+BodySpec shaped(const BodySpec& spec, const std::vector<std::pair<std::string, float>>& amounts);
+// A morph: how far each point of each part moves (one list a part, one move a point).
+using Morph = std::vector<std::vector<Vec3>>;
+// The morph of the body made from `from` (makeBody's parts, over `s`) into the shape of `to`: the skin moved
+// onto the new flesh (to the nearest place on it), each piece of clothing onto the new skin grown by its
+// thickness (its turned hem with it), both eased so nothing pinches, the brows with the skin they grow from;
+// the eyes, lashes, teeth, gums and tongue, which the bones place, stay.
+Morph morphTo(const std::vector<BodyPart>& parts, const BodySpec& from, const BodySpec& to, const Skeleton& s);
+// The parts in another shape: moved by the morphs given, each times its amount, facing anew, and each piece of
+// clothing kept well over the skin of `to`, the shape the morphs add up to.
+std::vector<BodyPart> morphed(const std::vector<BodyPart>& parts, const BodySpec& from, const BodySpec& to, const Skeleton& s,
+                              const std::vector<std::pair<const Morph*, float>>& morphs);
 
 class Rig {
  public:

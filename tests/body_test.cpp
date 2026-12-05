@@ -55,8 +55,8 @@ TEST(body_skin_is_one_surface_and_cloth_lies_over_it) {
   BodySpec spec;
   spec.cell = 0.01f;
   spec.triangles = 3000;
-  spec.flesh = {{Vec3(0, 0.5f, 0), Vec3(0, 1.1f, 0), 0.15f, 0.13f, 1, 0.7f, 0.03f, false, {}},
-                {Vec3(0.2f, 0.9f, 0), Vec3(0.55f, 1.0f, 0), 0.05f, 0.04f, 1, 1, 0.04f, false, {}}};
+  spec.flesh = {{Vec3(0, 0.5f, 0), Vec3(0, 1.1f, 0), 0.15f, 0.13f, 1, 0.7f, 0.03f, false, {}, {}},
+                {Vec3(0.2f, 0.9f, 0), Vec3(0.55f, 1.0f, 0), 0.05f, 0.04f, 1, 1, 0.04f, false, {}, {}}};
   Layer shirt;
   shirt.name = "shirt", shirt.thickness = 0.01f, shirt.triangles = 1500;
   shirt.covers = {{Vec3(0, 0.6f, 0), Vec3(0, 1.05f, 0), 0.2f}};

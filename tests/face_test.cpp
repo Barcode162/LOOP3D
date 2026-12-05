@@ -120,6 +120,30 @@ float shutShare(Face& f) {
     }
   return all ? static_cast<float>(shut) / all : -1.0f;
 }
+// the front teeth at rest: their face, and where the upper ones end
+void frontTeeth(Face& f, float& front, float& tip) {
+  const Mesh& teeth = f.rest("tooth");
+  const Skeleton& h = f.skeleton();
+  front = kInf, tip = kInf;
+  for (size_t i = 0; i < teeth.positions.size(); ++i) {
+    const Vec3 p = teeth.positions[i];
+    if (std::fabs(p.x) > 0.004f || h.bones[teeth.pulls[i].bone[0]].name != "head") continue;
+    front = std::min(front, p.z), tip = std::min(tip, p.y);
+  }
+}
+// rays a tenth of a millimetre apart, straight in across where the shut lips meet, that find no lips
+int slitBetweenTheLips(Face& f) {
+  float front, tip;
+  frontTeeth(f, front, tip);
+  const Mesh skin = f.part("skin");
+  int slit = 0;
+  for (int i = -4; i <= 4; ++i)
+    for (int j = 0; j <= 100; ++j) {
+      const Vec3 o = f.now("head", Vec3(i * 0.004f, tip - 0.002f + j * 0.0001f, front - 0.1f)), d = f.nowWay("head", Vec3(0, 0, 1));
+      if (hit(skin, o, d) > 0.115f) ++slit;
+    }
+  return slit;
+}
 }  // namespace
 
 TEST(face_every_part_is_there_and_pulled_by_its_own_bones) {
@@ -177,15 +201,8 @@ TEST(face_the_mouth_opens_onto_the_teeth_and_shuts_over_them) {
     if (!f.ok) return;
     f.run(0.2f);
     const Mesh skin = f.part("skin"), teeth = f.part("tooth"), tongue = f.part("tongue"), gums = f.part("gum");
-    // the front teeth at rest: their face, and where the upper ones end
-    const Mesh& restTeeth = f.rest("tooth");
-    const Skeleton& h = f.skeleton();
-    float front = kInf, tip = kInf;
-    for (size_t i = 0; i < restTeeth.positions.size(); ++i) {
-      const Vec3 p = restTeeth.positions[i];
-      if (std::fabs(p.x) > 0.004f || h.bones[restTeeth.pulls[i].bone[0]].name != "head") continue;
-      front = std::min(front, p.z), tip = std::min(tip, p.y);
-    }
+    float front, tip;
+    frontTeeth(f, front, tip);
     // rays straight into the mouth's middle, from in front, from under the upper teeth's edge to over it: shut,
     // every one meets the lips; open, many get past them, to the teeth and the tongue or into the dark beyond
     int seen = 0, past = 0, all = 0;
@@ -201,13 +218,8 @@ TEST(face_the_mouth_opens_onto_the_teeth_and_shuts_over_them) {
     if (mouth > 0) CHECK(past >= all / 3 && seen >= 4);
     else CHECK(past == 0);
     if (mouth == 0) {
-      // and no slit between the shut lips: rays a tenth of a millimetre apart across where they meet
-      int slit = 0;
-      for (int i = -4; i <= 4; ++i)
-        for (int j = 0; j <= 100; ++j) {
-          const Vec3 o = f.now("head", Vec3(i * 0.004f, tip - 0.002f + j * 0.0001f, front - 0.1f)), d = f.nowWay("head", Vec3(0, 0, 1));
-          if (hit(skin, o, d) > 0.115f) ++slit;
-        }
+      // and no slit between the shut lips
+      const int slit = slitBetweenTheLips(f);
       std::printf("    rays through a slit between the shut lips: %d of 909\n", slit);
       CHECK(slit == 0);
     }
@@ -268,4 +280,20 @@ TEST(face_the_lids_follow_where_the_eyes_look) {
   CHECK(bend("left_eye") > 5);
   CHECK(bend("left_upper_lid") > bend("left_eye") * 0.5f);
   CHECK(bend("left_lower_lid") < 0);
+}
+
+TEST(face_the_lips_shut_and_the_lids_close_whatever_the_shape) {
+  for (const char* shape : {"{lips: 1, jaw: 1, chin: 1}", "{lips: -1, jaw: -1, chin: -1}", "{brow: 1, cheeks: 1, weight: 1}", "{brow: -1, cheeks: -1, weight: -1}"}) {
+    const std::string script = std::string("person(at: vec(0, 0, 0), facing: 0, shape: ") + shape + ")\n";
+    Face f(script.c_str());
+    CHECK(f.ok);
+    if (!f.ok) return;
+    const int slit = slitBetweenTheLips(f);
+    int steps = 0;
+    while (f.person().rig->blink() < 0.999f && steps < 60 * 8) f.run(1.0f / 60), ++steps;
+    const float shut = shutShare(f);
+    std::printf("    shape %s: %d rays through the shut lips, the lid over %.0f%% of the eye mid-blink\n", shape, slit, shut * 100);
+    CHECK(slit == 0);
+    CHECK(shut > 0.999f);
+  }
 }

@@ -1,7 +1,9 @@
 #include "engine/anim/body.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <unordered_map>
 
 #include "engine/anim/cage.h"
 #include "engine/anim/clip.h"
@@ -323,28 +325,39 @@ namespace {
 // The standard human's body the way a modeller makes one (anim/cage.h): the cage cast onto the sculpt, smoothed
 // and pressed onto it; clothes from the cage's faces under each layer's covers, pressed onto the skin grown by
 // their thickness, with a hem; the skin left out deep under them. Nothing when the skeleton is not the human's.
-std::vector<BodyPart> cageBody(const BodySpec& spec, const Skeleton& s, std::string* why) {
-  std::vector<Flesh> solid;
-  for (const Flesh& f : spec.flesh)
-    if (!f.carve) solid.push_back(f);
-  const Field sculpt(solid);
-  // the eyeballs (the layer named "eyes", a ball each) and the lids' shell just over them
-  float eyeR = 0;
-  for (const Layer& l : spec.layers)
-    if (l.name == "eyes" && !l.flesh.empty()) eyeR = l.flesh[0].ra;
-  const std::vector<Transform> rest = Pose::rest(s).world(s, Transform());
+// The flesh as the cage reads it: the carved pieces left out, read on the left side only, so the two sides come
+// out mirror images to the last digit (melting the pieces in order is not quite the same from the right), with
+// a ball round each eyeball (the layer named "eyes") for the lids' shell just over it.
+struct BodyField {
+  Field sculpt;
   std::vector<Vec3> eyes;
-  for (const char* n : {"left_eye", "right_eye"})
-    if (int b = s.find(n); b >= 0) eyes.push_back(rest[static_cast<size_t>(b)].position);
-  // read on the left side only, so the two sides come out mirror images to the last digit (melting the pieces
-  // in order is not quite the same from the right)
-  const FieldFn field = [&](Vec3 p) {
+  float eyeR = 0;
+  BodyField(const BodySpec& spec, const Skeleton& s) : sculpt(solid(spec)) {
+    for (const Layer& l : spec.layers)
+      if (l.name == "eyes" && !l.flesh.empty()) eyeR = l.flesh[0].ra;
+    const std::vector<Transform> rest = Pose::rest(s).world(s, Transform());
+    for (const char* n : {"left_eye", "right_eye"})
+      if (int b = s.find(n); b >= 0) eyes.push_back(rest[static_cast<size_t>(b)].position);
+  }
+  float operator()(Vec3 p) const {
     p.x = -std::fabs(p.x);
     float d = sculpt(p);
     if (eyeR > 0)
       for (Vec3 e : eyes) d = smin(d, length(p - e) - (eyeR + 0.0025f), 0.002f);
     return d;
-  };
+  }
+  static std::vector<Flesh> solid(const BodySpec& spec) {
+    std::vector<Flesh> out;
+    for (const Flesh& f : spec.flesh)
+      if (!f.carve) out.push_back(f);
+    return out;
+  }
+};
+
+std::vector<BodyPart> cageBody(const BodySpec& spec, const Skeleton& s, std::string* why) {
+  const BodyField body(spec, s);
+  const float eyeR = body.eyeR;
+  const FieldFn field = [&](Vec3 p) { return body(p); };
   const EditMesh cage = buildCage(field, s, eyeR, why);
   if (cage.faceCount() == 0) return {};
   // as many smoothings as the skin's triangles allow (each makes four faces of one)
@@ -786,6 +799,219 @@ void Rig::live(float dt) {
   effort_ += (smoothstep(2.2f, 4.0f, speed) - effort_) * (1 - std::exp(-dt / 0.6f));
   const float want = std::clamp(std::clamp(face.mouth, 0.0f, 1.0f) + effort_ * 0.15f, 0.0f, 1.0f);
   mouthNow_ += (want - mouthNow_) * (1 - std::exp(-dt / 0.06f));
+}
+
+// ---------------------------------------------------------------- shapes (docs/HUMAN.md, part 3)
+std::vector<std::string> shapeNames(const BodySpec& spec) {
+  std::vector<std::string> out;
+  for (const Flesh& f : spec.flesh)
+    for (const auto& sh : f.shapes)
+      if (std::find(out.begin(), out.end(), sh.first) == out.end()) out.push_back(sh.first);
+  return out;
+}
+
+BodySpec shaped(const BodySpec& spec, const std::vector<std::pair<std::string, float>>& amounts) {
+  BodySpec out = spec;
+  for (const auto& [name, amount] : amounts) {
+    const float t = std::clamp(amount, -1.0f, 1.0f);
+    for (Flesh& f : out.flesh)
+      for (const auto& sh : f.shapes)
+        if (sh.first == name) {
+          const float k = t < 0 ? 1 + (sh.second.x - 1) * -t : 1 + (sh.second.y - 1) * t;
+          f.ra *= k, f.rb *= k;
+        }
+  }
+  return out;
+}
+
+namespace {
+// The nearest of some points to a place, on a grid of 5 mm cells, no further than `most`.
+class Nearest {
+ public:
+  explicit Nearest(const std::vector<Vec3>& points) : points_(points) {
+    for (size_t i = 0; i < points.size(); ++i) cells_[key(cell(points[i]))].push_back(i);
+  }
+  long find(Vec3 p, float most) const {
+    const std::array<int, 3> c = cell(p);
+    const int reach = static_cast<int>(std::ceil(most / kCell));
+    long best = -1;
+    float bestD = most * most;
+    for (int a = -reach; a <= reach; ++a)
+      for (int b = -reach; b <= reach; ++b)
+        for (int d = -reach; d <= reach; ++d)
+          if (auto it = cells_.find(key({c[0] + a, c[1] + b, c[2] + d})); it != cells_.end())
+            for (size_t i : it->second)
+              if (const float dd = lengthSq(points_[i] - p); dd < bestD) bestD = dd, best = static_cast<long>(i);
+    return best;
+  }
+
+ private:
+  static constexpr float kCell = 0.005f;
+  static std::array<int, 3> cell(Vec3 p) {
+    return {static_cast<int>(std::floor(p.x / kCell)), static_cast<int>(std::floor(p.y / kCell)), static_cast<int>(std::floor(p.z / kCell))};
+  }
+  static uint64_t key(std::array<int, 3> c) {
+    return (static_cast<uint64_t>(static_cast<uint32_t>(c[0] + 100000)) << 42) ^ (static_cast<uint64_t>(static_cast<uint32_t>(c[1] + 100000)) << 21) ^
+           static_cast<uint64_t>(static_cast<uint32_t>(c[2] + 100000));
+  }
+  const std::vector<Vec3>& points_;
+  std::unordered_map<uint64_t, std::vector<size_t>> cells_;
+};
+
+// The nearest place on the surface of a field (about a distance from it) to `p`, down its slope: false when
+// it is not found within `most`.
+bool settleOnto(const FieldFn& f, Vec3 p, float most, Vec3& out) {
+  Vec3 q = p;
+  const float h = 3e-4f;
+  for (int i = 0; i < 16; ++i) {
+    const float v = f(q);
+    if (std::fabs(v) < 1e-5f) break;
+    Vec3 g(f(q + Vec3(h, 0, 0)) - f(q - Vec3(h, 0, 0)), f(q + Vec3(0, h, 0)) - f(q - Vec3(0, h, 0)), f(q + Vec3(0, 0, h)) - f(q - Vec3(0, 0, h)));
+    if (lengthSq(g) < 1e-20f) return false;
+    q = q - normalize(g) * v;
+  }
+  if (std::fabs(f(q)) > 3e-4f || length(q - p) > most) return false;
+  out = q;
+  return true;
+}
+}  // namespace
+
+Morph morphTo(const std::vector<BodyPart>& parts, const BodySpec& from, const BodySpec& to, const Skeleton& s) {
+  const BodyField was(from, s), now(to, s);
+  std::vector<std::vector<Vec3>> moves(parts.size());
+  // how far out from the skin each part lies: 0 the skin, a layer its thickness; below 0 a part the bones place
+  auto outOf = [&](const std::string& name) {
+    if (name == "skin") return 0.0f;
+    for (const Layer& l : from.layers)
+      if (l.name == name && l.flesh.empty() && !l.covers.empty()) return l.thickness;
+    return -1.0f;
+  };
+  std::vector<Vec3> skinOn, skinMoves;  // the skin's pressed points and how they move: the brows go with them
+  for (size_t k = 0; k < parts.size(); ++k) {
+    const Mesh& m = parts[k].mesh;
+    std::vector<Vec3>& mv = moves[k];
+    mv.assign(m.positions.size(), Vec3(0));
+    const float out = outOf(parts[k].name);
+    if (out < 0) continue;
+    const FieldFn after = [&](Vec3 p) { return now(p) - out; };
+    // the points on the surface, or near it, move as the nearest place on it does to the new one (a point
+    // that starts on one side of the middle stays there); the rest were placed deeper in (the mouth's lining,
+    // a hem turned in) and stay, or, on clothes, go as the nearest point on the surface does; a point near the
+    // surface whose place on it could not be found goes as its nearest neighbour that could
+    const FieldFn before = [&](Vec3 p) { return was(p) - out; };
+    std::vector<Vec3> on, onMoves;
+    std::vector<size_t> off, lost;
+    for (size_t i = 0; i < m.positions.size(); ++i) {
+      const Vec3 p = m.positions[i];
+      Vec3 from0, q;
+      if (std::fabs(before(p)) > 0.0025f) {
+        off.push_back(i);
+        continue;
+      }
+      if (!settleOnto(before, p, 0.01f, from0) || !settleOnto(after, from0, 0.06f, q)) {
+        lost.push_back(i);
+        continue;
+      }
+      q = p + (q - from0);
+      if (std::fabs(p.x) < 1e-3f) q.x = p.x;
+      else if (p.x < 0) q.x = std::min(q.x, -5e-4f);
+      else q.x = std::max(q.x, 5e-4f);
+      mv[i] = q - p;
+      on.push_back(p), onMoves.push_back(mv[i]);
+    }
+    if (!on.empty()) {
+      const Nearest near(on);
+      for (size_t i : lost)
+        if (const long j = near.find(m.positions[i], 0.02f); j >= 0) mv[i] = onMoves[static_cast<size_t>(j)];
+      if (out > 0)
+        for (size_t i : off)
+          if (const long j = near.find(m.positions[i], out * 3 + 0.01f); j >= 0) mv[i] = onMoves[static_cast<size_t>(j)];
+    }
+    // eased toward their neighbours' moves, so where the flesh shrinks into a crease the points on either side
+    // go together rather than meeting in a pinch (clothes more, the skin less, keeping its small features;
+    // the skin's placed points stay where they are)
+    {
+      std::vector<char> pinned(m.positions.size(), 0);
+      if (out == 0)
+        for (size_t i : off) pinned[i] = 1;
+      std::vector<std::vector<uint32_t>> next(m.positions.size());
+      for (size_t t = 0; t + 2 < m.indices.size(); t += 3)
+        for (int e = 0; e < 3; ++e) {
+          const uint32_t a = m.indices[t + e], b = m.indices[t + (e + 1) % 3];
+          next[a].push_back(b), next[b].push_back(a);
+        }
+      std::vector<Vec3> eased(mv.size());
+      for (int round = 0, rounds = out == 0 ? 2 : 6; round < rounds; ++round) {
+        for (size_t i = 0; i < mv.size(); ++i) {
+          if (next[i].empty() || pinned[i]) {
+            eased[i] = mv[i];
+            continue;
+          }
+          Vec3 sum(0);
+          for (uint32_t j : next[i]) sum += mv[j];
+          eased[i] = mv[i] * 0.5f + sum * (0.5f / static_cast<float>(next[i].size()));
+        }
+        mv.swap(eased);
+      }
+      if (out == 0)
+        for (size_t i = 0, k = 0; i < mv.size() && k < onMoves.size(); ++i)
+          if (!pinned[i]) onMoves[k++] = mv[i];
+    }
+    if (out == 0) skinOn = std::move(on), skinMoves = std::move(onMoves);
+  }
+  if (!skinOn.empty()) {
+    const Nearest near(skinOn);
+    for (size_t k = 0; k < parts.size(); ++k)
+      if (parts[k].name == "brows")
+        for (size_t i = 0; i < parts[k].mesh.positions.size(); ++i)
+          if (const long j = near.find(parts[k].mesh.positions[i], 0.012f); j >= 0) moves[k][i] = skinMoves[static_cast<size_t>(j)];
+  }
+  return moves;
+}
+
+std::vector<BodyPart> morphed(const std::vector<BodyPart>& parts, const BodySpec& from, const BodySpec& to, const Skeleton& s,
+                              const std::vector<std::pair<const Morph*, float>>& morphs) {
+  std::vector<BodyPart> out = parts;
+  bool any = false;
+  for (size_t k = 0; k < out.size(); ++k) {
+    Mesh& m = out[k].mesh;
+    bool moved = false;
+    for (const auto& [mv, t] : morphs) {
+      if (!mv || k >= mv->size() || t == 0 || (*mv)[k].size() != m.positions.size()) continue;
+      const std::vector<Vec3>& d = (*mv)[k];
+      for (size_t i = 0; i < d.size(); ++i)
+        if (d[i].x != 0 || d[i].y != 0 || d[i].z != 0) m.positions[i] += d[i] * t, moved = true;
+    }
+    any = any || moved;
+  }
+  if (!any) return out;
+  // the morphs added up are not quite the shape they add up to: each piece of clothing is kept well over the
+  // skin of that shape (a point of cloth on its surface nearer the skin than most of its thickness is lifted
+  // back out; its hem turned in goes as it was moved)
+  const BodyField was(from, s), now(to, s);
+  for (size_t k = 0; k < out.size(); ++k) {
+    float thick = -1;
+    for (const Layer& l : from.layers)
+      if (l.name == out[k].name && l.flesh.empty() && !l.covers.empty()) thick = l.thickness;
+    if (thick <= 0) continue;
+    const FieldFn least = [&](Vec3 p) { return now(p) - thick * 0.6f; };
+    Mesh& m = out[k].mesh;
+    for (size_t i = 0; i < m.positions.size(); ++i) {
+      Vec3 up;
+      if (std::fabs(was(parts[k].mesh.positions[i]) - thick) < 6e-4f && least(m.positions[i]) < 0 && settleOnto(least, m.positions[i], 0.03f, up))
+        m.positions[i] = up;
+    }
+  }
+  // each part pressed onto the body faces anew; the brows' cards only moved with the skin, the rest stayed
+  for (size_t k = 0; k < out.size(); ++k) {
+    if (out[k].name == "brows") continue;
+    bool moved = false;
+    for (size_t i = 0; i < out[k].mesh.positions.size() && !moved; ++i) moved = out[k].mesh.positions[i] != parts[k].mesh.positions[i];
+    if (!moved) continue;
+    out[k].mesh.computeNormals();
+    if (!out[k].mesh.tangents.empty()) out[k].mesh.computeTangents();
+  }
+  return out;
 }
 
 }  // namespace loop::anim
