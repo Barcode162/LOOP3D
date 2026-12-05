@@ -103,15 +103,12 @@ void studio(Scene& s) {
 }
 
 void valley(Scene& s) {
-  // An eroded valley with a forest at sunrise, in haze.
+  // A carved valley with a forest at sunrise, in haze.
   HeightMap hm(257, 1600);
   HeightMap::Shape sh;
   sh.height = 260, sh.seed = 4, sh.ridges = 0.65f;
   hm.generate(sh);
-  HeightMap::Erosion er;
-  er.droplets = 160000;
-  hm.erodeHydraulic(er);
-  hm.erodeThermal(8);
+  hm.carve();
   Material ground;
   ground.baseColor = {0.16f, 0.22f, 0.07f};
   ground.roughness = 0.9f;

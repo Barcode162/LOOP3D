@@ -1,28 +1,32 @@
 #pragma once
-// Landscapes: a height map grown from noise, carved by water (droplet
-// hydraulic erosion) and slumped by gravity (thermal erosion), then turned
-// into a mesh. Also Poisson-disk scattering for trees, rocks and grass.
+// Landscapes: a height map grown from noise and carved the way rivers settle (one Land underneath:
+// engine/geometry/land.h, WL1; droplet and thermal erosion retired), then turned into a mesh. Also roads and
+// Poisson-disk scattering for trees, rocks and grass.
 #include <cstdint>
 #include <functional>
 #include <vector>
 
 #include "engine/core/math.h"
+#include "engine/geometry/land.h"
 #include "engine/geometry/mesh.h"
 
 namespace loop {
 
+// The `terrain` word's land: a Land shaped by hand (noise, an island ring, flat pads, roads).
 class HeightMap {
  public:
   HeightMap() = default;
-  HeightMap(int res, float size) : res_(res), size_(size), h_(static_cast<size_t>(res) * res, 0.0f) {}
-  int resolution() const { return res_; }
-  float size() const { return size_; }  // metres across, centred on 0
-  float& at(int x, int z) { return h_[static_cast<size_t>(z) * res_ + x]; }
-  float at(int x, int z) const { return h_[static_cast<size_t>(clamp(z, 0, res_ - 1)) * res_ + clamp(x, 0, res_ - 1)]; }
+  HeightMap(int res, float size) : land_(res, size) {}
+  int resolution() const { return land_.n; }
+  float size() const { return land_.size; }  // metres across, centred on 0
+  float& at(int x, int z) { return land_.height[land_.at(x, z)]; }
+  float at(int x, int z) const { return land_.height[land_.at(clamp(x, 0, land_.n - 1), clamp(z, 0, land_.n - 1))]; }
   // Height and normal at world x, z (bilinear).
-  float height(float x, float z) const;
-  Vec3 normal(float x, float z) const;
+  float height(float x, float z) const { return land_.heightAt(x, z); }
+  Vec3 normal(float x, float z) const { return land_.normalAt(x, z); }
   float slope(float x, float z) const { return 1 - normal(x, z).y; }
+  const Land& land() const { return land_; }
+  Land& land() { return land_; }
 
   struct Shape {
     float height = 120;       // metres from lowest valley to highest peak
@@ -32,24 +36,15 @@ class HeightMap {
     uint32_t seed = 1;
   };
   void generate(const Shape& s);
-  struct Erosion {
-    int droplets = 120000;
-    float inertia = 0.05f, capacity = 4, deposition = 0.3f, erosion = 0.3f, evaporation = 0.01f, gravity = 4;
-    int lifetime = 40, radius = 3;
-    uint32_t seed = 7;
-  };
-  void erodeHydraulic(const Erosion& e);
-  void erodeThermal(int iterations, float talusDegrees = 34, float amount = 0.5f);
+  // Rivers cut in until they settle, and no slope stays steeper than loose rock (engine/geometry/land.h).
+  void carve(const Carve& c = {}) { carveLand(land_, c); }
   // Mesh with `step` samples per vertex (1 = full resolution).
-  Mesh toMesh(int step = 1) const;
-  float minHeight() const;
-  float maxHeight() const;
+  Mesh toMesh(int step = 1) const { return land_.toMesh(step); }
+  float minHeight() const { return land_.lowest(); }
+  float maxHeight() const { return land_.highest(); }
 
  private:
-  int res_ = 0;
-  float size_ = 0;
-  std::vector<float> h_;
-  Vec2 gradientAt(float gx, float gz, float& h) const;
+  Land land_;
 };
 
 // A road over the land (the word `road`): its centre line through the points it was given (a smooth curve,

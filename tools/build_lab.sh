@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 out="${1:-site/lab}"
 mkdir -p "$out"
-em++ -O3 -std=c++20 -I. web/lab/lab_cook.cpp engine/geometry/world_gen.cpp engine/geometry/noise.cpp -o "$out/lab_cook.js" \
+em++ -O3 -std=c++20 -I. web/lab/lab_cook.cpp engine/geometry/world_gen.cpp engine/geometry/land.cpp engine/geometry/mesh.cpp engine/core/math.cpp -o "$out/lab_cook.js" \
   -sMODULARIZE=1 -sEXPORT_NAME=createLabCook -sENVIRONMENT=worker,node -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=64MB \
   -sEXPORTED_FUNCTIONS=_lab_cook -sSINGLE_FILE=1
 cp web/lab/lab.html "$out/index.html"

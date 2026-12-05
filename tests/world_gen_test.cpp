@@ -27,7 +27,7 @@ TEST(world_has_land_sea_and_mountains) {
   const float share = static_cast<float>(land) / static_cast<float>(m.height.size());
   std::printf("    land %.0f%%, highest %.0f m\n", 100 * share, top);
   CHECK(share > 0.2f && share < 0.85f);
-  CHECK(top > 400 && top < 6000);
+  CHECK(top > 300 && top < 6000);  // (a small island: loose rock's slope holds its peaks down)
   // the same seed, the same world
   WorldSettings s;
   s.cells = 129, s.size = 8192, s.seed = 3;
