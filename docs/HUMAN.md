@@ -81,7 +81,14 @@ Sources: [High Poly Head use](https://forums.nexusmods.com/topic/11497688-how-to
    with the effort (`face_test`). Left for later: the face is still a mannequin's, the nose's base is odd and
    the lids bulge in a pale ring (a sculpt pass, with part 5).
 5. **The skin:** colour variation, pores and fine wrinkles made from a recipe (no image files), two shine lobes,
-   light under the skin; live from every lamp.
+   light under the skin; live from every lamp. *Found while starting it (2026-12-05):* a surface recipe needs
+   a place on the skin that bends with it. The skin's uv (`finish`, `anim/body.cpp`) is one cylinder round
+   the whole body, its seam down the middle of the face and chest, and three to four times stretched round
+   the arms and legs; box projection reads the bent places, so a pattern would slide as a limb swings. First
+   an unwrap made by the cage, as a modeller makes one (each ring's points round its bone, in metres, the
+   seams where a modeller puts them: inside the arms and legs, the back of the head); then the `skin` surface
+   in the library on it (`noise` for blotches, `pores`, fine lines); two shine lobes need the live shader
+   (`gpu/shaders/common.wgsl.h`) and the film's together.
 6. **Hair:** cards grown along the scalp from a groom recipe, hair shading, sway.
 7. **Clothes:** shirt, trousers and shoes made for the base body, with folds.
 8. **Moves to show it:** a scene of the person doing a few things.
