@@ -83,3 +83,7 @@ Written by `tools/claims.py finish` when the deployer ships a job; `tools/claims
 | ONE | S | builder | 600 | 141 | 2026-12-04 |
 | HUMAN | S | builder | 600 | 674 | 2026-12-05 |
 | TERRAIN | S | lead | 240 | 64 | 2026-12-05 |
+| WG1 | S | builder | 120 | 19 | 2026-12-05 |
+| WG3 | S | builder | 240 | 73 | 2026-12-05 |
+| WL1 | S | builder | 300 | 61 | 2026-12-05 |
+| WG2 | S | builder | 120 | 60 | 2026-12-05 |

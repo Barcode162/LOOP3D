@@ -39,8 +39,7 @@ reply short: what changed, what to look at on the phone, what's next, and "a new
   sliders). **Next: part 5, the skin** (an unwrap made by the cage first), then hair, clothes, moves, balance.
 - **The terrain masterplan** (`docs/TERRAIN.md`, 2026-12-05, the owner's order): land, water, ground, plants and the
   land tools, planned by a panel of five; six streams of goals (WG, WL, WD, WM, WA, WT). The owner chose the valley
-  floor first (meadow, cart track, willows, a lone oak, a field strip). **Next: WG1, the phone lab** (its card is in
-  section 15), in a new chat.
+  floor first (meadow, cart track, willows, a lone oak, a field strip). **In (2026-12-05): WG1 the phone lab (`/lab/`, first phone run in `perf/lab/`), WG3 reversed-Z and the solid/cut-out split, WL1 one Land underneath, WG2 native and WebAssembly cook the same bytes.** Next: the valley-floor goals (section 15).
 - **Not built yet:** the Loop3D Workshop dashboard page.
 - **The board:** SB is working. main is green (344 tests).
 
