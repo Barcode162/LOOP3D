@@ -8,5 +8,5 @@ touch:    docs/TERRAIN.md, work/TERRAIN-BRIEF.md
 pictures: no
 expected: 240
 started:  2026-12-05T00:44Z
-updated:  2026-12-05T00:44Z
-note:     claimed
+updated:  2026-12-05T00:45Z
+note:     research brief written (work/TERRAIN-BRIEF.md); next: maths review, the five-way panel, the masterplan
