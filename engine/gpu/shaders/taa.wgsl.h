@@ -86,7 +86,9 @@ fn histSharp(uv : vec2f) -> vec3f {
   let fresh = tame(textureSampleLevel(cur, lin, (r - tu.jitter.xy) / tu.jitter.zw, 0.0).rgb);
   if (tu.full.w > 0.5) { return vec4f(untame(fresh), 1.0); }
   // where this pixel's point was last frame
-  let dep = textureLoad(depthTex, k, 0);
+  // the camera's depth is reversed with no far plane (WG3): the sky is 0, a point at infinity; held a little
+  // nearer (about 50 km), so it moves with the turning view and stays a finite point
+  let dep = max(textureLoad(depthTex, k, 0), 1e-6);
   let uv = o.pos.xy / tu.full.xy;
   let ndc = vec2f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
   let w4 = tu.invViewProj * vec4f(ndc, dep, 1.0);

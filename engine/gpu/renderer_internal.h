@@ -172,6 +172,11 @@ struct ExposureU {
 static_assert(sizeof(FrameU) == 1600, "frame layout");
 static_assert(sizeof(InstanceU) == 128, "instance layout");
 
+// The camera's depth is reversed (WG3, Mat4::perspectiveReversedInfinite): nearer is greater, a cleared depth
+// picture holds 0 (the horizon). Shadow maps keep standard depth (their own projections, nearer is less).
+constexpr wgpu::CompareFunction kNearer = wgpu::CompareFunction::Greater;
+constexpr wgpu::CompareFunction kNearerOrSame = wgpu::CompareFunction::GreaterEqual;
+constexpr float kDepthClear = 0.0f;
 constexpr int kMaxLights = 256;
 constexpr int kBloomLevels = 6;
 constexpr int kFinalPass = 2 * kBloomLevels - 1;  // pass uniforms: bloom down, bloom up, then the film
@@ -435,11 +440,13 @@ class GpuRenderer final : public Renderer {
   // have. Detail is chosen from where the eye is, whatever the view (the sun's
   // shadow keeps the detail you see).
   // movers: 0 every copy, 1 only what stands still, 2 only what moved lately
+  // `cull`, when given, is the view whose six planes pick the clusters (the camera's: the same view with a far plane at
+  // the draw distance, since the camera's own projection has none, WG3); `viewProj` is the one drawn with.
   void prepareList(ClusterList& L, const std::vector<Batch>& draws, const Mat4& viewProj, Vec3 eye, float perPixel, float occlusion = 0,
-                   int movers = 0);
+                   int movers = 0, const Mat4* cull = nullptr);
   // The same for a list of copies (places in the instance buffer).
   void prepareSlots(ClusterList& L, const std::vector<uint32_t>& slots, const Mat4& viewProj, Vec3 eye, float perPixel);
-  void finishList(ClusterList& L, size_t room, const Mat4& viewProj, Vec3 eye, float perPixel, float occlusion);
+  void finishList(ClusterList& L, size_t room, const Mat4& viewProj, Vec3 eye, float perPixel, float occlusion, const Mat4* cull = nullptr);
   // choose (each copy its own list, in order), count up where each list
   // starts, pack: the same order every frame
   // A pass of the step now running gets the chip's two stamps (its start and

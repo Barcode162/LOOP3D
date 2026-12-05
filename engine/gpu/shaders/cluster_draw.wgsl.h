@@ -135,7 +135,7 @@ fn reflectionSeen(p : vec3f, n : vec3f, v : vec3f, rough : f32, pix : vec2f) -> 
     if (any(abs(ndc.xy) > vec2f(1.0))) { break; }
     let at = vec2i((ndc.xy * vec2f(0.5, -0.5) + 0.5) * frame.screen.xy);
     let d = textureLoad(sceneDepth, clamp(at, vec2i(0), size - 1), 0);
-    if (d < 1.0) {
+    if (d > 0.0) {  // not the sky (the camera's depth is reversed, WG3: the horizon is 0)
       let w = frame.invViewProj * vec4f(ndc.xy, d, 1.0);
       var hit = w.xyz / w.w;
       let gap = length(q - frame.camPos.xyz) - length(hit - frame.camPos.xyz);
@@ -154,7 +154,7 @@ fn reflectionSeen(p : vec3f, n : vec3f, v : vec3f, rough : f32, pix : vec2f) -> 
             let wm = frame.invViewProj * vec4f(nm.xy, dm, 1.0);
             let hm = wm.xyz / wm.w;
             let gm = length(qm - frame.camPos.xyz) - length(hm - frame.camPos.xyz);
-            if (dm < 1.0 && gm > 0.0 && gm < 0.1 + mid * 0.05) { hi = mid; hit = hm; } else { lo = mid; }
+            if (dm > 0.0 && gm > 0.0 && gm < 0.1 + mid * 0.05) { hi = mid; hit = hm; } else { lo = mid; }
           }
         }
         // where that point was in last frame's picture
@@ -198,7 +198,7 @@ fn ambientSeen(p : vec3f, n : vec3f, pix : vec2f) -> f32 {
     let at = vec2i((ndc.xy * vec2f(0.5, -0.5) + 0.5) * frame.screen.xy);
     if (any(at < vec2i(0)) || any(at >= size)) { continue; }
     let d = textureLoad(sceneDepth, at, 0);
-    if (d >= 1.0) { continue; }
+    if (d <= 0.0) { continue; }  // the sky
     let w = frame.invViewProj * vec4f(ndc.xy, d, 1.0);
     let seen = length(w.xyz / w.w - frame.camPos.xyz);
     let gap = length(q - frame.camPos.xyz) - seen;

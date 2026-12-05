@@ -109,7 +109,7 @@ bool GpuRenderer::clustersReady() const {
   return config().render.clusters && quality_ != Quality::kUltra && poolClusters_ && visView_ && pooledMeshes_ == meshes_.size() && pooledMeshes_ > 0;
 }
 
-void GpuRenderer::prepareList(ClusterList& L, const std::vector<Batch>& draws, const Mat4& viewProj, Vec3 eye, float perPixel, float occlusion, int movers) {
+void GpuRenderer::prepareList(ClusterList& L, const std::vector<Batch>& draws, const Mat4& viewProj, Vec3 eye, float perPixel, float occlusion, int movers, const Mat4* cull) {
   L.cpu.clear();
   size_t room = 0;
   for (const Batch& b : draws) {
@@ -123,7 +123,7 @@ void GpuRenderer::prepareList(ClusterList& L, const std::vector<Batch>& draws, c
       room += mesh < meshClusterCount_.size() ? meshClusterCount_[mesh] : 0;
     }
   }
-  finishList(L, room, viewProj, eye, perPixel, occlusion);
+  finishList(L, room, viewProj, eye, perPixel, occlusion, cull);
 }
 
 void GpuRenderer::prepareSlots(ClusterList& L, const std::vector<uint32_t>& slots, const Mat4& viewProj, Vec3 eye, float perPixel) {
@@ -138,7 +138,7 @@ void GpuRenderer::prepareSlots(ClusterList& L, const std::vector<uint32_t>& slot
   finishList(L, room, viewProj, eye, perPixel, 0);
 }
 
-void GpuRenderer::finishList(ClusterList& L, size_t room, const Mat4& viewProj, Vec3 eye, float perPixel, float occlusion) {
+void GpuRenderer::finishList(ClusterList& L, size_t room, const Mat4& viewProj, Vec3 eye, float perPixel, float occlusion, const Mat4* cull) {
   L.count = static_cast<uint32_t>(L.cpu.size() / 2);
   if (L.cpu.empty()) L.cpu = {0, 0};
   if (!L.ubo) L.ubo = buffer(288, wgpu::BufferUsage::Uniform | wgpu::BufferUsage::CopyDst);
@@ -161,7 +161,7 @@ void GpuRenderer::finishList(ClusterList& L, size_t room, const Mat4& viewProj, 
   u.occl2 = Vec4(static_cast<float>(hzbSizeNow().z), hzbSizeNow().w0, hzbSizeNow().h0, 0.0f);
   u.oldView = hzbView_[was], u.newView = viewProj;
   (void)now;
-  Frustum fr = Frustum::fromViewProj(viewProj);
+  Frustum fr = Frustum::fromViewProj(cull ? *cull : viewProj);
   for (int i = 0; i < 6; ++i) u.planes[i] = Vec4(fr.p[i].n, fr.p[i].d);
   u.eye = Vec4(eye, perPixel);
   u.params = Vec4(config().render.clusterError, static_cast<float>(L.count), static_cast<float>(room), 0.0f);  // render.clusterError: pixels

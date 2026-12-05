@@ -53,7 +53,7 @@ fn looks(err : f32, c : vec3f, r : f32) -> f32 {
 fn hiddenIn(walls : texture_2d<f32>, vp : mat4x4f, bc : vec3f, br : f32, size0 : vec2f, levels : f32) -> bool {
   var lo = vec2f(1e9);
   var hi = vec2f(-1e9);
-  var near = 2.0;
+  var near = -1.0;  // the camera's depth is reversed (WG3): nearer is greater
   for (var i = 0u; i < 8u; i++) {
     let corner = bc + br * vec3f(select(-1.0, 1.0, (i & 1u) != 0u), select(-1.0, 1.0, (i & 2u) != 0u), select(-1.0, 1.0, (i & 4u) != 0u));
     let q = vp * vec4f(corner, 1.0);
@@ -62,9 +62,9 @@ fn hiddenIn(walls : texture_2d<f32>, vp : mat4x4f, bc : vec3f, br : f32, size0 :
     let uv = vec2f(n.x * 0.5 + 0.5, 0.5 - n.y * 0.5);
     lo = min(lo, uv);
     hi = max(hi, uv);
-    near = min(near, n.z);
+    near = max(near, n.z);
   }
-  if (lo.x < 0.0 || lo.y < 0.0 || hi.x > 1.0 || hi.y > 1.0 || near <= 0.0) { return false; }
+  if (lo.x < 0.0 || lo.y < 0.0 || hi.x > 1.0 || hi.y > 1.0 || near >= 1.0) { return false; }  // past the near plane: can't judge
   // level 0's texel j covers the depth picture's pixels 2j..2j+2, level l's
   // texel k level l-1's 2k..2k+2: a point's texel on level l is its level-0
   // texel halved l times (size0 is the depth picture's size halved, unrounded)
@@ -74,9 +74,9 @@ fn hiddenIn(walls : texture_2d<f32>, vp : mat4x4f, bc : vec3f, br : f32, size0 :
   let last = vec2i(ceil(ceil(size0) / scale)) - 1;
   let a = min(vec2i(floor(lo * size0 / scale)), last);
   let b = min(vec2i(floor(hi * size0 / scale)), last);
-  let far = max(max(textureLoad(walls, a, lvl).x, textureLoad(walls, vec2i(b.x, a.y), lvl).x),
-                max(textureLoad(walls, vec2i(a.x, b.y), lvl).x, textureLoad(walls, b, lvl).x));
-  return near > far;
+  let far = min(min(textureLoad(walls, a, lvl).x, textureLoad(walls, vec2i(b.x, a.y), lvl).x),
+                min(textureLoad(walls, vec2i(a.x, b.y), lvl).x, textureLoad(walls, b, lvl).x));
+  return near < far;  // its nearest point is farther than the farthest wall over it
 }
 fn chosen(m : mat4x4f, scale : f32, id : u32) -> bool {
   let b = pool[1] + id * 16u;

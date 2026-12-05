@@ -45,6 +45,12 @@ Frustum Frustum::fromViewProj(const Mat4& vp) {
   for (int i = 0; i < 6; ++i) {
     Vec3 n = planes[i].xyz();
     float l = length(n);
+    if (l < 1e-12f) {
+      // a projection with no far plane (reversed-Z, infinite: WG3) has none to cull by: a plane every point is in front of
+      f.p[i].n = Vec3(0, 0, 0);
+      f.p[i].d = 1;
+      continue;
+    }
     f.p[i].n = n / l;
     f.p[i].d = planes[i].w / l;
   }

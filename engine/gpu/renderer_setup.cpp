@@ -324,7 +324,7 @@ void GpuRenderer::buildPipelines() {
       wgpu::DepthStencilState ds;
       ds.format = wgpu::TextureFormat::Depth32Float;
       ds.depthWriteEnabled = true;
-      ds.depthCompare = wgpu::CompareFunction::Less;
+      ds.depthCompare = kNearer;  // the camera's depth is reversed (WG3)
       d.depthStencil = &ds;
       visPipe_ = device_.CreateRenderPipeline(&d);
     }
@@ -479,7 +479,7 @@ wgpu::RenderPipeline& GpuRenderer::pipe(ScenePipe kind, int rays) {
   wgpu::BlendState bs;
   wgpu::DepthStencilState ds;
   ds.format = wgpu::TextureFormat::Depth32Float;
-  ds.depthCompare = wgpu::CompareFunction::Less;
+  ds.depthCompare = kNearer;  // the camera's depth is reversed (WG3); the sun's shadow below keeps standard depth
   // compiled in: how much the shader does (render.shading), and whether lamps trace shadow rays
   wgpu::ConstantEntry ce[2];
   ce[0].key = "kLampShadows", ce[0].value = rays;
@@ -508,6 +508,7 @@ wgpu::RenderPipeline& GpuRenderer::pipe(ScenePipe kind, int rays) {
     ct.writeMask = wgpu::ColorWriteMask::None;
     fst.entryPoint = "fsShadow";
     ds.depthWriteEnabled = true;
+    ds.depthCompare = wgpu::CompareFunction::Less;  // a shadow map: standard depth
     ds.depthBias = 2;
     ds.depthBiasSlopeScale = 2.0f;
     d.multisample.count = 1;
@@ -515,7 +516,7 @@ wgpu::RenderPipeline& GpuRenderer::pipe(ScenePipe kind, int rays) {
     d.vertex.entryPoint = "vsSky";
     fst.entryPoint = "fsSky";
     ds.depthWriteEnabled = false;
-    ds.depthCompare = wgpu::CompareFunction::LessEqual;
+    ds.depthCompare = kNearerOrSame;  // the sky sits at depth 0, the horizon
   } else {
     d.vertex.entryPoint = "vs";
     d.vertex.bufferCount = 1, d.vertex.buffers = &vbl;
@@ -540,7 +541,7 @@ wgpu::RenderPipeline& GpuRenderer::pipe(ScenePipe kind, int rays) {
     } else {
       fst.entryPoint = "fsOpaque";
       ds.depthWriteEnabled = kind == ScenePipe::kOpaque;
-      ds.depthCompare = kind == ScenePipe::kOpaque ? wgpu::CompareFunction::Less : wgpu::CompareFunction::Equal;
+      ds.depthCompare = kind == ScenePipe::kOpaque ? kNearer : wgpu::CompareFunction::Equal;
       lit();
     }
   }
