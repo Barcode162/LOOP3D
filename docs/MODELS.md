@@ -4,6 +4,9 @@ For the user, who switches the model in the chat (`/model`) and starts helper ag
 the subscription grows, the strongest model is spent only where it changes the result, and everything else
 runs cheaper. Written 2026-11-10. Model names will change; the *tiers* are what matter.
 
+**The owner's access (2026-12-05):** Fable is not available to the owner; Opus 5.5 is their top model. Top-tier work
+runs on Opus, and no switch to Fable is suggested.
+
 | Tier | Today's name | Use it for | Cost |
 |---|---|---|---|
 | **Top** | Fable 5.2 | Design that sets a format or a seam; judging whether a picture is good; the hard maths; reviews; the plan | highest |

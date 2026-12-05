@@ -37,8 +37,12 @@ reply short: what changed, what to look at on the phone, what's next, and "a new
 - **The PC version** (2026-12-04, the owner: "forget the phone editor for now; the PC version only"; track APP, `docs/DESKTOP.md`): Loop3D installs as its own app (Chrome or Edge, Install), and on a computer the editor is the PC version, `desk.html`: the first editor's menus, toolbar and docked panels, back on today's engine. Next: step 3, the phone layout's tools (pick and drag with handles, the library, undo kept) move into it.
 - **A real human** (`docs/HUMAN.md`, 2026-12-05): parts 1-4 in (our own body, twist bones, the face, nine shape
   sliders). **Next: part 5, the skin** (an unwrap made by the cage first), then hair, clothes, moves, balance.
+- **The terrain masterplan** (`docs/TERRAIN.md`, 2026-12-05, the owner's order): land, water, ground, plants and the
+  land tools, planned by a panel of five; six streams of goals (WG, WL, WD, WM, WA, WT). The owner chose the valley
+  floor first (meadow, cart track, willows, a lone oak, a field strip). **Next: WG1, the phone lab** (its card is in
+  section 15), in a new chat.
 - **Not built yet:** the Loop3D Workshop dashboard page.
-- **The board:** SB and TERRAIN are working. main is green (344 tests).
+- **The board:** SB is working. main is green (344 tests).
 
 ## 4. The words (what things mean here)
 | Word | Means |
@@ -57,7 +61,7 @@ reply short: what changed, what to look at on the phone, what's next, and "a new
 | **Phone budget / lamp work** | What fits one frame on an iPhone 15 Pro Max (`loop budget`). Lamp work is the lamp cost, out of 24. |
 | **picture tests** | The 12 live pictures in `tests/pictures/` (`tools/picture_check.js`, about 4 min, only when the picture changed). |
 | **goal** | One step the user sees on the phone, numbered inside its project (Loft goal 8). |
-| **order / card / track** | A work order in `docs/WORK_ORDERS.md` with a code: the letter is its track (S shapes, M surfaces, N night lights, W land, A water and air, U screens, E many hands and tools, F film, T the Studio, L-name library entry, J the bar's jobs, LOFTn a Loft goal). |
+| **order / card / track** | A work order in `docs/WORK_ORDERS.md` with a code: the letter is its track (S shapes, M surfaces, N night lights, W land and A water and air (now the terrain goals WG, WL, WD, WM, WA, WT in `docs/TERRAIN.md`), U screens, E many hands and tools, F film, T the Studio, L-name library entry, J the bar's jobs, LOFTn a Loft goal). |
 | **claim / board / wave** | A claim (`work/claims/<code>.md`) says which files a job holds. The board is all claims (`tools/claims.py`). A wave is jobs run side by side (`docs/PARALLEL.md`, `docs/CONDUCTOR.md`). |
 | **deployer** | The only one who merges into `main`, writes `LOG.md`/`PLAN.md` and section 3 here. |
 | **framed / working / finished** | The three honest states (NORTH 4). Never call *working* finished. |
@@ -69,6 +73,7 @@ reply short: what changed, what to look at on the phone, what's next, and "a new
 | The goal touches | Read |
 |---|---|
 | the Loft | PLAN "Now · The Loft"; `docs/WORK_ORDERS.md` section 13 (search the LOFT code); `projects/loft/` |
+| the terrain: land, water, ground, plants, the land tools (goals WG, WL, WD, WM, WA, WT) | `docs/TERRAIN.md` section 0, then the goal's line in section 15 and the sections it names; sources in `work/TERRAIN-BRIEF.md` |
 | the Studio, bones, the Shape or Move bench | PLAN "Beside it"; `docs/STUDIO.md`; `docs/EDITOR.md` |
 | a language word | `docs/LANGUAGE.md` (search the word); `engine/script/` |
 | a library entry | `docs/LIBRARY_PLAN.md` (its kind's section); a neighbour entry in `library/` |

@@ -50,6 +50,11 @@ phase is done when its "done when" is true on the phone.
 - **Shipped 2026-11-18:** the bar's Job 2 (J2A, J2N, J2T). Ten Loft furniture drafts sit unchecked on their work/L-* branches.
 *Next goal when work resumes:* goal 19b on the Shape bench (inset, then bevel, loop cut; one tool a card), or a skin's bones keyed in a clip so the editor can animate it.
 
+## Next · The terrain (your word, 2026-12-05) · `docs/TERRAIN.md`
+The whole terrain side, planned by a panel of five: six streams of goals, the phone lab (WG1) first. The first place
+made to the finished bar is the valley floor (meadow, cart track, willows, a lone oak, a field strip). **Next: WG1,
+the phone lab, in a new chat** (your word: "resume WG1 in a new chat").
+
 ## Now · The Loft (your word, 2026-11-10: the top priority)
 *Your words:* the Loft, that entire project and everything in it, is the top priority.
 *What it is:* a home of two floors under a high ceiling: a stair with a lit rail, a bed on the mezzanine, a

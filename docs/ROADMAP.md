@@ -207,6 +207,7 @@ lines of recipe and pass the judge at two metres.
 8. The bar's 167 borrowed models re-made as recipes, so the big files leave git.
 
 ### W · Land
+*Planned in full in `docs/TERRAIN.md` (2026-12-05); its goals replace this list.*
 *Now:* an 8 km island grown by plates, rivers, slopes at rest and rain shadow; streamed in chunks; smooth.
 1. Ridges and gullies: the fine carving guided by where water flows, down to one metre.
 2. Rock hardness in layers: hard caps make cliffs, mesas and waterfalls by themselves; soft beds make slopes.
@@ -221,6 +222,7 @@ lines of recipe and pass the judge at two metres.
 11. Settlements: house plots along a road, the valley floor in your photos.
 
 ### A · Water and air
+*Steps 1 to 7 and 9 are planned in `docs/TERRAIN.md` (stream WA, and WD11 for the far air).*
 *Now:* a flat sheet; a physical sky; fog lit by the sun.
 1. Still water right: depth colour (clear, green, turquoise, tea), the bed seen through, sky reflected.
 2. Rivers that flow along the carved network: ripples that follow the current, slow pools and fast riffles.

@@ -82,3 +82,4 @@ Written by `tools/claims.py finish` when the deployer ships a job; `tools/claims
 | APP2 | S | builder | 180 | 18 | 2026-12-04 |
 | ONE | S | builder | 600 | 141 | 2026-12-04 |
 | HUMAN | S | builder | 600 | 674 | 2026-12-05 |
+| TERRAIN | S | lead | 240 | 64 | 2026-12-05 |
