@@ -684,6 +684,18 @@ Code letters: WG groundwork, WL land, WD drawing, WM materials and life, WA wate
 **Stream G, groundwork (first; it unblocks all the others)**
 - WG1 **The phone lab:** one page on your phone shows what its graphics chip can do and times six things (triangles
   per ms, the cost of discard, ASTC copies, compaction, a 150 MB load, a 10-minute heat curve). *Needs nothing.*
+  **WG1 in full** (everything the building chat needs): one page the owner opens on the phone. It reads
+  `adapter.features` and `adapter.limits` (`shader-f16`, `float32-filterable`, `timestamp-query`, subgroups, texture
+  tiers, ASTC, storage buffers a stage, workgroup memory) and times: (1) triangles per ms, indexed against pulled
+  from a storage buffer (as clusters are today), at triangle sizes 1 to 64 px², and where the time jumps with the
+  count (the tiler flushing, about 0.9 M triangles); (2) The Woods with and without `discard` in the visibility pass;
+  (3) ASTC against RGBA8: `copyBufferToTexture` into an ASTC array layer, and sampling speed; (4) compacting 100k
+  items with one atomic per workgroup; (5) single solid leaves against clump outlines (6.5); (6) a 150 MB GPU load
+  (does the tab survive?); (7) today's world cook (`generateWorld`) in WebAssembly at 257², 513² and 1025², with 1
+  thread and with 4 (does Safari give it threads?); (8) a 10-minute heat curve (one fixed frame timed every second).
+  Timestamp queries where Safari has them, otherwise submitted-work callbacks. The results are shown as a plain
+  table and saved with the run (`perf/`). *The idea it teaches: every number in a plan is a guess until the phone
+  times it.*
 - WG2 Two machines cook the same island to the byte (native against WebAssembly, 1 and 8 threads), on the new cook.
   *Needs WL1.*
 - WG3 Reversed-Z, the solid/cut-out split and the kinds in the visibility ID: far hills stop flickering, The Woods gets
