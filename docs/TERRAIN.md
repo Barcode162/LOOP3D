@@ -8,7 +8,7 @@ plants and ground.*
 
 Written by a panel of five: the lead, a geologist, a tools designer, a phone rendering engineer, and an art
 director and ecologist. The research behind it, and the lead's first draft, are in `work/TERRAIN-BRIEF.md`.
-**State: framed.** Nothing here is built yet. Numbers marked *est.* are estimates; *measured* means someone timed
+**State: framed.** Nothing here is built yet. Reviewed twice by the panel (round two's corrections are in section 18). Numbers marked *est.* are estimates; *measured* means someone timed
 it. This page replaces ROADMAP track W and track A steps 1 to 7 and 9; where it disagrees with an older page,
 section 17 lists the change.
 
@@ -25,12 +25,13 @@ phone at 60 frames a second. Grass moves in waves of wind you can watch cross th
 horizon. Mountains go blue in the haze, and at sunset their shadows sweep across the valleys.
 
 **The ten ideas that make it powerful and cheap**
-1. **Land made the way nature makes it.** Mountains are lifted and water cuts them. One fast pass gives a whole
-   range, so it runs live while you paint.
+1. **Land made the way nature makes it.** Mountains are lifted and water cuts them. A few quick passes give a whole
+   range, fast enough to run live while you paint.
 2. **Rock in layers.** Hard bands make cliffs, ledges and waterfalls by themselves. The same bands colour the
    cliffs and decide what you can climb.
-3. **Fine detail is worked out, not stored.** Gullies down to your feet come from a formula, so a whole world's
-   shape downloads as a few kilobytes of text.
+3. **Fine detail is worked out, not stored.** Gullies down to your feet come from a formula, so a generated
+   world's shape downloads as a few kilobytes of text (heavily hand-edited ground fetches its edits instead, when
+   that is quicker).
 4. **The same land on every phone.** Every device builds the identical land from the text, to the byte, so many
    players can stand on it together.
 5. **One set of facts chooses what grows and lies everywhere.** Warmth, wetness, light, soil and slope pick the
@@ -83,15 +84,22 @@ Each decision names who argued for it; section 18 records where the panel correc
   10 cm, worked out from the same gully function at draw time, on the GPU for the eye and on the CPU for feet.
 - **D2. Cook anywhere, same bytes** (geologist, tools). WebAssembly arithmetic is exactly rounded and has no fused
   multiply-add, so the same `.wasm` gives the same bits on every phone, PC and server (the server runs it under
-  Node). Cooked heights are whole numbers of 1/1024 m; sorts break ties by index; noise and placement use integer
-  hashes; areas are counted in whole cells. So **nothing cooked needs downloading**: a server may offer cooked
-  tiles as a shortcut for a first load, but they are the same bytes a phone would make. A test proves it (WG2).
+  Node). The cook uses no relaxed SIMD and calls no C-library maths (`pow`, `exp` and `log` differ in the last bit
+  between libraries): it has its own polynomial functions, and the native build turns off fused multiply-add
+  (`-ffp-contract=off`), so quick native checks prove determinism in seconds. Cooked heights are whole numbers of
+  1/1024 m; sorts break ties by index; noise and placement use integer hashes; areas are counted in whole cells.
+  **Each tile is cooked or fetched, whichever is cheaper:** generated ground is always cooked on the device; a
+  tile with so many hand edits that replaying them would be slow (20,000 strokes could take 20 s of phone time,
+  *est.*) is fetched as its whole-number delta by fingerprint (*est.* 20 to 60 KB compressed) and its hash checked.
+  The bytes are the same either way. A test proves it (WG2).
 - **D3. The bones: the steady state, damped** (geologist, measured). Rivers cut until uplift and cutting balance;
   that balance is one upstream pass per round, `h = h_receiver + Δx·S`, where S is the gentler of the river's
   slope `(U/(K·A^m))^(1/n)` and the hillslope's (Roering's creep at steady state, rounded tops and straight
   threshold slopes, no extra passes). Run undamped, it never settles; damped by half, coarse to fine
-  (129² → 257² → 513² → 1025²), it settles in **369 ms native to 1025²** (*measured*), Flint's θ 0.45 and Hack's
-  h 0.42 to 0.56. Drainage on the CPU, not the GPU: exact, one implementation, fast enough.
+  (129² → 257² → 513² → 1025²), the stream-power stage settles in **369 ms native to 1025²** (*measured*; Hack's
+  h 0.42 to 0.56). The whole bones (with lakes, ice, climate, masks and coasts) take *est.* 1.5 to 2.5 s native and
+  2.5 to 6 s on the phone at first open; while painting, re-solves run at 257² (*est.* 15 to 25 ms). Drainage on the
+  CPU, not the GPU: exact, one implementation, fast enough.
 - **D4. The ice age without time steps** (geologist). Snow above the equilibrium line, routed as a balance flux;
   the ice surface from one sweep of perfect plasticity (`|∇s|·H = 11.1 m`); erosion `∝ speed²`; 10 to 20 sweeps
   (*est.* 12 ms each at 257²). The lead's shallow-ice time steps would need about 3×10⁸ steps: dropped.
@@ -99,18 +107,28 @@ Each decision names who argued for it; section 18 records where the panel correc
   down, each octave steering the next, so small gullies branch off big ones (the idea behind clayjohn's 2018 noise
   and Rune Skovbo Johansen's 2025-26 erosion filter; our own code). It cuts up to 1 to 3 m, so the feet must use
   it too: the GPU runs it for the picture, the CPU for feet, physics and the server, and a test holds them within
-  1 cm. A named exception, like the BSDF.
+  1 cm. A named exception, like the BSDF. Its depth fades to nothing near the local water level (by the height
+  above the nearest channel) and under a "built" mask written by roads, pins and flatten lines, so lake rims, roads
+  and town pads are never notched.
 - **D6. The rock beds are one truth** (geologist, art). A text column of beds (thickness, hardness, resting
   slope, soluble, joint spacing, colour), folded. The same beds carve the land, band the cliffs, recess soft rock
   under hard (overhangs), set waterfall lips and caves, shape boulders, colour the stones that fall from them, and
   decide what a player can climb (soft rock rests near 33°, hard beds stand above 55°).
 - **D7. One set of fields chooses everything that grows and lies** (art). Warmth, wetness, light, soil depth,
   slope, wind exposure, snow, canopy shade and disturbance (fire, storm, avalanche, village use) choose the ground
-  surface, the grass, the ground cover and the debris together. Brushes paint fields, biomes or overrides, never a
-  texture alone; a painted surface brings its own cover rules (paint mud and the grass gives way).
+  surface, the grass, the ground cover and the debris together; the canopy's species is an input too, so needles
+  lie under spruce and beech leaves under beech. Brushes paint fields or biomes: painting "mud" is a preset that
+  writes wetness, trampling and soil, so the rules pick mud and its edges blend. A true override, only for surfaces
+  no field reaches (cobbles, a farm plot), multiplies each placement layer's suitability by numbers on the surface's
+  card (mud: grass ×0, debris ×1); hand paint wins for ground and cover, and only "keep clear" removes trees. The
+  override has its own channel in the clipmap and in the scatter's density.
 - **D8. Drawing** (rendering). The land's data in a camera-centred clipmap (8 levels × 512², a 16-bit height in
-  steps of 1 cm × 2^level above each level's base, plus water height, canopy top and flags). The triangles: one
-  indexed 16×16 patch grid, chosen on the CPU (about 600 nodes, *est.* 0.05 ms), CDLOD morphing with the distance
+  steps of 1 cm × 2^level above each level's base, plus water height, canopy top and flags; a level's step widens
+  when its window holds more than 655 m × 2^level of relief, as a fjord wall can). Normals are worked out from the
+  heights *before* rounding and kept octahedral in 2 × 8 bits beside them (4 MB): 16-bit steps would band a low sun
+  into contour stripes. A fine patch's edge vertices blend toward the coarser level's height as they morph (one more
+  read), and coarser levels are made by picking samples, never averaging, so level borders never crack. The
+  triangles: one indexed 16×16 patch grid, chosen on the CPU (about 600 nodes, *est.* 0.05 ms), CDLOD morphing with the distance
   scaled by a smooth roughness field (fewer triangles on flat land, no cracks). Engine-wide groundwork first:
   **reversed-Z with an infinite far plane** (the depth step at 4 km goes from 19 m to 0.5 mm, and the 4 km clip
   goes away) and **a solid visibility pass before a cut-out one** (today one pipeline can discard, which switches
@@ -118,10 +136,12 @@ Each decision names who argued for it; section 18 records where the panel correc
 - **D9. The ground, painted once and read once** (lead, rendering, art). A texture clipmap (10 levels × 1024²,
   1 cm × 2^level a texel) composes the three strongest surfaces per texel by the rules: height-blended,
   hex-tiled, with strata, banks and flow colour. It keeps colour, roughness, surface gradient, cavity and
-  porosity, and is **ASTC-encoded live** in compute (*est.* 105 → 26 MB). Rain, snow and season are applied per
-  pixel on top (a weather change costs nothing to recompose). Within about 8 m the two strongest surfaces are read
-  directly for full detail; cliffs over 45° are shaded biplanar. About 3 to 6 texture reads a pixel against about
-  24 for direct blending (*est.*).
+  porosity, and is **ASTC-encoded live** in compute (*est.* 105 → 26 MB) by the engine's one ASTC encoder, which has
+  a quality setting: fast for the cache, a fuller search for cooked surface tiles (made once, seen at your feet).
+  Rain, snow and season are applied per pixel on top (a weather change costs nothing to recompose). Within about 8 m
+  the two strongest surfaces add their own detail (normal and height, 2 to 4 reads, colour still from the cache),
+  fading out over 6 to 10 m, so no surface vanishes at a ring (*est.* +0.15 ms); cliffs over 45° are shaded
+  biplanar. About 3 to 6 texture reads a pixel against about 24 for direct blending (*est.*).
 - **D10. Recipes are the source; scans are the ruler** (art). Each surface is a recipe (about 2 KB) and is cooked
   and cached by fingerprint. A CC0 scan's *statistics* (about 4 KB: colour histograms, the spectra of brightness
   and height, feature sizes), with its link on the card, are the bar it must meet. Scans are never shipped as the
@@ -130,22 +150,27 @@ Each decision names who argued for it; section 18 records where the panel correc
 - **D11. One scatter pipeline** (lead, rendering, art). Ranked blue-noise tiles: a point is kept when its 16-bit
   rank is below the 8-bit density there, by integer hash, so placement is the same on every machine. The GPU makes
   grass, flowers, pebbles, twigs and far trees from it each frame (nothing stored); the CPU places the nearby trees
-  and boulders you can bump into with the same formula. Species by a lottery weighted by suitability^k, times each
-  species' clump field (sized by how its seed travels).
+  and boulders you can bump into with the same formula. Species by an integer lottery weighted by suitability^k,
+  times each species' clump field (sized by how its seed travels), over 8-bit suitabilities cooked on the CPU, so the
+  CPU and GPU pick the same species where near trees hand over to far ones.
 - **D12. One wind, one land shadow** (rendering). A 128² wind field over 256 m: an analytic base the CPU and server
   share, plus gusts you can watch travel, plus a trample map. And a sun sweep over every land level:
-  `S(x) = max(h(x), S(x−d) − |d|·tan(elevation))`, one O(N) pass redone as the sun moves (live). A point is in the
+  `S(x) = max(h(x), S(x−d) − |d|·tan(elevation))`, one O(N) pass redone as the sun moves (live); each level starts
+  from the coarser level's shadow at its sun-facing edge, so mountains outside a level still shade it. A point is in the
   land's shadow if it is below S: one read for any pixel, blade or fog cell. The land is never drawn into the
   shadow cascades; they hold objects only.
-- **D13. One forest at every distance** (rendering, art). Near: solid trees (broadleaf leaves as solid outline
-  polygons, never discarded). Middle, on crests and forest edges: hemi-octahedral impostors. Inside forests from
+- **D13. One forest at every distance** (rendering, art). Near (within about 20 m): broadleaf leaves as single
+  solid leaves (4 to 6 triangles) in twig assemblies, so sky shows through and light comes through them; 20 to 70 m:
+  solid clump outlines; never discarded. Middle, on crests and forest edges: hemi-octahedral impostors. Inside forests from
   about 300 m and everywhere past about 600 m: the land's canopy channel raises the ground to the treetops, with a
   crown splatted into the far ground cache for each tree. All of it from the same placement points, so the far
   forest is the forest you walk into, and it shades the valleys through the sweep.
 - **D14. Water comes from the land** (geologist, rendering, art). Discharge from rain over each river's catchment;
   width, depth and speed from discharge; meanders only on flat valley floors; lakes at their spill level, or lower
-  where evaporation wins (salt flats); falls where a river steps over a hard bed; coasts by wave exposure. Drawn in
-  one forward pass on the same patch tree; six water kinds by what is in the water.
+  where evaporation wins (salt flats); falls where a river steps over a hard bed; coasts by wave exposure. Hand edits
+  win: water routes on the *edited* ground, by a local Priority-Flood over the touched tiles fed by the bones' inflow,
+  so a hand-built dam holds its lake. Drawn in one forward pass on the same patch tree; six water kinds by what is in
+  the water.
 - **D15. The land file** (tools). A land lives in `projects/<p>/land/<name>.loop`, in layers of edit lines.
   The exact CPU brush runs *while* you drag (one dab *measured* 0.010 ms) and the GPU only draws. History is a log
   of line operations: unlimited, kept across reloads, a few kilobytes. Today's undo copies the whole script 120
@@ -160,7 +185,7 @@ channel, HAND, in 0.25 m (u8); wetness index (u8); deposit kind and depth (u8); 
 (u16, sparse). 1025² = 13.6 MB, kept in the browser's private file store by fingerprint (today's `WorldMap`:
 about 30 bytes a cell).
 **L1 tiles (256 m):** height (whole 1/1024 m in the cook; uploaded as 16-bit over a tile base); normal (rg8); geo
-(rgba8: flow, wetness, deposit, bed plus a hole bit for cave mouths). About 132 KB a tile (*est.*), made by CPU
+(rgba8: flow, wetness, deposit, bed, plus a hole bit for cave mouths and a built bit for roads and pads). About 132 KB a tile (*est.*), made by CPU
 workers in about 17 ms a tile native (*est.*).
 **Lines** (rivers and roads share one "line carves land" function, today's `levelForRoad` grown up): the river graph
 (a node every ~16 m: position, discharge, width, depth, bed), lakes (level, spill, open, closed or playa), falls
@@ -205,7 +230,9 @@ the other streams: wetness (TWI), HAND (riverside belts, valley mist, mud), depo
 hollows; scree from cliffs piled until under 35°; fans where gullies meet flats; moraines).
 
 ### 4.5 Caves, overhangs and arches: both, as one system
-The land is a height field with an exact distance (by a max-height mip pyramid, not the local slope). Steep hard rock
+The land is a height field: rays find it by marching a max-height mip pyramid, and distances (for occlusion, soft
+shadows and sound) come from the safe bound `(y−h)/√(1+L²)`, with L the steepest slope nearby read from a max-slope
+mip (one 8-bit channel); the local slope alone overshoots in valleys. Steep hard rock
 gets **rock skins** made automatically from the land's own signed distance minus each bed's recess (soft beds recess
 0.5 to 2 m under hard ones: real overhangs and ledges; joint-spaced corestones become boulders and tors). They are
 meshed by the existing `meshField`, clustered by `Cook`, and enter FOUNDATION's distance field like any mesh. No
@@ -260,7 +287,8 @@ light, not blended particles. About 0.35 ms at 40% of the screen (*est.*), taken
 ### 6.1 Groundwork for the whole engine (do first; it also speeds up today's scenes)
 Reversed-Z with an infinite far plane (Depth32Float). Two visibility pipelines: solid first, cut-out after; the
 cluster cull writes two lists. The visibility ID's top 3 bits name the kind (cluster, land, grass, scatter,
-impostor): land pixels need no triangle (position from depth, normal from the clipmaps); grass packs its shading into
+impostor): land pixels need no triangle (position from depth, normal from the cache's gradient, composed in float);
+grass packs its shading into
 the 64-bit payload (normal, height along the blade, colour variation, motion vector), easing the limit of 8 storage
 buffers a stage. Positions relative to the camera, patch origins in double precision on the CPU (f32 jitters at
 32 km under temporal upscaling). Half precision (`shader-f16`) for colour, normals and blades, never for positions.
@@ -279,9 +307,11 @@ Two textures per level: (a) albedo (sRGB) + roughness; (b) surface gradient, cav
 level (8 km at 8 m) composed at load. Each level has a "valid rectangle"; outside it the lighting reads the coarser
 level, so fast travel sharpens over about 10 frames and never spikes a frame. Walking updates about 34k texels a
 frame (*est.* 0.1 ms), riding about 0.3 ms, with a cap. Horizon occlusion from the land clipmap is composed in (shape,
-not light: redone when the land changes). The ASTC encoder (compute, bounding-box endpoints, 3-bit weights) is the
-**same encoder** that compresses cooked surface tiles. Per pixel: the cache (2 reads, 4 where two levels blend); the
-two strongest surfaces read directly within about 8 m (height blend, full detail); cliffs biplanar over 45°; weather
+not light: redone when the land changes). The cache's gradient is composed in float from the land's unrounded
+normal plus surface detail. The ASTC encoder in its fast setting (bounding-box endpoints, 3-bit weights) is the same
+encoder that compresses cooked surface tiles in its fuller setting. Per pixel: the cache (2 reads, 4 where two levels
+blend); within about 8 m the two strongest surfaces' detail (2 to 4 reads, fading over 6 to 10 m); cliffs biplanar
+over 45°; weather
 as a few ALU on porosity and cavity; caustics under water. 1024² levels are about 2× softer than a phone pixel at
 their outer edge on average; the near detail hides it to about 30 m. **Your eye decides 1024² or 2048² (104 MB)**
 on the phone.
@@ -295,29 +325,33 @@ vertices within 8 m, 5 within 25 m, 3 within 60 m; about 85k blades and 215k tri
 thinner than 0.7 of an internal pixel (or the upscaler shimmers); leaving blades shrink by rank instead of fading.
 Past 50 to 60 m the ground cache holds the grass's own average colour (cooked as seen at grazing angles) and a soft
 sheen, so the field sinks into a ground of its own colour with no line. Self-shadow inside the grass:
-`T = exp(−σ·ρ·(1−v)·H / sin(sun elevation))`, plus root darkening, the land sweep and contact shadows. Grass never
-enters the cascades. Motion vectors for everything that sways, or upscaling smears it.
+`T = exp(−σ·ρ·(1−v)·H / sin(sun elevation))`, plus root darkening, the land sweep and contact shadows. Grass
+*receives* the object cascades (the trees' dappled shade on the forest floor) but never *casts* into them. Motion vectors for everything that sways, or upscaling smears it.
 
 ### 6.5 Trees and rocks
-Near (within about 70 m): trunks and branches through the cluster path; broadleaf leaves as solid clump outlines
-(about 10 triangles covering 85% of the clump); needle sprays in the cut-out pass. About 6k triangles a near tree,
+Near (within about 70 m): trunks and branches through the cluster path; broadleaf leaves as single solid leaves
+(4 to 6 triangles) in twig assemblies within about 20 m, then solid clump outlines (about 10 triangles covering 85%
+of the clump) to 70 m, since clumps look like paper cut-outs up close; needle sprays in the cut-out pass. WG1 times
+both leaf forms. About 6k triangles a near tree,
 1.4k mid; 100 trees in view about 230k triangles, *est.* 0.4 ms. Middle: hemi-octahedral impostors (8×8 views × 128²,
 ASTC, about 2.7 MB a species), lit live from their normals, drawn in the sun's cascade from the view the sun sees.
 Far: the canopy (D13). Rocks, boulders and rock skins through the cluster path.
 
 ### 6.6 Shadows, far view and air
-The sweep (D12) on every land level, with an occluder-distance channel for a soft edge; one level a frame (*est.*
+The sweep (D12) on every land level, each starting from the coarser level's shadow at its sun-facing edge, with an
+occluder-distance channel for a soft edge; one level a frame (*est.*
 0.07 ms), the whole set refreshed about every 0.13 s while the sun moves. Cascades (3 × 1024²) for objects only,
 staggered (every 1, 2 and 4 frames). Aerial perspective from the physical sky's 32³ volume past the fog's range, and
-an analytic height-fog integral for haze layers. Bounced-light rays hit the land by the max-mip height march (exact,
-10 to 20 steps) and take colour from the cache's coarse levels: the land needs no distance-field bricks.
+an analytic height-fog integral for haze layers. Bounced-light rays hit the land by the max-mip height march (10 to
+20 steps), distances come from the max-slope bound (4.5), and colour from the cache's coarse levels: the land needs no
+distance-field bricks.
 
 ## 7. The ground surfaces (stream M)
 
 **Texel density:** 4 m tiles at 1024² (256 texels a metre), ASTC 6×6 for colour and height and 4×4 or 5×5 for
 shape: about 1.5 to 1.9 MiB a surface on the GPU (from 10.7 uncompressed), 8 to 10 resident a region. Cavity rides in
 the shape picture's alpha (metal is unused on ground). Each surface also carries `porosity` (how dark it goes wet)
-and `translucency`.
+and `translucency`. Surfaces cook at 256² first and sharpen to 1024² behind, so a first open is never blank.
 
 **The set** (each a real thing at real size; albedo in brackets):
 - *Wave 1, the first valley:* `needle_litter` (spruce needles 15 to 25 mm, pine pairs 40 to 70, cones, twigs;
@@ -326,9 +360,10 @@ and `translucency`.
   replacing `meadow_ground`; 0.15 to 0.22) · `forest_soil_path` (humus, roots, grit, a trodden sheen) ·
   `river_gravel` (4 to 64 mm stones, log-normal, tilted with the flow; 0.20 to 0.35) · `granite` (grains 1 to 5 mm,
   map lichen rosettes on tops; 0.25 to 0.35) · `snow` (fresh 0.85 to 0.90 with sparse glints, wind ripples, old and
-  dirty 0.60 to 0.75).
+  dirty 0.60 to 0.75) · `dirt_road`, redone (a cart track: ruts 1.2 to 1.5 m apart, a grass strip down the middle) ·
+  `mud` (0.06 to 0.10, hoof prints, puddles). The last two are the Witcher half of the first valley.
 - *Wave 2:* scree (stones 5 to 50 cm, biggest at the bottom), schist and slate, sandstone, limestone (karren grooves),
-  mud (hoof prints, puddles), a redone dirt road (ruts 1.2 to 1.5 m apart, a grass strip), setts and cobbles, sand.
+  setts and cobbles, sand.
 - *Wave 3:* peat and sphagnum, tundra lichen heath, heather heath, ice, ploughed field and stubble, shingle.
 
 **What the recipe system needs** (cook time only, so free on the phone):
@@ -401,7 +436,7 @@ A **Land** toolbar with nine groups (4 or 5 tools shown, "More" for the rest) an
 | Water | sea level, lake (tap a hollow), dam, river from a source, the stream threshold, waterfall, spring, marsh, water kind |
 | Ground | paint a surface (it brings its own cover rules), wetness, wear |
 | Life | biome painter (a soft bias), grow and thin by species, keep clear, place one hero tree, rock, fern or flower |
-| Select | box, lasso, by a mask; copy, paste, move and turn a region; lock; hide a layer |
+| Select | box, lasso, by a mask; copy, paste, move and turn a region; lock (a creator's parcel is a lock owned by someone else, and "keep rivers where they are" is the same lock on water); hide a layer |
 | Views | contours, slope, flow, wetness, biome, hardness, walkable, the phone's cost, the sun's shadow, a person for scale |
 
 **Every brush shares its settings:** radius in metres; strength in real units (`by: 3 m` is how far one full pass
@@ -451,7 +486,8 @@ the one way to place one thing. Old forms fail by name and point to the new one.
 1. Pointer down: a ray finds the ground; the tiles under the brush are checkpointed.
 2. Drag: a worker runs exact dabs into the active layer's tiles at up to 4 ms a frame, catching up without dropping
    dabs; changed rectangles go up to the GPU's height texture (no mesh is rebuilt: today rebuilding one chunk costs
-   6.7 ms, the whole 1025² land 136 ms, *measured*). Water and rivers show their last state, faded over the edit.
+   6.7 ms, the whole 1025² land 136 ms, *measured*); a raise that passes a tile's 16-bit range moves its base and
+   uploads it again. Water and rivers show their last state, faded over the edit.
 3. Release: the stroke is simplified into a line; the touched tiles are cooked again from that line, so the screen
    shows exactly what the text says.
 4. The big solves refine: 129² while dragging (*est.* 2 to 4 ms), 257² on release (about 15 ms), 513² behind.
@@ -465,8 +501,9 @@ the one way to place one thing. Old forms fail by name and point to the new one.
 ### 9.4 What a stroke costs (PC version)
 A 20 m dab about 0.01 ms (*measured* 2.4 ns a cell native; WebAssembly *est.* 4 to 5 ns); a 200 m dab with masks about
 0.05 ms with deltas stored at radius/8; upload 0.1 to 0.3 ms; release 2 to 20 ms; an uplift drag 2 to 4 ms a solve,
-settling in about 2 s; first open from text about 0.5 s for a 1 km island, 3 to 6 s for an 8 km world with threads,
-then about 0.3 s from the cache (*est.*). Today's noise generator takes 1.5 s at 1025² (*measured*): generators must
+settling in about 2 s; first open from text: the bones (D3, *est.* 2.5 to 6 s on the phone for a 16 km world, much
+less for a small land) plus replaying hand edits, or fetching heavily edited tiles (D2); then about 0.3 s from the
+cache (*est.*). Today's noise generator takes 1.5 s at 1025² (*measured*): generators must
 work on the coarse grid.
 
 ### 9.5 Real places as stamps
@@ -527,10 +564,10 @@ Every region is set with physical dials (haze, humidity, season, hour), with at 
 | See and draw (2.0) | 1.35 | land 0.08 · grass compute 0.12 + draw 0.40 · scatter 0.10 · trees 0.40 · impostors 0.15 |
 | Shadows (2.5) | 1.05 | sweep 0.07 · tree and rock cascades 0.85 (staggered) · impostors 0.15 · land 0 · grass 0 |
 | Shape and stored light (1.5) | 0.25 | land clipmap 0.03 · ground cache 0.15 average (capped 0.3) · wind and trampling 0.02 |
-| Gather / light every pixel (2.5 / 3.0) | about 0 extra | the ground at 3 to 6 reads is cheaper than a recipe surface today |
+| Gather / light every pixel (2.5 / 3.0) | 0.15 | near ground detail within 8 m; the rest of the ground, at 3 to 6 reads, is cheaper than a recipe surface today |
 | Fog and sky (1.0) | 0.05 | aerial perspective; the sweep read per fog cell |
 | Water (new, from spare 1.5) | 0.35 | |
-| **Total** | **about 3.05** | only 0.35 ms is new; the rest fits inside steps that exist |
+| **Total** | **about 3.2** | only 0.35 ms (water) is new; the rest fits inside steps that exist |
 
 About 10 draws for the whole land. About 0.9 M triangles in the visibility pass with everything on: near the point
 where Apple's tiler may have to flush mid-pass (measure, WG1).
@@ -540,16 +577,19 @@ grass, scatter, wind, trample 6 · trees (8 species, meshes and impostors) 41 ·
 7 · **about 136 MB** (a low setting about 70). Safari's per-tab limit is unknown: test a 150 MB load (WG1).
 **Download:** the land, its edits and every recipe are text (kilobytes). Cooks are made on the device and cached by
 fingerprint (first open 1 to 6 s by size, *est.*); a host may serve the same cooked bytes as a shortcut.
-**Cook time (not per frame):** bones 1025² about 0.4 s native (*measured* 369 ms), phone *est.* 0.6 to 1 s; a surface
-about 1 s on one thread (*est.*), threaded and cached.
+**Cook time (not per frame):** the stream-power stage at 1025² 369 ms native (*measured*); the whole bones *est.* 1.5
+to 2.5 s native, 2.5 to 6 s on the phone; a surface about 1 s on one thread (*est.*), threaded and cached.
 
 ## 12. Tests and rulers (each in seconds)
 
-**Nature's laws** (on 257²): drainage reaches an outlet · Flint's θ 0.35 to 0.6 · Hack's h 0.45 to 0.65 · the
+**Nature's laws** (on 257², with drainage worked out again from the *final* heights, after rock beds, ice and
+gullies, because on the bones alone Flint's θ is m/n by construction and cannot fail): drainage reaches an outlet ·
+Flint's θ 0.35 to 0.6 · Hack's h 0.45 to 0.65 · the
 slope-area curve peaks inside its range · Horton's branching ratio 3 to 5 · Hovius range half-width over outlet spacing
 1.5 to 2.6 · the height spread (hypsometric integral) inside each preset's band · slopes over 36° only on hard beds ·
 rain shadow · valley cross-section exponent ≥ 1.5 glaciated, ≤ 1.3 by rivers · glaciated heights peaking within 150 m
-of the equilibrium line · at least one hanging valley · no lake above its spill · the gully function makes no pits ·
+of the equilibrium line · at least one hanging valley · no lake above its spill, checked on the final rims (bones,
+ground and gullies) · the gully function makes no pits ·
 no spike of channels at 45° · river width ∝ Q^0.5 within 10%.
 **Same bits everywhere:** the bones' fingerprint equal native vs WebAssembly and at 1, 4 and 8 threads; GPU and CPU
 gully function within 1 cm; placement identical on CPU and GPU; the wind's and Gerstner's bases equal on CPU and GPU.
@@ -571,7 +611,7 @@ CC0 reference photos (links only); the Valley rubric; the owner's eye last, on w
 | Shallow-ice time steps | Balance flux and a plasticity sweep | 3×10⁸ steps become 10 to 20 sweeps | geologist |
 | 1 m heights stored (134 MB for 8 km) | 16 m bones and a gully function | 256× fewer stored cells | lead, geologist |
 | Gully detail for looks only | The same formula for the feet | feet error from up to 3 m to under 1 cm | geologist, rendering |
-| Download cooked heights | Cook on every device, same bytes | kilobytes, not megabytes | geologist |
+| Download cooked heights | Cook on every device, same bytes; fetch only heavily edited tiles | kilobytes for generated land | geologist, tools |
 | Plain D8 | Rho8 with hashed choice | no 45° channels, same cost | geologist |
 | Plate constants | Uplift with a height target | the heights the designer asked for, exactly | geologist |
 | Standard depth, 4 km far | Reversed-Z, infinite far | depth step at 4 km 19 m → 0.5 mm; no horizon clip | rendering |
@@ -583,15 +623,17 @@ CC0 reference photos (links only); the Valley rubric; the owner's eye last, on w
 | Cache in RGBA8 | ASTC encoded live | 105 → 26 MB; 4× less read traffic | rendering |
 | Weather composed into the cache | Per pixel on cached porosity and cavity | a weather change costs 0 instead of about 10 M texels | rendering, art |
 | Land drawn into the cascades | The sweep on every level; cascades for objects | 80k fewer triangles a cascade redraw; mountain shadows in fog | rendering |
-| Land distance from the local slope (the lead's) | Max-mip height march | no rays through valley walls; 10 to 20 steps | geologist, rendering |
-| Float rank against density | Integer rank, integer hash | the same forest on every machine | rendering |
+| Land distance from the local slope (the lead's) | Max-mip march for hits, max-slope bound for distances | no rays through valley walls; 10 to 20 steps | geologist, rendering |
+| Float rank against density | Integer rank, integer hash, integer species lottery | the same forest on every machine; no tree changes kind as you approach | rendering |
+| Normals from the stored heights | Worked out before rounding, kept octahedral | no contour stripes under a low sun; 4 MB | geologist, rendering |
+| One ASTC speed for everything | One encoder, fast for the cache, fuller for cooked tiles | cleaner ground at your feet, once per surface | art, rendering |
 | Every cascade every frame | Staggered 1, 2, 4 | *est.* 40 to 60% less shadow time | rendering |
 | Alpha-faded far blades | Shrink by rank, width floor | no discard, no shimmer | rendering |
 | Spray as blended particles | Density in the froxel fog | no blended overdraw | rendering |
 | Flow maps painted | Flow from the river's own coordinates | 0 MB, nothing to paint | rendering |
 | Full-sphere impostors | Hemi-octahedral | twice the views or half the memory | rendering |
 | Impostors to 600 m everywhere | Canopy from 300 m inside forests; impostors on crests and edges | 3 to 5× fewer impostors (*est.*) | art |
-| Alpha leaf cards | Solid clump outlines | keeps hidden-pixel removal | lead, rendering, art |
+| Alpha leaf cards | Single solid leaves near, solid clump outlines from 20 m | keeps hidden-pixel removal; sky and light through the leaves | lead, rendering, art |
 | Land at 60 texels a metre | 256 a metre plus near detail | sharp from 2 to 8 m | art |
 | Cavity as a new texture | In the shape picture's alpha | 0 extra reads | art |
 | Scans as the source | Recipe + scan statistics as the ruler | no shadow stuck in the colour; seeds, seasons, wetness | art |
@@ -605,7 +647,7 @@ CC0 reference photos (links only); the Valley rubric; the owner's eye last, on w
 | Float heights | Whole 1/1024 m | bit-exact; additive lines in any order | tools |
 | Strokes inline in the scene | The land's own file, line-op history | for a 1 MB land, 120 MB of undo becomes about 60 KB | tools |
 | Rebuild the mesh after an edit | Upload changed texels | 6.7 ms (*measured*) → 0.1 to 0.3 ms | tools |
-| Lakes drawn as bodies | Tap a hollow; level = exact spill | one tap; a lake can never leak | tools |
+| Lakes drawn as bodies | Tap a hollow; level = exact spill; the gully detail fades at its rim | one tap; a lake can never leak | tools, geologist |
 | Hard biome regions | Biome as a soft bias | natural borders, 3 to 5× fewer strokes (*est.*) | tools |
 | One brush per job | One engine: data × operation | about 120 tools, one code path | tools |
 
@@ -641,36 +683,41 @@ Code letters: WG groundwork, WL land, WD drawing, WM materials and life, WA wate
 **Stream G, groundwork (first; it unblocks all the others)**
 - WG1 **The phone lab:** one page on your phone shows what its graphics chip can do and times six things (triangles
   per ms, the cost of discard, ASTC copies, compaction, a 150 MB load, a 10-minute heat curve). *Needs nothing.*
-- WG2 Two machines cook the same island to the byte (native against WebAssembly, 1 and 8 threads). *Needs nothing.*
-- WG3 Reversed-Z and the solid/cut-out split: far hills stop flickering, The Woods gets faster. *Needs WG1.*
+- WG2 Two machines cook the same island to the byte (native against WebAssembly, 1 and 8 threads), on the new cook.
+  *Needs WL1.*
+- WG3 Reversed-Z, the solid/cut-out split and the kinds in the visibility ID: far hills stop flickering, The Woods gets
+  faster. *Needs WG1.*
 
 **Stream L, the land's shape**
-- WL1 The same island, now one Land underneath (droplet and thermal erosion retire). *Needs WG2.*
-- WL2 Mountains rise from a painted uplift in under a second, and Flint's and Hack's laws pass.
+- WL1 The same island, now one Land underneath (droplet and thermal erosion retire). *Needs nothing.*
+- WL2 Mountains rise from an uplift map in seconds, and Flint's, Hack's and the slope-area tests pass on the final
+  heights. (Painting it with a brush is WT4.)
 - WL3 Hard rock bands make cliffs, ledges and waterfall lips by themselves.
 - WL4 Lakes sit at their true level, a desert gets a salt flat, and a wet-ground view shows where water gathers.
 - WL5 Slide the ice age: U-valleys, cirques, horns, a fjord.
 - WL6 Gullies branch down to your feet, and your feet stand exactly on them. *Needs WD1.*
 - WL7 Rivers at the right width, with waterfalls where the rock steps (the data).
 - WL8 Cliffs on headlands with platforms; beaches in the bays.
-- WL9 Cliffs become real rock with overhangs (rock skins). *Needs FOUNDATION's distance field.*
+- WL9 Cliffs become real rock with overhangs (rock skins). *Needs WL3, WM4 and today's `meshField` and `Cook`.*
 - WL10 A karst hill with a cave you can walk into, and an arch.
 - WL11 Eight presets, each a one-line recipe.
-- WL12 A creator's parcel reshaped without touching its neighbours.
+- WL12 A creator's parcel reshaped without touching its neighbours. *Needs WT1, WT16 (a parcel is a lock).*
 
 **Stream D, drawing**
 - WD1 An 8 km island drawn to the horizon, no seams or popping, even flying fast. *Needs WG3, WL1.*
-- WD2 Mountain shadows sweep across the valleys as the sun moves. *Needs WD1.*
+- WD2 Mountain shadows sweep across the valleys as the sun moves. *Needs WD1, FOUNDATION's sun and sky.*
 - WD3 The ground cache: meadow, rock, earth and riverbank where nature puts them, sharp from your feet to the horizon.
-  *Needs WD1 and four surfaces (WM3).*
+  *Needs WD1, WL4's masks, and four of WM5's surfaces (meadow thatch, granite, forest soil, river gravel).*
 - WD4 The same picture while ground memory falls from about 105 to 26 MB (live ASTC). *Needs WD3.*
 - WD5 Cliffs no longer stretched; grit at your feet. *Needs WD3.*
-- WD6 One wind and the first meadow: blades around you sway in gusts you can watch. *Needs WD1, upscaling.*
+- WD6 One wind and the first meadow: blades around you sway in gusts you can watch. *Needs WG3 (it runs on today's
+  land too, so the grass you asked for comes early).*
 - WD7 The meadow to 60 m: it melts into the hillside's colour with no line; walking leaves a trail.
 - WD8 Flowers, pebbles and twigs through the same pipeline.
 - WD9 The near forest: 100 trees around you at 60 fps. *Needs WG3, WM8.*
 - WD10 The far forest: forest to the horizon, shading the valleys. *Needs WD9, WD2, WD3.*
-- WD11 The far air: mountains blue with distance, haze in layers, mist lying in valleys.
+- WD11 The far air: mountains blue with distance, haze in layers, mist lying in valleys. *Needs FOUNDATION's
+  aerial-perspective volume.*
 
 **Stream M, materials and life** (it can start now, on today's `terrain(material:)`, beside stream G)
 - WM1 A test plot: a 30 m square, three fixed views, a reference photo beside each. *Needs nothing.*
@@ -682,10 +729,11 @@ Code letters: WG groundwork, WL land, WD drawing, WM materials and life, WA wate
   *Needs WD6.*
 - WM7 Bracken, ferns, bilberry, heather and juniper under the trees.
 - WM8 One Scots pine, its red bark lit by a low sun, swaying (the grower, twigs, bark).
-- WM9 Spruce, birch, beech, oak and aspen; then the rest; dead wood.
-- WM10 Boulders that match their cliff; pebbles that stand up as you come close.
+- WM9 Spruce, birch, oak, willow (and its pollards) and aspen first; then beech and the rest; dead wood.
+- WM10 Boulders that match their cliff; pebbles that stand up as you come close. *Needs WD8, WD3.*
 - WM11 A slope grows its own forest and thins to the tree line. *Needs WL4, WM9.*
-- WM12 The first valley finished; then autumn on the same valley.
+- WM12 The first valley finished, with its cart track, mud, field strip and pollarded willows; then autumn on the same
+  valley.
 
 **Stream A, water**
 - WA1 Lakes: the shallows show their stones, deep water turns blue-green, foam at the shore. *Needs WD1, WL4,
@@ -697,21 +745,22 @@ Code letters: WG groundwork, WL land, WD drawing, WM materials and life, WA wate
 
 **Stream T, tools** (in the PC version)
 - WT1 Your land has its own file, and the editor lists its layers. *Needs WL1.*
-- WT2 A brush circle follows the ground and reads out height and slope. *Needs DESKTOP step 3 (picking).*
-- WT3 Drag to raise and lower the land at full speed. *Needs WD1.*
-- WT4 Undo and redo any stroke after a reload; scrub the history slider.
-- WT5 Smooth, flatten, ramp, terrace, noise, sharpen, pinch and smudge.
-- WT6 Brush settings (size, metres, falloff, pressure, mirror) and the hover ghost.
-- WT7 "Only where" masks; contour, slope and walkable views.
-- WT8 Stamps, including real places with their credit cards.
-- WT9 Paint uplift and watch ranges and rivers form. *Needs WL2.*
+- WT2 A brush circle follows the ground and reads out height and slope (with its own ray-against-ground pick).
+  *Needs WL1.*
+- WT3 Drag to raise and lower the land at full speed. *Needs WL1 (a height texture, not the whole horizon).*
+- WT4 Paint uplift and watch ranges and rivers form live: the headline, early. *Needs WT3, WL2.*
+- WT5 Undo and redo any stroke after a reload; scrub the history slider.
+- WT6 Smooth, flatten, ramp, terrace, noise, sharpen, pinch and smudge.
+- WT7 Brush settings (size, metres, falloff, pressure, mirror) and the hover ghost.
+- WT8 "Only where" masks; contour, slope and walkable views.
+- WT9 Stamps, including real places with their credit cards.
 - WT10 Paint hardness and rain; erode and age brushes. *Needs WL3.*
-- WT11 A sea slider; tap a hollow to fill a lake. *Needs WA1.*
+- WT11 A sea slider; tap a hollow to fill a lake. *Needs WL4 (today's flat water sheet shows it until WA1).*
 - WT12 Rivers find the valleys themselves; draw one by hand where you want it. *Needs WL7.*
 - WT13 Draw a road, path, wall or fence; the land levels and paints itself along it.
-- WT14 Paint biomes; forest, grass and ground follow. *Needs WM11.*
+- WT14 Paint biomes; forest, grass and ground follow. *Needs WM8, WD6 (the first pine and meadow are enough).*
 - WT15 Grow, thin, keep clear; place a hero tree.
-- WT16 Select a region; copy, move, turn and lock it.
+- WT16 Select a region; copy, move, turn and lock it (the same lock makes creators' parcels and holds rivers).
 - WT17 The cost view: what each area costs the phone.
 - WT18 Ask in plain words: "put a lake in that hollow".
 - WT19 The first hour, guided: from a preset to a walkable valley.
@@ -725,7 +774,10 @@ then the next region. Swordbound's fields and Lanternfall stand on the same land
   tile flush near 0.9 M triangles, sustained clocks after 10 minutes, the per-tab memory ceiling, which features Safari
   really exposes (`shader-f16`, `float32-filterable`, subgroups). WG1 measures all of them before anything is built
   on them.
-- **Determinism:** C library maths, fused multiply-add and unstable sorts can break "same bytes"; WG2 proves it.
+- **Determinism:** C-library maths, fused multiply-add, relaxed SIMD and unstable sorts (today's `std::sort(byWind)`)
+  can break "same bytes"; the cook avoids all four and WG2 proves it.
+- **Replaying hand edits on a phone:** a world with tens of thousands of strokes may cook too slowly; D2's "cook or
+  fetch, whichever is cheaper" covers it, and WG1 measures whether Safari gives the cook its threads.
 - **Can recipes reach photo quality for leaves and moss?** Judge needle and beech litter beside their scans on the
   phone at 1.7 m in low sun (WM3). That decides recipes alone or the CC0 leaf atlas fallback.
 - **Steady states are not unique:** an upstream edit can capture a river 3 km away. Offer "keep rivers where they
@@ -752,7 +804,8 @@ then the next region. Swordbound's fields and Lanternfall stand on the same land
 - "The steady state converges in a few passes" was false: undamped it oscillates (*measured* by the geologist).
 - "Shallow-ice glaciers on the GPU" is far too stiff to step; replaced by D4.
 - "The gully filter is for looks only, millimetres off" was wrong: it cuts up to 3 m, so the feet must use it (D5).
-- "`(y−h)/√(1+|∇h|²)` is a safe distance" is wrong in valleys; replaced by the max-mip march.
+- "`(y−h)/√(1+|∇h|²)` is a safe distance" is wrong in valleys; replaced by the max-slope bound (distances) and the
+  max-mip march (ray hits).
 - "GPU drainage (Schott 2023, FastFlow)" was dropped for exact CPU drainage.
 - "A few thousand texels a frame" for the cache was low: about 34k walking, still about 0.1 ms.
 - "Weather composed into the cache" would cost about 10 M texels a change; moved to per pixel.
@@ -760,15 +813,30 @@ then the next region. Swordbound's fields and Lanternfall stand on the same land
 - "Strokes in the scene text" would break today's undo and save; lands get their own file.
 - "Impostors to 600 m" became the canopy from 300 m inside forests.
 
+**Round two: the panel's review of this page corrected the lead's merge:**
+- "Nothing cooked needs downloading" is true only for generated land: heavily hand-edited tiles are fetched (D2).
+- "Normal from the clipmaps" would band a low sun: normals come from heights before rounding (D8).
+- Mixed steps at clipmap borders would crack; edge vertices blend toward the coarser level (D8).
+- Near ground detail was unbudgeted and would leave a ring at 8 m: detail only, colour from the cache, +0.15 ms (D9).
+- Grass would have been sunlit under trees: it receives the object cascades (6.4).
+- Clump outlines near the camera look like paper: single leaves within 20 m (D13).
+- The gully detail would notch lake rims and roads: it fades near water and under the built mask (D5).
+- A float species lottery could swap a tree's kind at the handoff: integer lottery (D11).
+- "Flint's θ 0.45" was quoted as a result; it is m/n by construction, so the laws are tested on the final heights (12).
+- "369 ms" was the stream-power stage, not the whole cook (D3, 11).
+- Dependencies fixed in section 15: tools no longer wait for the horizon, grass no longer waits for the whole land
+  chain, uplift painting moved to WT4.
+
 **Disagreements, settled:**
-- *Download cooked tiles (tools) or cook on every device (geologist)?* Cook on every device; a host may serve the
-  same bytes as a shortcut (D2).
+- *Download cooked tiles (tools) or cook on every device (geologist)?* Per tile, whichever is cheaper; the bytes
+  are the same either way (D2).
 - *Height precision:* the cook keeps whole 1/1024 m (tools); the GPU clipmap keeps 16 bits in steps of 1 cm × 2^level
-  over each level's base (geologist's per-tile base, rendering's clipmap): 1 cm near, 1.3 m at the 8 km level.
-- *Near ground detail:* the two strongest surfaces read directly within about 8 m (art), material ids for detail to
-  about 30 m (rendering): both, by distance.
-- *Painting a surface by hand (tools) versus fields choose everything (art):* painting stays, and a painted surface
-  brings its own cover rules (D7).
+  over each level's base (geologist's per-tile base, rendering's clipmap): 1 cm near, 1.3 m at the 8 km level, the step
+  widening where a window's relief overflows; normals from the unrounded heights; crack-free borders (D8).
+- *Near ground detail:* the two strongest surfaces add detail within about 8 m (art), colour stays from the cache
+  (rendering), so there is no ring (D9).
+- *Painting a surface by hand (tools) versus fields choose everything (art):* painting writes fields; a true override
+  only for what no field reaches, multiplying suitability by its card; hand paint wins for ground and cover (D7).
 - *Canopy distance:* 300 m inside forests, impostors on crests and edges to about 600 m; the phone's numbers decide.
 
 ## Sources
@@ -800,6 +868,7 @@ Research and all links: `work/TERRAIN-BRIEF.md`. Added by the panel:
 ---
 
 **The question for the owner:** which valley do we make first, finished to the bar, before any other?
-*Recommended:* **a northern valley**: pine and spruce on the slopes, a river meadow with birch at its edges, granite
-cliffs and snow on the peaks (Skyrim's Falkreath and the Witcher's White Orchard in one). Other choices: the
-Witcher's warm fields with oak and beech; Skyrim's alpine tundra; a fjord coast.
+*Recommended:* **a northern valley**: pine and spruce on the slopes, granite cliffs and snow on the peaks (Skyrim's
+Falkreath), and on the valley floor a river meadow with birch at its edges, a muddy cart track, pollarded willows, a
+lone oak and a field strip (the Witcher's White Orchard). Other choices: the Witcher's warm fields with oak and
+beech; Skyrim's alpine tundra; a fjord coast.
