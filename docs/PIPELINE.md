@@ -301,7 +301,8 @@ average 20.8 over 12 scenes (ΔE: 0 the same picture, about 2 barely visible, 10
    mostly by its glowing sample balls (the "flame" one alone gives about 13 times the ceiling panel's light), which
    only the bounce can carry and which neither the bake nor the blocks catch exactly (against film: 32 for the
    blocks, 30 for the bake; its ceiling closer, its floor further); the Glade is greener under its trees (against
-   film the same, 37).
+   film the same, 37). The Woods' reference is left to the human-body job, which holds it (the new bounce
+   differs from it by 2.3).
    *The fog's soft light* is the light cache's halfway along each view. Phase 6's scores (cinema at 32 samples):
 
 ```
