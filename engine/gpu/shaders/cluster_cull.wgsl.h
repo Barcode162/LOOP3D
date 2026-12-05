@@ -174,8 +174,8 @@ var<workgroup> splitAt : u32;
   } else {
     // a copy that cuts holes: from the list's far end backwards, so the solid ones stay one run from the start
     let last = arrayLength(&drawn) - 1u;
-    let from = n.y - args[1];
-    for (var i = li; i < n.x; i += 64u) { drawn[last - (from + i)] = stretch[c.y + i]; }
+    let back = n.y - args[1];
+    for (var i = li; i < n.x; i += 64u) { drawn[last - (back + i)] = stretch[c.y + i]; }
   }
 }
 )";
