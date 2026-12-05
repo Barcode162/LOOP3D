@@ -139,21 +139,29 @@ window.LoopUI = (() => {
   // scripts go first and the scene's own lines keep their numbers after them.
   async function assemble(text, fetchScene) {
     const seen = new Set(), pre = [], own = [];
+    // every entry a text uses is asked for at once, before any is read (one
+    // after another, the Loft's 62 entries were 62 trips to the server in a row
+    // on a phone); each is still put in its place in order, each once
+    const asked = new Map();
+    const get = (n) => { if (!asked.has(n)) asked.set(n, fetchScene(n)); return asked.get(n); };
+    const ask = (t) => { for (const m of t.matchAll(/^\s*use\s+"([^"]+)"/gm)) get(m[1]).catch(() => {}); };
     async function expand(t) {
+      ask(t);
       const out = [];
       for (const line of t.split('\n')) {
         const m = line.match(/^\s*use\s+"([^"]+)"/);
         if (!m) { out.push(line); continue; }
-        if (!seen.has(m[1])) { seen.add(m[1]); try { out.push(await expand(await fetchScene(m[1]))); } catch (e) { out.push('say "can\'t find ' + m[1] + '.loop"'); } }
+        if (!seen.has(m[1])) { seen.add(m[1]); try { out.push(await expand(await get(m[1]))); } catch (e) { out.push('say "can\'t find ' + m[1] + '.loop"'); } }
         out.push('');
       }
       return out.join('\n');
     }
+    ask(text);
     for (const line of text.split('\n')) {
       const m = line.match(/^\s*use\s+"([^"]+)"/);
       if (m && !seen.has(m[1])) {
         seen.add(m[1]);
-        try { pre.push(await expand(await fetchScene(m[1]))); } catch (e) { pre.push('say "can\'t find ' + m[1] + '.loop"'); }
+        try { pre.push(await expand(await get(m[1]))); } catch (e) { pre.push('say "can\'t find ' + m[1] + '.loop"'); }
         own.push('');
       } else own.push(m ? '' : line);
     }
