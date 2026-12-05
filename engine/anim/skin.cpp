@@ -32,7 +32,7 @@ void weigh(Mesh& mesh, const Mat4& meshToWorld, const Skeleton& s, const std::ve
   mesh.pulls.assign(count, Pulls());
   std::vector<Piece> pieces;
   for (size_t i = 0; i < s.bones.size() && i < boneWorld.size() && i < 65535; ++i)
-    if (s.bones[i].length > 0) pieces.push_back({static_cast<int>(i), boneWorld[i].position, boneWorld[i].apply({0, s.bones[i].length, 0})});
+    if (s.bones[i].length > 0 && s.bones[i].ring != 2) pieces.push_back({static_cast<int>(i), boneWorld[i].position, boneWorld[i].apply({0, s.bones[i].length, 0})});
   if (pieces.empty() || count == 0) return;
 
   // ---- the surface as points joined by edges; points at the same place are one (a seam is not a gap)

@@ -327,18 +327,18 @@ void Builder::build() {
       const Vec3 d = normalize(Vec3(-rows[k].w * std::sin(a), 0, -rows[k].d * std::cos(a)));
       Weights w = backW(rows[k].y);
       const bool centre = j == 0 || j == 10;
-      if (k == 0) w = centre ? Weights{{"hips", 0.9f}, {"left_thigh", 0.05f}, {"right_thigh", 0.05f}} : Weights{{"hips", 0.85f}, {"left_thigh", 0.15f}};
-      if (k == 6 && j >= 4 && j <= 6) w = blend(w, 0.6f, {{"left_upper_arm", 1}}, 0.4f);
+      if (k == 0) w = centre ? Weights{{"hips", 0.9f}, {"left_thigh_twist", 0.05f}, {"right_thigh_twist", 0.05f}} : Weights{{"hips", 0.85f}, {"left_thigh_twist", 0.15f}};
+      if (k == 6 && j >= 4 && j <= 6) w = blend(w, 0.6f, {{"left_upper_arm_twist", 1}}, 0.4f);
       if (k == 8 && (j == 3 || j == 7)) w = blend(w, 0.8f, {{"left_collar", 1}}, 0.2f);
       T[k][j] = cast({0, rows[k].y, 0.005f}, d, w, centre);
     }
   {
     // the folds in front of and behind the armpit, and the shoulder's front and back
     const Vec3 fold(S.x + 0.01f, S.y - 0.06f, 0);
-    const Weights half = blend(backW(S.y - 0.06f), 0.5f, {{"left_upper_arm", 1}}, 0.5f);
+    const Weights half = blend(backW(S.y - 0.06f), 0.5f, {{"left_upper_arm_twist", 1}}, 0.5f);
     T[7][4] = cast(fold, {0.1f, 0, -1}, half);
     T[7][6] = cast(fold, {0.1f, 0, 1}, half);
-    const Weights shoulder{{"left_upper_arm", 0.6f}, {"left_collar", 0.2f}, {"upper_chest", 0.2f}};
+    const Weights shoulder{{"left_upper_arm_twist", 0.6f}, {"left_collar", 0.2f}, {"upper_chest", 0.2f}};
     T[8][4] = cast(S, {0.15f, 0.1f, -1}, shoulder);
     T[8][6] = cast(S, {0.15f, 0.1f, 1}, shoulder);
     // the top: from the notch between the collarbones along them, over the shoulder, and back to the neck
@@ -347,9 +347,9 @@ void Builder::build() {
     T[9][1] = cast(o, Vec3(-0.045f, 0.02f, -0.06f), {{"upper_chest", 0.7f}, {"left_collar", 0.3f}});
     T[9][2] = cast(o, Vec3(-0.09f, 0.025f, -0.055f), {{"upper_chest", 0.5f}, {"left_collar", 0.5f}});
     T[9][3] = cast(o, Vec3(-0.14f, 0.03f, -0.05f), {{"upper_chest", 0.3f}, {"left_collar", 0.7f}});
-    T[9][4] = cast(S, {0.25f, 0.8f, -0.55f}, {{"left_collar", 0.5f}, {"left_upper_arm", 0.3f}, {"upper_chest", 0.2f}});
-    T[9][5] = cast(S, {0.1f, 1, 0}, {{"left_collar", 0.6f}, {"left_upper_arm", 0.4f}});
-    T[9][6] = cast(S, {0.25f, 0.8f, 0.55f}, {{"left_collar", 0.5f}, {"left_upper_arm", 0.3f}, {"upper_chest", 0.2f}});
+    T[9][4] = cast(S, {0.25f, 0.8f, -0.55f}, {{"left_collar", 0.5f}, {"left_upper_arm_twist", 0.3f}, {"upper_chest", 0.2f}});
+    T[9][5] = cast(S, {0.1f, 1, 0}, {{"left_collar", 0.6f}, {"left_upper_arm_twist", 0.4f}});
+    T[9][6] = cast(S, {0.25f, 0.8f, 0.55f}, {{"left_collar", 0.5f}, {"left_upper_arm_twist", 0.3f}, {"upper_chest", 0.2f}});
     T[9][7] = cast(o, Vec3(-0.14f, 0.04f, 0.05f), {{"upper_chest", 0.3f}, {"left_collar", 0.7f}});
     T[9][8] = cast(o, Vec3(-0.09f, 0.045f, 0.06f), {{"upper_chest", 0.5f}, {"left_collar", 0.5f}});
     T[9][9] = cast(o, Vec3(-0.045f, 0.05f, 0.065f), {{"upper_chest", 0.7f}, {"left_collar", 0.3f}});
@@ -361,16 +361,16 @@ void Builder::build() {
 
   // ---- the left leg: from the bottom of the trunk and the crotch, rings of 12 down to the ankle, then the foot
   {
-    const int crotch = cast({0, Hp.y - 0.03f, 0.005f}, {0, -1, 0}, {{"hips", 0.5f}, {"left_thigh", 0.25f}, {"right_thigh", 0.25f}}, true);
+    const int crotch = cast({0, Hp.y - 0.03f, 0.005f}, {0, -1, 0}, {{"hips", 0.5f}, {"left_thigh_twist", 0.25f}, {"right_thigh_twist", 0.25f}}, true);
     Ring root{crotch};
     for (int j = 0; j <= 10; ++j) root.push_back(T[0][j]);
     const Vec3 ta = normalize(K - Hp), sa = normalize(An - K), fa = normalize(Ball - An);
     const float lt = length(K - Hp), ls = length(An - K);
-    const Weights thigh{{"left_thigh", 1}}, shin{{"left_shin", 1}}, foot{{"left_foot", 1}}, toes{{"left_toes", 1}};
+    const Weights shin{{"left_shin", 1}}, foot{{"left_foot", 1}}, toes{{"left_toes", 1}};
     const std::vector<Station> leg = {
-        {Hp + ta * (lt * 0.3f), ta, {{"left_thigh", 0.65f}, {"hips", 0.35f}}},
-        {Hp + ta * (lt * 0.53f), ta, thigh},
-        {Hp + ta * (lt * 0.74f), ta, thigh},
+        {Hp + ta * (lt * 0.3f), ta, {{"left_thigh_twist", 0.65f}, {"hips", 0.35f}}},
+        {Hp + ta * (lt * 0.53f), ta, {{"left_thigh_twist", 0.65f}, {"left_thigh", 0.35f}}},
+        {Hp + ta * (lt * 0.74f), ta, {{"left_thigh_twist", 0.3f}, {"left_thigh", 0.7f}}},
         {Hp + ta * (lt * 0.91f), ta, {{"left_thigh", 0.8f}, {"left_shin", 0.2f}}},
         {K, normalize(ta + sa), {{"left_thigh", 0.5f}, {"left_shin", 0.5f}}},
         {K + sa * (ls * 0.09f), sa, {{"left_thigh", 0.2f}, {"left_shin", 0.8f}}},
@@ -397,16 +397,16 @@ void Builder::build() {
   {
     const Ring root{T[6][4], T[6][5], T[6][6], T[7][6], T[8][6], T[9][6], T[9][5], T[9][4], T[8][4], T[7][4]};
     const std::vector<Station> arm = {
-        {S + ua * (lu * 0.22f), ua, {{"left_upper_arm", 0.85f}, {"left_collar", 0.15f}}},
-        {S + ua * (lu * 0.42f), ua, {{"left_upper_arm", 1}}},
-        {S + ua * (lu * 0.62f), ua, {{"left_upper_arm", 1}}},
-        {S + ua * (lu * 0.8f), ua, {{"left_upper_arm", 0.9f}, {"left_forearm", 0.1f}}},
-        {S + ua * (lu * 0.92f), ua, {{"left_upper_arm", 0.75f}, {"left_forearm", 0.25f}}},
-        {E, normalize(ua + fa), {{"left_upper_arm", 0.5f}, {"left_forearm", 0.5f}}},
-        {E + fa * (lf * 0.1f), fa, {{"left_upper_arm", 0.25f}, {"left_forearm", 0.75f}}},
-        {E + fa * (lf * 0.3f), fa, {{"left_forearm", 1}}},
-        {E + fa * (lf * 0.53f), fa, {{"left_forearm", 1}}},
-        {E + fa * (lf * 0.78f), fa, {{"left_forearm", 1}}},
+        {S + ua * (lu * 0.22f), ua, {{"left_upper_arm_twist", 0.85f}, {"left_collar", 0.15f}}},
+        {S + ua * (lu * 0.42f), ua, {{"left_upper_arm_twist", 0.6f}, {"left_upper_arm", 0.4f}}},
+        {S + ua * (lu * 0.62f), ua, {{"left_upper_arm_twist", 0.3f}, {"left_upper_arm", 0.7f}}},
+        {S + ua * (lu * 0.8f), ua, {{"left_upper_arm", 0.9f}, {"left_forearm_twist", 0.1f}}},
+        {S + ua * (lu * 0.92f), ua, {{"left_upper_arm", 0.75f}, {"left_forearm_twist", 0.25f}}},
+        {E, normalize(ua + fa), {{"left_upper_arm", 0.5f}, {"left_forearm_twist", 0.5f}}},
+        {E + fa * (lf * 0.1f), fa, {{"left_upper_arm", 0.25f}, {"left_forearm_twist", 0.75f}}},
+        {E + fa * (lf * 0.3f), fa, {{"left_forearm_twist", 0.75f}, {"left_forearm", 0.25f}}},
+        {E + fa * (lf * 0.53f), fa, {{"left_forearm_twist", 0.45f}, {"left_forearm", 0.55f}}},
+        {E + fa * (lf * 0.78f), fa, {{"left_forearm_twist", 0.15f}, {"left_forearm", 0.85f}}},
         {Wr, normalize(fa + ha), {{"left_forearm", 0.5f}, {"left_hand", 0.5f}}},
     };
     wrist = limb(root, S, arm, up, 0.25f, lx).back();

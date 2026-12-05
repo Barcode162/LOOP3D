@@ -30,8 +30,8 @@ struct WeighOptions {
 
 // Works out `mesh.pulls` from a skeleton standing in its rest pose.
 // `boneWorld` is where each bone rests (Pose::rest(s).world(s, root)), and
-// `meshToWorld` places the mesh in that same space. Bones without length
-// (and those no point is nearest to) pull nothing.
+// `meshToWorld` places the mesh in that same space. Bones without length,
+// twist bones (skeleton.h) and those no point is nearest to pull nothing.
 void weigh(Mesh& mesh, const Mat4& meshToWorld, const Skeleton& s, const std::vector<Transform>& boneWorld, const WeighOptions& o = {});
 
 // One matrix a bone, in the mesh's own space: where the bone is now, undone

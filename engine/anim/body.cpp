@@ -206,7 +206,7 @@ class FleshPulls {
       seg_[i] = {rest[i].position, rest[i].apply({0, b.length, 0})};
       // the bones a piece can take as its own without naming them: not the root or the prop, and not an
       // eye (only the eyeball goes with an eye)
-      candidate[i] = b.length > 1e-4f && b.name != "root" && b.name != "prop" && b.name.find("eye") == std::string::npos;
+      candidate[i] = b.length > 1e-4f && b.ring != 2 && b.name != "root" && b.name != "prop" && b.name.find("eye") == std::string::npos;
     }
     for (const Flesh& f : flesh) {
       if (f.carve) continue;
@@ -705,6 +705,7 @@ void Rig::pose(const std::vector<Transform>& w, float facing, const float grip[2
     }
     out[i] = t;
   }
+  followTwists(s, out);
 }
 
 }  // namespace loop::anim

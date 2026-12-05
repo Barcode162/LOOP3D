@@ -82,6 +82,16 @@ bool buildSkeleton(const std::string& name, const std::vector<BoneSpec>& specs, 
     const Vec3 x = cross(y, z);
     Transform frame;
     frame.position = s.from, frame.rotation = quatFromAxes(x, y, z);
+    if (s.ring == 2) {
+      // a twist bone lies along a bone that hangs from another, and nothing hangs from it
+      if (parent < 0 || sk.bones[static_cast<size_t>(parent)].parent < 0)
+        return fail(s, "\"" + s.name + "\" is a twist bone (ring 2): it hangs from the bone it follows, and that bone hangs from another");
+      if (sk.bones[static_cast<size_t>(parent)].ring == 2) return fail(s, "\"" + s.name + "\" hangs from a twist bone; nothing hangs from one");
+      const Transform& pf = model[static_cast<size_t>(parent)];
+      const Vec3 axis = pf.rotation.rotate({0, 1, 0}), off = s.from - pf.position;
+      if (length(off - axis * dot(off, axis)) > 0.002f || dot(y, axis) < 0.999f)
+        return fail(s, "\"" + s.name + "\" is a twist bone (ring 2): it lies along \"" + s.parent + "\", starting on its line and running its way");
+    }
     Bone b;
     b.name = s.name, b.parent = parent, b.length = len, b.ring = s.ring, b.free = s.free;
     if (!s.free) {
@@ -135,6 +145,22 @@ bool holdToLimits(const Skeleton& s, Pose& pose) {
     held = true;
   }
   return held;
+}
+
+void followTwists(const Skeleton& s, std::vector<Transform>& world) {
+  for (size_t i = 0; i < s.bones.size() && i < world.size(); ++i) {
+    const Bone& b = s.bones[i];
+    if (b.ring != 2 || b.parent < 0) continue;
+    const Bone& p = s.bones[static_cast<size_t>(b.parent)];
+    if (p.parent < 0) continue;
+    // the parent's turn from rest, as its own parent sees it, and the part of that about the parent's length
+    const Quat parentLocal = world[static_cast<size_t>(p.parent)].rotation.conjugate() * world[static_cast<size_t>(b.parent)].rotation;
+    Quat turn = (p.rest.rotation.conjugate() * parentLocal).normalized();
+    if (turn.w < 0) turn = Quat{-turn.x, -turn.y, -turn.z, -turn.w};
+    const float twist = 2 * std::atan2(turn.y, turn.w);
+    // carried by the parent, turned back about the parent's length (the twist bone starts on that line)
+    world[i].rotation = (world[static_cast<size_t>(b.parent)].rotation * Quat::axisAngle({0, 1, 0}, -twist) * b.rest.rotation).normalized();
+  }
 }
 
 float standingHeight(const Skeleton& s) {

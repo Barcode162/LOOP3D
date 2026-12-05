@@ -48,8 +48,13 @@ Sources: [High Poly Head use](https://forums.nexusmods.com/topic/11497688-how-to
    on a smooth line with turned hems; the skin hidden under them is left out. Left for later parts: the ears
    are still flaps and the face still a mannequin's (part 4, by moving cage points), the eyes have no white
    yet (part 4), and a crowd needs a lighter level (about 46,000 triangles a person now).
-2. **The bones:** the standard skeleton fitted to it, twist bones in the forearms, upper arms and thighs; weights
-   stored with the mesh; clothes copy them.
+2. **The bones** *(done 2026-12-05)*: the standard skeleton gains a second ring, six twist bones (each upper
+   arm, forearm and thigh). A twist bone lies along its bone and goes where it goes but does not twist with it
+   (`followTwists`, `anim/skeleton.h`); it is never posed. The skin's rings near the shoulder, the elbow and the
+   hip pull on it, fading to the limb's own bone further down, so a twist spreads along the limb: the forearm
+   turned palm up (150 degrees) turns the skin 0 at the elbow, about 77 halfway and 146 at the wrist, and the
+   forearm keeps its thickness (`human_test`). The weights are painted on the cage and carried by every piece
+   of clothing cut from it (part 1); the automatic weighing of other skins leaves twist bones out.
 3. **Shape sliders:** height, build and face as morphs on the one mesh.
 4. **The face:** eyeballs (white, iris under a clear cornea), lids, lashes, brows, teeth, gums, tongue; a jaw and
    lids that move.

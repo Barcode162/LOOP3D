@@ -11,6 +11,7 @@
 
 #include "engine/anim/body.h"
 #include "engine/anim/clip.h"
+#include "engine/anim/skeleton.h"
 #include "engine/anim/skin.h"
 #include "engine/script/scene_api.h"
 #include "engine/script/vm.h"
@@ -31,7 +32,7 @@ Worst worstBone(const Skeleton& s, const std::vector<Transform>& world) {
   Worst w;
   for (size_t i = 0; i < s.bones.size() && i < world.size(); ++i) {
     const Bone& b = s.bones[i];
-    if (b.free || b.parent < 0) continue;
+    if (b.free || b.parent < 0 || b.ring == 2) continue;  // a twist bone is no joint: it follows
     const Quat local = world[static_cast<size_t>(b.parent)].rotation.conjugate() * world[i].rotation;
     const Vec3 t = bendSideTwistFromTurn(b.rest.rotation.conjugate() * local);
     const char* names[3] = {"bend", "side", "twist"};
@@ -293,6 +294,56 @@ TEST(the_skin_is_a_cage_of_rings_smoothed_onto_the_flesh) {
         if (n == 1 && length(skin.positions[edge.first] - e) < 0.02f) ++rim;
       CHECK(rim > 16);
     }
+  });
+  CHECK(ran);
+}
+
+TEST(a_forearm_turned_palm_up_twists_along_its_length_not_at_the_elbow) {
+  // the left forearm turned 150 degrees (palm down to palm up): the skin at the elbow stays nearly still, the
+  // middle of the forearm turns about half, the wrist all of it, and the forearm keeps its thickness
+  bool ran = false;
+  play("person(at: vec(0, 0, 0), facing: 0)\n", 0.1f, nullptr, [&](const Stage& st) {
+    const Stage::Person& per = st.people[0];
+    if (!per.rig || per.body.empty()) return;
+    const Skeleton& h = per.rig->skeleton();
+    const Mesh& skin = st.scene.meshes[static_cast<size_t>(st.scene.instances[static_cast<size_t>(st.placed[static_cast<size_t>(per.body[0].first)].instance)].mesh)];
+    if (skin.pulls.size() != skin.positions.size() || skin.positions.empty()) return;
+    ran = true;
+    Pose pose = Pose::rest(h);
+    const int fore = h.find("left_forearm");
+    pose.local[static_cast<size_t>(fore)].rotation = h.bones[static_cast<size_t>(fore)].rest.rotation * turnFromBendSideTwist({0, 0, -150 * kPi / 180});
+    const std::vector<Transform> rest = Pose::rest(h).world(h, Transform());
+    std::vector<Transform> now = pose.world(h, Transform());
+    followTwists(h, now);
+    Mesh bent;
+    bend(skin, bendMatrices(Mat4(), rest, now), bent);
+    const Vec3 E = rest[static_cast<size_t>(fore)].position, W = rest[static_cast<size_t>(h.find("left_hand"))].position;
+    const Vec3 axis = normalize(W - E);
+    const float len = length(W - E);
+    // the mean turn about the forearm (degrees) and the mean distance from it, of the skin round a point along it
+    auto at = [&](float t, float& radius, float& radiusNow) {
+      float turn = 0, r0 = 0, r1 = 0;
+      int n = 0;
+      for (size_t i = 0; i < skin.positions.size(); ++i) {
+        const Vec3 d = skin.positions[i] - E;
+        const float along = dot(d, axis) / len;
+        const Vec3 off = d - axis * dot(d, axis);
+        if (std::fabs(along - t) > 0.04f || length(off) > 0.06f || length(off) < 0.01f) continue;
+        const Vec3 dn = bent.positions[i] - E;
+        const Vec3 offNow = dn - axis * dot(dn, axis);
+        turn += std::atan2(dot(cross(off, offNow), axis), dot(off, offNow)), r0 += length(off), r1 += length(offNow), ++n;
+      }
+      radius = n ? r0 / n : 0, radiusNow = n ? r1 / n : 0;
+      return n ? std::fabs(turn / n) * 180 / kPi : -1.0f;
+    };
+    float r0, r1, mr0, mr1;
+    const float elbow = at(0.06f, r0, r1), middle = at(0.5f, mr0, mr1), wrist = at(0.94f, r0, r1);
+    std::printf("    forearm turned 150 deg: elbow %.0f, middle %.0f, wrist %.0f deg; middle %.1f mm thick of %.1f\n", elbow, middle, wrist,
+                mr1 * 2000, mr0 * 2000);
+    CHECK(elbow >= 0 && elbow < 35);
+    CHECK(middle > 45 && middle < 110);
+    CHECK(wrist > 115);
+    CHECK(mr1 > mr0 * 0.93f);
   });
   CHECK(ran);
 }
