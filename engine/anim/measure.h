@@ -2,10 +2,12 @@
 // The measuring wall (docs/HUMAN.md, part 0): a body measured the way an artist and an anthropometrist measure
 // one, each length as a share of the body's height, beside what real people measure. A body is judged by
 // these numbers before anyone judges it by eye: a head too small, legs too long, a back with no curve.
+#include <functional>
 #include <string>
 #include <vector>
 
 #include "engine/anim/anim.h"
+#include "engine/anim/body.h"
 #include "engine/geometry/mesh.h"
 
 namespace loop::anim {
@@ -28,5 +30,12 @@ struct Proportions {
 Proportions measureBody(const Mesh& skin, const Skeleton& s);
 // The measurements as a table: name, the body's, a real adult's, how far off, in heads and centimetres.
 std::string proportionReport(const Proportions& p);
+
+// The face measured over its skull (docs/HUMAN.md, part 4b): at each of the forensic artist's named landmarks
+// (the middle and the near side), how thick the flesh is from the bone out to the skin (below 0: the bone
+// comes through), beside the table's. Metres. `skin` is the face's field (below 0 inside).
+std::vector<Measure> measureDepths(const Skull& skull, const std::function<float(Vec3)>& skin);
+// The depths as a table in millimetres, each marked ok, THIN or THICK.
+std::string depthReport(const std::vector<Measure>& depths);
 
 }  // namespace loop::anim

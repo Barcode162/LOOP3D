@@ -167,4 +167,58 @@ std::string proportionReport(const Proportions& p) {
   return s;
 }
 
+std::vector<Measure> measureDepths(const Skull& skull, const std::function<float(Vec3)>& skin) {
+  const auto bone = boneField(skull);
+  auto slope = [](const std::function<float(Vec3)>& f, Vec3 p, float h = 0.0005f) {
+    return Vec3(f(p + Vec3(h, 0, 0)) - f(p - Vec3(h, 0, 0)), f(p + Vec3(0, h, 0)) - f(p - Vec3(0, h, 0)),
+                f(p + Vec3(0, 0, h)) - f(p - Vec3(0, 0, h))) / (2 * h);
+  };
+  std::vector<Measure> out;
+  for (const Depth& d : skull.depths) {
+    if (d.name.empty() || d.at.x > 1e-4f) continue;
+    // the way straight out of the bone there (its slope over a few millimetres round it: in a hollow, such as
+    // between the brows or along the bite, the slope at a point turns every way), and the landmark brought
+    // along it onto the bone's surface
+    const Vec3 n = normalize(slope(bone, d.at, 0.006f));
+    Vec3 p = d.at;
+    for (int k = 0; k < 4; ++k) p = p - n * bone(p);
+    const float way = skin(p) < 0 ? 1.0f : -1.0f;
+    float lo = 0, hi = -1;
+    for (float t = 0.0005f; t <= 0.05f; t += 0.0005f) {
+      if ((skin(p + n * (way * t)) < 0) != (way > 0)) {
+        hi = t;
+        break;
+      }
+      lo = t;
+    }
+    Measure m;
+    m.name = d.name, m.what = "flesh over the bone";
+    m.target = d.depth, m.reach = std::max(0.002f, 0.25f * d.depth);
+    if (hi < 0) {
+      m.value = way * 0.05f;
+    } else {
+      for (int k = 0; k < 6; ++k) {
+        const float mid = (lo + hi) / 2;
+        ((skin(p + n * (way * mid)) < 0) == (way > 0) ? lo : hi) = mid;
+      }
+      m.value = way * (lo + hi) / 2;
+    }
+    out.push_back(m);
+  }
+  return out;
+}
+
+std::string depthReport(const std::vector<Measure>& depths) {
+  std::string s;
+  char line[200];
+  std::snprintf(line, sizeof line, "%-20s %6s %6s %6s\n", "landmark", "ours", "real", "off mm");
+  s += line;
+  for (const Measure& m : depths) {
+    const char* mark = m.within() ? "ok" : m.value < m.target ? "THIN" : "THICK";
+    std::snprintf(line, sizeof line, "%-20s %6.1f %6.1f %+6.1f  %s\n", m.name.c_str(), m.value * 1000, m.target * 1000, (m.value - m.target) * 1000, mark);
+    s += line;
+  }
+  return s;
+}
+
 }  // namespace loop::anim

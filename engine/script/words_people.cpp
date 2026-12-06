@@ -4,6 +4,7 @@
 #include <map>
 
 #include "engine/anim/body.h"
+#include "engine/geometry/field.h"
 #include "engine/core/file.h"
 #include "engine/core/image.h"
 #include "engine/project/library.h"
@@ -55,12 +56,38 @@ std::vector<anim::Flesh> fleshFrom(Vm& vm, Value* v, const std::string& what) {
     const std::string w = what + ", piece " + std::to_string(i + 1);
     if (!t) vm.fail(w + " should be a table");
     anim::Flesh f;
-    f.a = vecIn(vm, t, "a", w), f.b = vecIn(vm, t, "b", w);
-    List* r = t->find("r") ? t->find("r")->as<List>() : nullptr;
-    if (r && r->items.size() == 2 && r->items[0].isNumber() && r->items[1].isNumber())
-      f.ra = static_cast<float>(r->items[0].n), f.rb = static_cast<float>(r->items[1].n);
-    else if (t->find("r") && t->find("r")->isNumber()) f.ra = f.rb = static_cast<float>(t->find("r")->n);
-    else vm.fail(w + " needs `r`: its radius at each end, like r: [0.1, 0.08]");
+    if (Value* sv = t->find("skull")) {
+      // a skull and the flesh over it: {skull: {parts: [pieces], depths: [{at, depth, both}], scalp, reach}}
+      Table* st = sv->as<Table>();
+      if (!st) vm.fail(w + ": `skull` should be a table, like skull: {parts: [...], depths: [{at: vec(0, 1.66, -0.1), depth: 5.5 mm}]}");
+      anim::Skull skull;
+      skull.parts = fleshFrom(vm, st->find("parts"), w + ", its skull's parts");
+      if (Value* dv = st->find("depths")) {
+        List* dl = dv->as<List>();
+        if (!dl) vm.fail(w + ": the skull's `depths` should be a list of {at: vec(..), depth: 6 mm}");
+        for (size_t k = 0; k < dl->items.size(); ++k) {
+          Table* dt = dl->items[k].as<Table>();
+          const std::string dw = w + ", its skull's depth " + std::to_string(k + 1);
+          if (!dt) vm.fail(dw + " should be a table, like {at: vec(0, 1.66, -0.1), depth: 5.5 mm}");
+          anim::Depth d;
+          if (Value* nv = dt->find("name"); nv && nv->isString()) d.name = nv->str();
+          d.at = vecIn(vm, dt, "at", dw), d.depth = numberIn(vm, dt, "depth", 0.005f, dw);
+          d.reach = numberIn(vm, dt, "reach", 0, dw), d.strength = numberIn(vm, dt, "strength", 1, dw);
+          skull.depths.push_back(d);
+          if (yesIn(dt, "both", false)) d.at = twinOf(d.at), skull.depths.push_back(d);
+        }
+      }
+      f.lay = yesIn(t, "lay", true);
+      skull.scalp = numberIn(vm, st, "scalp", 0.0055f, w), skull.reach = numberIn(vm, st, "reach", 0.02f, w);
+      f.skull = std::make_shared<const anim::Skull>(std::move(skull));
+    } else {
+      f.a = vecIn(vm, t, "a", w), f.b = vecIn(vm, t, "b", w);
+      List* r = t->find("r") ? t->find("r")->as<List>() : nullptr;
+      if (r && r->items.size() == 2 && r->items[0].isNumber() && r->items[1].isNumber())
+        f.ra = static_cast<float>(r->items[0].n), f.rb = static_cast<float>(r->items[1].n);
+      else if (t->find("r") && t->find("r")->isNumber()) f.ra = f.rb = static_cast<float>(t->find("r")->n);
+      else vm.fail(w + " needs `r`: its radius at each end, like r: [0.1, 0.08]");
+    }
     f.wide = numberIn(vm, t, "wide", 1, w), f.deep = numberIn(vm, t, "deep", 1, w), f.blend = numberIn(vm, t, "blend", 0.02f, w);
     f.carve = yesIn(t, "carve", false);
     // how it follows the body's shapes: its size times the first number at -1, times the second at 1
@@ -82,7 +109,7 @@ std::vector<anim::Flesh> fleshFrom(Vm& vm, Value* v, const std::string& what) {
       } else f.bones.push_back(vm.show(*bv));
     }
     out.push_back(f);
-    if (yesIn(t, "both", false)) {
+    if (!f.skull && yesIn(t, "both", false)) {
       f.a = twinOf(f.a), f.b = twinOf(f.b);
       for (std::string& b : f.bones)
         if (b.rfind("left_", 0) == 0) b = "right_" + b.substr(5);
@@ -99,7 +126,10 @@ anim::BodySpec bodySpecFrom(Vm& vm, const Value& v) {
   anim::BodySpec spec;
   spec.cell = std::clamp(numberIn(vm, t, "cell", 0.004f, "the body"), 0.002f, 0.02f);
   spec.triangles = static_cast<int>(numberIn(vm, t, "triangles", 8000, "the body"));
-  spec.flesh = fleshFrom(vm, t->find("flesh"), "the body's flesh");
+  // a skull kept with no flesh laid over it (lay: no) is set aside: shown and measured against, never grown
+  for (anim::Flesh& f : fleshFrom(vm, t->find("flesh"), "the body's flesh"))
+    if (f.skull && !f.lay) spec.skulls.push_back(f.skull);
+    else spec.flesh.push_back(std::move(f));
   if (Value* lv = t->find("layers")) {
     List* l = lv->as<List>();
     if (!l) vm.fail("the body's layers should be a list");
@@ -241,6 +271,25 @@ int faceMaterial(Stage& s, const char* name) {
 }  // namespace
 
 void registerPeople(Vm& vm) {
+  // ---- the standard human's skull alone, where a person standing at `at` has it (docs/HUMAN.md, part 4b)
+  vm.native("skull", [](Args& a) {
+    Stage& s = stageOf(a.vm);
+    HumanKit& kit = humanKit(a.vm);
+    const int mesh = cachedMesh(s, keyOf("skull", {static_cast<float>(kit.key.size())}), [&] {
+      const anim::Skull all = anim::wholeSkull(kit.spec);
+      AABB box;
+      for (const anim::Flesh& g : all.parts) {
+        const float r = std::max(g.ra, g.rb) * std::max({1.0f, g.wide, g.deep});
+        if (!g.carve) box.grow(AABB(vmin(g.a, g.b) - Vec3(r + 0.01f), vmax(g.a, g.b) + Vec3(r + 0.01f)));
+      }
+      if (all.parts.empty()) a.vm.fail("the library's standard human has no skull");
+      FieldOptions o;
+      o.cell = 0.0015f;
+      Mesh m = meshField(anim::boneField(all), box, o);
+      return m;
+    });
+    return place(a, mesh);
+  }, "skull(at, material): the standard person's skull, where a person standing at `at` has it");
   // ---- people
   vm.native("person", [](Args& a) {
     Stage& s = stageOf(a.vm);

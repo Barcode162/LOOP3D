@@ -33,6 +33,82 @@ to body_finger(across, reach, fan, long, r)
   let way = normalize(hand_arm + hand_front * fan)
   return {a: knuckle - way * 0.014, b: knuckle + way * (long - r * 0.8), r: [r, r * 0.8], blend: 2 mm, both: yes}
 
+# ---- the skull: an adult's, made from its measured landmarks (metres, the head as the body has it: the eyes
+# 1.64 m up, 64 mm apart). The brain case 191 mm long, 141 wide, its top 1.75; the eye sockets 40 wide and 34
+# tall; the cheekbones 129 apart across their arches; the lower jaw 98 across its angles, the chin's point
+# 1.525. The flesh over it at the forensic artist's landmarks (after the pooled adult tables of Stephan and
+# Simpson, 2008, rounded; to be checked against the 2023 update): thin over the brow and the nose's bone,
+# thick over the cheek and round the mouth.
+let human_skull_depths = [
+  {name: "vertex", at: vec(0, 1.75, -0.01), depth: 5.5 mm},
+  {name: "opisthocranion", at: vec(0, 1.672, 0.09), depth: 6 mm},
+  {name: "forehead", at: vec(0, 1.72, -0.087), depth: 4.5 mm},
+  {name: "glabella", at: vec(0, 1.665, -0.101), depth: 5.5 mm},
+  {name: "nasion", at: vec(0, 1.652, -0.095), depth: 6.5 mm},
+  {name: "rhinion", at: vec(0, 1.634, -0.107), depth: 3 mm},
+  {name: "mid-philtrum", at: vec(0, 1.594, -0.102), depth: 11 mm},
+  {name: "upper lip", at: vec(0, 1.578, -0.104), depth: 7 mm},
+  {name: "lower lip", at: vec(0, 1.56, -0.099), depth: 7.5 mm},
+  {name: "chin-lip fold", at: vec(0, 1.549, -0.093), depth: 7 mm, reach: 1.2 cm, strength: 3},
+  {name: "pogonion", at: vec(0, 1.536, -0.099), depth: 11 mm, strength: 2},
+  {name: "menton", at: vec(0, 1.525, -0.088), depth: 7 mm},
+  {name: "frontal eminence", at: vec(-0.035, 1.71, -0.083), depth: 4.5 mm, both: yes},
+  {name: "supraorbital", at: vec(-0.03, 1.668, -0.095), depth: 6 mm, both: yes},
+  {name: "infraorbital", at: vec(-0.032, 1.619, -0.086), depth: 6.5 mm, both: yes},
+  {name: "lateral orbit", at: vec(-0.054, 1.645, -0.068), depth: 6 mm, both: yes},
+  {name: "inferior malar", at: vec(-0.044, 1.596, -0.078), depth: 12 mm, both: yes},
+  {name: "zygoma", at: vec(-0.052, 1.616, -0.065), depth: 6.5 mm, both: yes},
+  {name: "zygomatic arch", at: vec(-0.064, 1.622, -0.03), depth: 6 mm, both: yes},
+  {name: "supraglenoid", at: vec(-0.064, 1.636, -0.003), depth: 8 mm, both: yes},
+  {name: "temporal", at: vec(-0.068, 1.665, -0.035), depth: 9 mm, both: yes},
+  {name: "supra M2", at: vec(-0.036, 1.59, -0.068), depth: 16 mm, both: yes},
+  {name: "occlusal line", at: vec(-0.037, 1.57, -0.058), depth: 15 mm, both: yes},
+  {name: "under the jaw", at: vec(-0.03, 1.522, -0.06), depth: 6 mm, both: yes},
+  {name: "under the jaw angle", at: vec(-0.042, 1.53, -0.038), depth: 7 mm, both: yes},
+  {name: "sub M2", at: vec(-0.037, 1.553, -0.058), depth: 13 mm, both: yes},
+  {name: "mid-ramus", at: vec(-0.051, 1.575, -0.018), depth: 11 mm, both: yes},
+  {name: "masseter", at: vec(-0.038, 1.56, -0.05), depth: 17 mm, both: yes},
+  {name: "gonion", at: vec(-0.048, 1.543, -0.025), depth: 9 mm, both: yes},
+  {name: "chin side", at: vec(-0.026, 1.535, -0.085), depth: 10 mm, both: yes},
+  {name: "parietal eminence", at: vec(-0.071, 1.7, 0), depth: 5.5 mm, both: yes},
+  {name: "back of the head", at: vec(-0.05, 1.665, 0.075), depth: 6 mm, both: yes},
+  {name: "mastoid", at: vec(-0.058, 1.6, 0.022), depth: 8 mm, both: yes},
+  # for laying the face over the skull (not measured): the lids' thin skin over each socket, and the lips'
+  # crease where they meet
+  {at: vec(-0.033, 1.642, -0.09), depth: 1 mm, reach: 1.2 cm, strength: 10, both: yes},
+  {at: vec(0, 1.569, -0.104), depth: 1 mm, reach: 7 mm, strength: 30},
+  {at: vec(-0.016, 1.569, -0.1), depth: 2 mm, reach: 7 mm, strength: 12, both: yes}
+]
+# the cranium and the face's bones
+to human_skull_head()
+  return {depths: human_skull_depths, reach: 3 cm, parts: [
+    # the brain case: an egg seen from above, narrow at the forehead, widest behind the ears
+    {a: vec(0, 1.676, -0.044), b: vec(0, 1.67, 0.012), r: [0.055, 0.073], wide: 0.966, deep: 1.06, blend: 1 cm},
+    # behind each ear, the mastoid
+    {a: vec(-0.05, 1.608, 0.02), b: vec(-0.048, 1.59, 0.024), r: [0.01, 0.007], blend: 1 cm, both: yes},
+    # the eye sockets, taken out
+    {a: vec(-0.033, 1.642, -0.1), b: vec(-0.033, 1.642, -0.088), r: 0.018, wide: 1.12, deep: 0.95, blend: 4 mm, carve: yes, both: yes},
+    # the brow's ridge over each socket, and the socket's outer rim down to the cheekbone
+    {a: vec(-0.006, 1.662, -0.097), b: vec(-0.048, 1.666, -0.083), r: [0.0075, 0.006], blend: 1 cm, both: yes, shape: {brow: [0.8, 1.25]}},
+    {a: vec(-0.05, 1.664, -0.072), b: vec(-0.054, 1.624, -0.057), r: 0.0065, deep: 1.4, blend: 1.4 cm, both: yes},
+    # the nose's bones
+    {a: vec(0, 1.652, -0.096), b: vec(0, 1.628, -0.104), r: [0.007, 0.004], wide: 1.5, blend: 6 mm, shape: {nose: [0.85, 1.2]}},
+    # the cheekbones and their arches back to the ear
+    {a: vec(-0.04, 1.613, -0.078), b: vec(-0.053, 1.617, -0.057), r: [0.008, 0.007], blend: 1 cm, both: yes, shape: {cheeks: [0.8, 1.25]}},
+    {a: vec(-0.055, 1.617, -0.055), b: vec(-0.058, 1.622, -0.005), r: 0.005, deep: 1.1, blend: 8 mm, both: yes, shape: {cheeks: [0.85, 1.2]}},
+    # the upper jaw under the sockets and the nose, and its arch of teeth
+    {a: vec(0, 1.612, -0.08), b: vec(0, 1.585, -0.085), r: [0.022, 0.0204], wide: 1.53, blend: 1.2 cm},
+    {a: vec(-0.02, 1.586, -0.088), b: vec(-0.026, 1.583, -0.06), r: 0.009, blend: 1 cm, both: yes},
+    # the teeth, bitten together: from the front ones round to the back ones
+    {a: vec(-0.006, 1.57, -0.092), b: vec(-0.028, 1.57, -0.058), r: 0.006, wide: 1.1, blend: 4 mm, both: yes}]}
+# the lower jaw: the chin, each side back to its angle and up to the hinge, the arch of teeth
+to human_skull_jaw()
+  return {depths: human_skull_depths, reach: 3 cm, parts: [
+    {a: vec(0, 1.539, -0.087), b: vec(0, 1.539, -0.087), r: 0.012, wide: 1.45, blend: 1 cm, shape: {chin: [0.8, 1.28]}},
+    {a: vec(-0.014, 1.542, -0.088), b: vec(-0.043, 1.547, -0.024), r: [0.0058, 0.0055], wide: 2.3, blend: 6 mm, both: yes, shape: {jaw: [0.8, 1.3]}},
+    {a: vec(-0.043, 1.546, -0.024), b: vec(-0.049, 1.6, -0.01), r: 0.0055, deep: 2, blend: 8 mm, both: yes, shape: {jaw: [0.8, 1.3]}},
+    {a: vec(-0.01, 1.555, -0.086), b: vec(-0.027, 1.557, -0.06), r: 0.008, blend: 3 mm, both: yes}]}
+
 to human_body()
   let thumb_base = hand_wrist + hand_arm * 0.025 + hand_front * 0.022
   let thumb_way = normalize(hand_arm * 0.6 + hand_front * 0.75 + hand_palm * 0.2)
@@ -56,6 +132,10 @@ to human_body()
     {a: vec(0, 1.43, 0.022), b: vec(0, 1.555, 0.016), r: [0.055, 0.048], wide: 0.97, deep: 1.02, blend: 3 cm, shape: {weight: [0.94, 1.16], muscle: [0.94, 1.12]}},
     {a: vec(0, 1.5, 0.038), b: vec(0, 1.6, 0.046), r: [0.042, 0.046], wide: 1.15, blend: 3 cm, bones: ["neck_2", "head"], shape: {weight: [0.94, 1.12], muscle: [0.9, 1.15]}},
     {a: vec(-0.011, 1.447, -0.038), b: vec(-0.052, 1.598, 0.014), r: [0.0095, 0.013], blend: 1.6 cm, both: yes, shape: {weight: [0.95, 1.1], muscle: [0.8, 1.25]}},
+    # the skull under it all (human_skull_head and _jaw, above), kept to show and to measure the face against: the flesh is
+    # not laid over it yet (lay: no) until the face made that way looks better than the one sculpted here
+    {skull: human_skull_head(), lay: no, blend: 1.2 cm, bones: "head", shape: {weight: [0.85, 1.35]}},
+    {skull: human_skull_jaw(), lay: no, blend: 4 mm, bones: "jaw", shape: {weight: [0.85, 1.35]}},
     # the cranium and the forehead's flat front
     {a: vec(0, 1.672, -0.006), b: vec(0, 1.676, -0.006), r: [0.082, 0.082], wide: 0.9, deep: 1.16, blend: 3 cm, bones: "head"},
     {a: vec(0, 1.684, -0.064), b: vec(0, 1.708, -0.06), r: [0.04, 0.038], wide: 1.5, deep: 0.95, blend: 2.2 cm, bones: "head"},

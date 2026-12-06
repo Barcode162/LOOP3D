@@ -25,12 +25,33 @@ struct Piece {
   Vec3 a, x, y, z;
   float len, ra, rb, wide, deep, blend, shrink;
   bool carve;
+  // a skull grown by its flesh's depth (Flesh::skull): its bone's field, and the skull for the depths
+  std::function<float(Vec3)> bone;
+  std::shared_ptr<const Skull> skull;
   AABB box;   // where it is exact
   AABB tight; // the piece itself
 };
 
+Piece ready(const Flesh& f);
+std::function<float(Vec3)> fieldOf(const std::vector<Flesh>& flesh, float out = 0);
+AABB tightOf(const std::vector<Flesh>& flesh);
+
 Piece ready(const Flesh& f) {
   Piece p;
+  if (f.skull) {
+    // a skull: one piece the size of its bones and the thickest flesh over them, its field the bone's grown
+    // out by the flesh's depth there
+    float most = f.skull->scalp;
+    for (const Depth& d : f.skull->depths) most = std::max(most, d.depth);
+    p.skull = f.skull, p.bone = fieldOf(f.skull->parts, most + std::max(f.blend, 0.0f) + 0.005f);
+    p.tight = tightOf(f.skull->parts);
+    p.tight = AABB(p.tight.lo - Vec3(most), p.tight.hi + Vec3(most));
+    p.a = p.tight.center(), p.x = Vec3(1, 0, 0), p.y = Vec3(0, 1, 0), p.z = Vec3(0, 0, -1);
+    p.len = 0, p.ra = p.rb = 0.03f, p.wide = p.deep = p.shrink = 1;
+    p.blend = std::max(f.blend, 0.0f), p.carve = false;
+    p.box = AABB(p.tight.lo - Vec3(p.blend + 0.002f), p.tight.hi + Vec3(p.blend + 0.002f));
+    return p;
+  }
   p.a = f.a, p.ra = std::max(f.ra, 1e-4f), p.rb = std::max(f.rb, 1e-4f), p.wide = std::max(f.wide, 0.05f), p.deep = std::max(f.deep, 0.05f);
   p.blend = std::max(f.blend, 0.0f), p.carve = f.carve;
   Vec3 d = f.b - f.a;
@@ -80,6 +101,7 @@ float boxDistance(const AABB& b, Vec3 p) {
 
 // the piece's distance (in its own squashed space, times its least stretch: never more than the true one)
 float pieceDistance(const Piece& p, Vec3 w) {
+  if (p.skull) return p.bone(w) - p.skull->depthAt(w);
   Vec3 d = w - p.a;
   float qx = dot(d, p.x) / p.wide, qy = dot(d, p.y), qz = dot(d, p.z) / p.deep;
   float r = std::sqrt(qx * qx + qz * qz);
@@ -108,9 +130,12 @@ float smin(float a, float b, float k) {
 // The pieces in order, with a grid of buckets so a point only looks at the pieces near it.
 class Field {
  public:
-  explicit Field(const std::vector<Flesh>& flesh) {
+  // `out`: how far outside the pieces the field must stay true (a skull's, as far as the flesh over it is thick)
+  explicit Field(const std::vector<Flesh>& flesh, float out = 0) {
     for (const Flesh& f : flesh) pieces_.push_back(ready(f));
     widenBoxes(pieces_);
+    if (out > 0)
+      for (Piece& p : pieces_) p.box = AABB(p.box.lo - Vec3(out / p.shrink), p.box.hi + Vec3(out / p.shrink));
     for (const Piece& p : pieces_) box_.grow(p.box);
     if (!box_.valid()) return;
     Vec3 e = box_.extent();
@@ -168,6 +193,17 @@ class Field {
   int n_[3] = {1, 1, 1};
   std::vector<std::vector<int>> buckets_;
 };
+
+std::function<float(Vec3)> fieldOf(const std::vector<Flesh>& flesh, float out) {
+  auto f = std::make_shared<Field>(flesh, out);
+  return [f](Vec3 p) { return (*f)(p); };
+}
+AABB tightOf(const std::vector<Flesh>& flesh) {
+  AABB box;
+  for (const Flesh& f : flesh)
+    if (!f.carve) box.grow(ready(f).tight);
+  return box;
+}
 
 // How far outside a layer's covers a point is (below 0 inside).
 float coverField(const std::vector<Cover>& covers, Vec3 p) {
@@ -347,6 +383,35 @@ class FleshPulls {
 void weighByFlesh(Mesh& mesh, const std::vector<Flesh>& flesh, const Skeleton& s) { FleshPulls(flesh, s).weigh(mesh); }
 
 float fleshField(const std::vector<Flesh>& flesh, Vec3 p) { return Field(flesh)(p); }
+
+std::function<float(Vec3)> boneField(const Skull& skull) { return fieldOf(skull.parts, 0.03f); }
+std::function<float(Vec3)> fleshFieldOf(const std::vector<Flesh>& flesh) { return fieldOf(flesh); }
+
+Skull wholeSkull(const BodySpec& spec) {
+  Skull all;
+  bool first = true;
+  auto take = [&](const Skull& s) {
+    if (first) all.depths = s.depths, all.scalp = s.scalp, all.reach = s.reach, first = false;
+    all.parts.insert(all.parts.end(), s.parts.begin(), s.parts.end());
+  };
+  for (const Flesh& f : spec.flesh)
+    if (f.skull) take(*f.skull);
+  for (const auto& s : spec.skulls) take(*s);
+  return all;
+}
+
+float Skull::depthAt(Vec3 p) const {
+  // each landmark's depth, weighed by nearness (a bell `reach` wide), over the scalp's at a little weight
+  float sum = scalp * 0.02f, weight = 0.02f;
+  for (const Depth& d : depths) {
+    const float r = d.reach > 0 ? d.reach : reach;
+    const float q = lengthSq(p - d.at) / (r * r);
+    if (q > 9) continue;
+    const float w = d.strength * std::exp(-q);
+    sum += w * d.depth, weight += w;
+  }
+  return sum / weight;
+}
 
 namespace {
 // The standard human's body the way a modeller makes one (anim/cage.h): the cage cast onto the sculpt, smoothed
@@ -881,9 +946,15 @@ void Rig::live(float dt) {
 // ---------------------------------------------------------------- shapes (docs/HUMAN.md, part 3)
 std::vector<std::string> shapeNames(const BodySpec& spec) {
   std::vector<std::string> out;
-  for (const Flesh& f : spec.flesh)
+  auto take = [&](const Flesh& f) {
     for (const auto& sh : f.shapes)
       if (std::find(out.begin(), out.end(), sh.first) == out.end()) out.push_back(sh.first);
+  };
+  for (const Flesh& f : spec.flesh) {
+    take(f);
+    if (f.skull)
+      for (const Flesh& g : f.skull->parts) take(g);
+  }
   return out;
 }
 
@@ -891,12 +962,29 @@ BodySpec shaped(const BodySpec& spec, const std::vector<std::pair<std::string, f
   BodySpec out = spec;
   for (const auto& [name, amount] : amounts) {
     const float t = std::clamp(amount, -1.0f, 1.0f);
-    for (Flesh& f : out.flesh)
+    auto by = [&](const Flesh& f) {
+      float k = 1;
       for (const auto& sh : f.shapes)
-        if (sh.first == name) {
-          const float k = t < 0 ? 1 + (sh.second.x - 1) * -t : 1 + (sh.second.y - 1) * t;
-          f.ra *= k, f.rb *= k;
+        if (sh.first == name) k *= t < 0 ? 1 + (sh.second.x - 1) * -t : 1 + (sh.second.y - 1) * t;
+      return k;
+    };
+    for (Flesh& f : out.flesh) {
+      if (f.skull) {
+        // a skull: its own shapes thicken or thin the flesh over it, its parts' shapes size its bones
+        Skull sk = *f.skull;
+        const float k = by(f);
+        for (Depth& d : sk.depths) d.depth *= k;
+        sk.scalp *= k;
+        for (Flesh& g : sk.parts) {
+          const float kg = by(g);
+          g.ra *= kg, g.rb *= kg;
         }
+        f.skull = std::make_shared<const Skull>(std::move(sk));
+        continue;
+      }
+      const float k = by(f);
+      f.ra *= k, f.rb *= k;
+    }
   }
   return out;
 }

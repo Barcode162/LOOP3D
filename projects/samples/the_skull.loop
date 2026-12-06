@@ -1,0 +1,22 @@
+# The skull under the face: the standard person's own skull (made from an adult's measured landmarks), and
+# the person, whose face is measured against it at the flesh depths a forensic artist uses (docs/HUMAN.md,
+# part 4b).
+# From the left: the skull from the front, the person from the front, the skull from the side, the person
+# from the side.
+title "The skull"
+mode "game"
+
+let bone = material(color: rgb(0.82, 0.77, 0.66), roughness: 0.55)
+box size: vec(8, 0.1, 8), at: vec(0, -0.05, 0), material: "floorboards"
+box size: vec(8, 4, 0.1), at: vec(0, 2, 1.5), material: material(color: rgb(0.2, 0.21, 0.24), roughness: 0.9)
+
+skull(at: vec(0.36, 0, 0), material: bone)
+person(at: vec(0.12, 0, 0), facing: 0, blinks: no)
+skull(at: vec(-0.14, 0, 0), turn: 90 deg, material: bone)
+person(at: vec(-0.38, 0, 0), facing: -1.5708, blinks: no)
+
+light(at: vec(-1.5, 2.6, -1.8), lumens: 700, kelvin: 3400)
+light(at: vec(1.6, 2.0, -1.4), lumens: 250, kelvin: 5200)
+light(at: vec(0.3, 2.6, 1.2), lumens: 300, kelvin: 4500)
+sky "color", color: rgb(0.05, 0.05, 0.06), nits: 4
+camera at: vec(0, 1.63, -1.5), look_at: vec(0, 1.63, 0), lens: 60 mm, f_stop: 16

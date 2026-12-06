@@ -15,6 +15,8 @@
 // stay flat on the ground. So every person, whatever moves them, is the one
 // standard human underneath.
 #include <algorithm>
+#include <functional>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -25,6 +27,7 @@
 
 namespace loop::anim {
 
+struct Skull;
 // A rounded piece between two points of the rest pose: radius ra at a and rb at b, its cross-section
 // stretched `wide` across (1: round) and `deep` front to back, melting into the pieces before it over
 // `blend` metres. `carve` takes it away instead (an eye's socket).
@@ -40,7 +43,34 @@ struct Flesh {
   // how it changes with each of the body's shapes (its sliders, from -1 to 1): its size times `x` at -1 and
   // times `y` at 1, by name ("weight", "nose"...)
   std::vector<std::pair<std::string, Vec2>> shapes;
+  // A skull instead (docs/HUMAN.md, part 4b): its bones as pieces (carves too: the eye sockets), the skin
+  // over them as far out as the flesh is thick there. a, b, ra, rb are left as they are; its shapes scale
+  // the flesh's depth (weight: thinner or fuller), its parts' shapes their bones (jaw, chin, cheeks).
+  std::shared_ptr<const Skull> skull;
+  // false: the skull is kept (to show, and to measure the face against) but no flesh is laid over it
+  bool lay = true;
 };
+// How thick the flesh is over one place on the skull (a landmark of the forensic artist's), in metres.
+struct Depth {
+  std::string name;  // the landmark's ("glabella"); unnamed ones only shape the flesh, they aren't measured
+  Vec3 at{0};
+  float depth = 0.005f;
+  float reach = 0;     // how far it spreads (0: the skull's reach)
+  float strength = 1;  // how much it outweighs its neighbours (an eyelid's thin skin over the socket)
+};
+// A skull and the flesh over it: the skin lies `depth` out from the bone, each landmark's depth spread over
+// about `reach` round it, the scalp's where no landmark is near.
+struct Skull {
+  std::vector<Flesh> parts;
+  std::vector<Depth> depths;
+  float scalp = 0.0055f, reach = 0.02f;
+  // how thick the flesh is at a place
+  float depthAt(Vec3 p) const;
+};
+// The skull's bone alone as a field (below 0 inside), made once: to show it, or to measure the flesh over it.
+std::function<float(Vec3)> boneField(const Skull& skull);
+// Some flesh's field, made once (fleshField makes it at every call).
+std::function<float(Vec3)> fleshFieldOf(const std::vector<Flesh>& flesh);
 // A stretch a layer covers: round the line from a to b, within `reach` of it, cut flat across at a and b.
 struct Cover {
   Vec3 a{0}, b{0};
@@ -66,7 +96,11 @@ struct BodySpec {
   std::vector<Layer> layers;
   float cell = 0.004f;   // the finest it tells apart is about two of these
   int triangles = 8000;  // the skin's, at most
+  // the skulls kept under the face with no flesh laid over them (lay: no)
+  std::vector<std::shared_ptr<const Skull>> skulls;
 };
+// All of a body's skull as one: every skull's bones, the first one's depths.
+Skull wholeSkull(const BodySpec& spec);
 // One mesh of a body: "skin", then each layer by its name.
 struct BodyPart {
   std::string name;

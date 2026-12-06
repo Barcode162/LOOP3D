@@ -23,12 +23,13 @@ struct Bare {
   Stage st;
   Mesh skin;
   const anim::Skeleton* skeleton = nullptr;
+  anim::BodySpec spec;
   Bare() {
     installStandardLibrary(vm);
     installSceneApi(vm, st);
     if (!vm.load("title \"wall\"\n", "wall.loop")) return;
     const StandardHuman h = standardHuman(vm);
-    skeleton = h.skeleton;
+    skeleton = h.skeleton, spec = *h.spec;
     anim::BodySpec bare = *h.spec;
     std::vector<anim::Layer> keep;
     for (const anim::Layer& l : bare.layers)
@@ -71,4 +72,20 @@ TEST(the_standard_person_measured_against_real_adults) {
     if (!m.within()) std::printf("  off: %s\n", m.name.c_str());
     CHECK(m.within());
   }
+}
+
+TEST(the_face_measured_over_its_own_skull) {
+  // the skull (docs/HUMAN.md, part 4b) under the face, and the flesh between them at each forensic landmark
+  Bare& b = bare();
+  if (!b.skeleton) return;
+  const anim::Skull skull = anim::wholeSkull(b.spec);
+  CHECK(!skull.parts.empty());
+  const std::vector<anim::Measure> d = anim::measureDepths(skull, anim::fleshFieldOf(b.spec.flesh));
+  int in = 0, through = 0;
+  for (const anim::Measure& m : d) in += m.within(), through += m.value < 0;
+  std::printf("\n  the face over its skull: %d of %zu landmarks as thick as a real adult's, the bone through the skin at %d\n%s", in, d.size(), through,
+              anim::depthReport(d).c_str());
+  // every named landmark is found, on the middle and the near side, and measured within a few centimetres
+  CHECK(d.size() >= 30);
+  for (const anim::Measure& m : d) CHECK(std::fabs(m.value) < 0.04f);
 }
