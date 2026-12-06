@@ -47,7 +47,7 @@ another full Claude account so that it can take over and keep working from there
   triangles; a triangle touching a kept point stays whole), hair over the scalp, skin light never gains energy.
 - Web player builds. Live picture check: showcase_materials differs 1.2% (its skin ball is now lit as skin:
   expected, a new reference is needed); showcase_glade 3.6% (differed the same way before this job, light-shaft
-  noise: H5A saw it too); the people showcase only 0.3%. Look at the remaining scenes' lines when you rerun it.
+  noise: H5A saw it too); the other 14 match (the people showcase 0.3%, the bar 0.4%).
   `tests/pictures/` is held by H5A's claim (done): refresh the references when this ships.
 
 ## Known, not fixed
