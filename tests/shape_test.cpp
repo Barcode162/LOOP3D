@@ -123,12 +123,13 @@ TEST(shape_clothes_stay_over_the_skin_in_every_shape) {
   People p(
       "person(at: vec(0, 0, 0), facing: 0)\n"
       "person(at: vec(0, 0, 0), facing: 0, shape: {weight: 1, muscle: 1})\n"
-      "person(at: vec(0, 0, 0), facing: 0, shape: {weight: -1, muscle: -1})\n");
+      "person(at: vec(0, 0, 0), facing: 0, shape: {weight: -1, muscle: -1})\n"
+      "person(at: vec(0, 0, 0), facing: 0, shape: {female: 1})\n");
   CHECK(p.ok);
   if (!p.ok) return;
   // no skin through the clothes: from each point of skin with a shirt or trousers just under it (inward along
   // its facing, within 2 cm), the cloth is over it too (outward)
-  for (size_t who = 0; who < 3; ++who) {
+  for (size_t who = 0; who < 4; ++who) {
     const Mesh& skin = p.part(who, "skin");
     int bare = 0;
     for (const char* cloth : {"fabric", "trousers"}) {

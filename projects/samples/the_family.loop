@@ -1,0 +1,23 @@
+# A family on the measuring wall (docs/HUMAN.md, part 2): one standard person, proportioned by age and sex
+# as real people are, each as tall as most people of that age are. From the left: a man, a woman, a girl of
+# eight, a boy of four, a girl of two, and a tall heavy man. Each line on the wall is 25 cm.
+title "The family"
+mode "game"
+
+box size: vec(12, 0.1, 8), at: vec(0, -0.05, 0), material: "floorboards"
+box size: vec(12, 4, 0.1), at: vec(0, 2, 1.0), material: material(color: rgb(0.55, 0.56, 0.58), roughness: 0.9)
+let line = material(color: rgb(0.25, 0.26, 0.28), roughness: 0.9)
+for i in range(1, 8)
+  box size: vec(4.2, 0.006, 0.01), at: vec(0, i * 0.25, 0.945), material: line
+
+person(at: vec(1.5, 0, 0), facing: 0, blinks: no)
+person(at: vec(0.9, 0, 0), facing: 0, sex: "female", blinks: no)
+person(at: vec(0.35, 0, 0), facing: 0, sex: "girl", blinks: no)
+person(at: vec(-0.1, 0, 0), facing: 0, sex: "boy", age: 4, blinks: no)
+person(at: vec(-0.5, 0, 0), facing: 0, sex: "girl", age: 2, blinks: no)
+person(at: vec(-1.2, 0, 0), facing: 0, height: 1.92, build: "heavy", blinks: no)
+
+light(at: vec(-1.5, 3, -3), lumens: 1400, kelvin: 4200)
+light(at: vec(2, 2.5, -2.5), lumens: 600, kelvin: 5200)
+sky "color", color: rgb(0.3, 0.32, 0.35), nits: 20
+camera at: vec(0.15, 1.0, -5.2), look_at: vec(0.15, 0.95, 0), lens: 50 mm, f_stop: 16

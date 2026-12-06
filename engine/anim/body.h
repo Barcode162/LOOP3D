@@ -203,4 +203,36 @@ class Rig {
   float nextRandom();
 };
 
+// ---------------------------------------------------------------- figures (docs/HUMAN.md, part 2)
+// A person's figure: how old (years) and how far a woman's (0 a man's, 1 a woman's). From it each bone's
+// length and thickness follow what real people measure as they grow (heads tall, sitting height against
+// stature, shoulder and hip breadth, arm span, how slender the limbs are), so a girl of eight, a woman and a
+// tall man are the one standard body on differently proportioned bones.
+struct Figure {
+  float age = 30;
+  float female = 0;
+};
+// What a figure does to the standard skeleton, at the standard's own stature (a person's height then scales
+// the whole uniformly): each bone's scale in its own frame (x and z its thickness, y its length), and how high
+// the hip joints stand against the standard's (the walker's legs are made as long).
+struct FigureScales {
+  std::vector<Vec3> bones;
+  float legs = 1;
+};
+FigureScales figureScales(const Skeleton& standard, const Figure& f);
+// The skeleton with each bone scaled (children's offsets scaled by their parent's scale), its feet kept on
+// the ground.
+Skeleton scaledSkeleton(const Skeleton& s, const std::vector<Vec3>& scales);
+// A body made on `from`, bent onto `to` (from scaledSkeleton): each point carried by its bones' scalings.
+void scaleBody(std::vector<BodyPart>& parts, const Skeleton& from, const Skeleton& to, const std::vector<Vec3>& scales);
+// The walker (anim.h's humanSkeleton) for a person `height` tall whose hips stand `legs` times as high as a
+// grown man's share of his height says (FigureScales::legs): the legs as long, the back making up the rest.
+Skeleton figureWalker(float height, float legs);
+// How tall a person of this figure usually stands (metres: the middle of real children's and adults' heights).
+float typicalHeight(const Figure& f);
+// How much of a figure's look is a grown-up's (0 a small child, 1 from about sixteen), and a woman's shape
+// grown (0 a man or a child, 1 a grown woman)
+float grownUp(const Figure& f);
+float womanly(const Figure& f);
+
 }  // namespace loop::anim

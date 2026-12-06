@@ -77,6 +77,21 @@ Sources: [High Poly Head use](https://forums.nexusmods.com/topic/11497688-how-to
    back of the head 4 to 5 mm. Laying the face over the skull (`skull:` in a flesh piece, the skin as far out as
    the depth there) is built and works, but its first face was lumpier than the sculpted one, so it waits
    (`lay: no`) while the sculpted face is brought to the table's depths, one area at a time.
+   **The body from measurements** *(2026-12-06)*: one recipe for every person: `person(age:, sex:, height:,
+   build:)`. A figure (age and sex, `anim/body.h`) sets each bone's length and thickness from what real people
+   measure as they grow (heads tall 4.8 at two, 6.2 at eight, 7.4 for a man and 7.25 for a woman; legs against
+   stature from sitting height; shoulder and hip breadth, arm span and how slender the limbs are, each a share
+   of stature; the CDC's middle heights; all rounded). The standard skin is bent onto those bones point by
+   point through its own bone weights (`scaleBody`), the feet kept on the floor, at the standard's stature;
+   the person's height then scales it whole, and the walker's legs are made as long. The figure also brings
+   shapes: a grown woman's (`female`: hips and seat fuller, waist, chest, neck and shoulders slighter, and
+   breasts, which lie well inside a man's chest and change nothing of his), a child's small jaw, nose and brow
+   and round cheeks, a small child's baby fat; `build` sets weight and muscle. Measured on the wall
+   (`proportion_test`): a girl of eight, a child of two and a woman each within a hundredth of a real one's
+   heads tall, legs and (the woman) hip breadth. The clothes now ease round any point they are lifted at
+   (a breast under a loose shirt folded it). Sample: `the_family.loop`. **Still off:** women and girls wear the
+   man's short haircut (one hair for all, until hair styles), the small child is a little slim, and the
+   shirt still shows two light folds by the armpits on everyone (from before).
 
 1. **The base** *(done 2026-12-04; the owner chose our own, nothing copied, no credit owed)*: the skin is a
    cage of four-sided faces in rings (`anim/cage.h`), written from scratch: rings round the trunk (20 points),

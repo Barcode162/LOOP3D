@@ -75,15 +75,17 @@ Proportions measureBody(const Mesh& skin, const Skeleton& s) {
 
   // the head: crown to the chin's underside (menton). The neck's front is where the side view's front is
   // furthest back between the chest and the chin; the chin is the lowest point above it that stands well
-  // ahead of it.
-  float neckFront = -kNone, neckY = H * 0.85f;
-  for (float y = H * 0.80f; y < H * 0.89f; y += 0.004f)
+  // ahead of it. Where to look goes by the eyes (about halfway down the head, at any age): a child's chin
+  // is far lower against its height than a grown man's.
+  const Vec3 eye = joint("left_eye");
+  const float above = H - eye.y, neckTop = eye.y - 0.9f * above;
+  float neckFront = -kNone, neckY = neckTop - 0.045f * H;
+  for (float y = neckTop - 0.09f * H; y < neckTop; y += 0.004f)
     if (const float f = frontIn(side, y, y + 0.004f); f < kNone && f > neckFront) neckFront = f, neckY = y;
   float menton = kNone;
   for (Vec3 p : side)
-    if (p.y > neckY && p.y < H * 0.93f && p.z < neckFront - 0.025f) menton = std::min(menton, p.y);
+    if (p.y > neckY && p.y < eye.y - 0.3f * above && p.z < neckFront - 0.025f) menton = std::min(menton, p.y);
   add("head", "crown to chin (7.7 heads tall)", H - menton, 0.130f, 0.006f);
-  const Vec3 eye = joint("left_eye");
   add("eyes", "floor to the eyes", eye.y, 0.936f, 0.006f);
   add("eyes_in_head", "crown to eyes, a share of the head (eyes halfway)", (H - eye.y) / std::max(H - menton, 1e-3f) * H, 0.48f, 0.04f);
   float headLen = 0;

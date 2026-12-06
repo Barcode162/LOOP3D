@@ -89,3 +89,38 @@ TEST(the_face_measured_over_its_own_skull) {
   CHECK(d.size() >= 30);
   for (const anim::Measure& m : d) CHECK(std::fabs(m.value) < 0.04f);
 }
+
+TEST(figures_measured_against_real_children_and_women) {
+  // the standard skin on each figure's bones (docs/HUMAN.md, part 2), measured on the wall: heads tall, the
+  // crotch's height and the hips' breadth, each a share of stature, beside real people's
+  Bare& b = bare();
+  if (!b.skeleton) return;
+  struct Want {
+    const char* who;
+    anim::Figure fig;
+    float head, crotch, hips;
+  };
+  // heads tall 6.2, 4.8 and 7.25; legs (stature less sitting height) 0.465, 0.43 and 0.475 of stature; a
+  // woman's hips about a tenth broader than a man's against her height
+  const Want wants[] = {{"girl of 8", {8, 1}, 1 / 6.2f, 0.46f, 0}, {"child of 2", {2, 0}, 1 / 4.8f, 0.425f, 0}, {"woman", {30, 1}, 1 / 7.25f, 0.47f, 0.214f}};
+  for (const Want& w : wants) {
+    const anim::FigureScales sc = anim::figureScales(*b.skeleton, w.fig);
+    const anim::Skeleton bones = anim::scaledSkeleton(*b.skeleton, sc.bones);
+    std::vector<anim::BodyPart> parts = {{"skin", b.skin}};
+    anim::scaleBody(parts, *b.skeleton, bones, sc.bones);
+    const anim::Proportions p = anim::measureBody(parts[0].mesh, bones);
+    const anim::Measure *head = p.find("head"), *crotch = p.find("crotch"), *hips = p.find("hip_breadth");
+    CHECK(head && crotch && hips);
+    if (!head || !crotch || !hips) continue;
+    std::printf("\n  %-10s stature %.3f  head %.3f (real %.3f)  crotch %.3f (real %.3f, ours 0.464 to a real 0.475)  hips %.3f", w.who, p.stature, head->value, w.head, crotch->value, w.crotch,
+                hips->value);
+    CHECK(std::fabs(p.stature - 1.756f) < 0.02f);
+    CHECK(std::fabs(head->value - w.head) < 0.01f);
+    // the legs against the standard's (whose own crotch is held by the test above): as much shorter as a
+    // real child's are than a real man's (0.475)
+    const anim::Measure* crotch0 = anim::measureBody(b.skin, *b.skeleton).find("crotch");
+    CHECK(crotch0 && std::fabs(crotch->value / crotch0->value - w.crotch / 0.475f) < 0.02f);
+    if (w.hips > 0) CHECK(std::fabs(hips->value - w.hips) < 0.01f);
+  }
+  std::printf("\n");
+}

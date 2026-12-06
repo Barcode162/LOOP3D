@@ -1181,8 +1181,9 @@ std::vector<BodyPart> morphed(const std::vector<BodyPart>& parts, const BodySpec
   }
   if (!any) return out;
   // the morphs added up are not quite the shape they add up to: each piece of clothing is kept well over the
-  // skin of that shape (a point of cloth on its surface nearer the skin than most of its thickness is lifted
-  // back out; its hem turned in goes as it was moved)
+  // skin of that shape (a point of cloth on its surface or hanging loose outside it, now nearer the skin than
+  // most of its thickness, is lifted back out: a breast grown under a loose shirt; its hem turned in goes as
+  // it was moved)
   const BodyField was(from, s), now(to, s);
   for (size_t k = 0; k < out.size(); ++k) {
     float thick = -1;
@@ -1191,10 +1192,44 @@ std::vector<BodyPart> morphed(const std::vector<BodyPart>& parts, const BodySpec
     if (thick <= 0) continue;
     const FieldFn least = [&](Vec3 p) { return now(p) - thick * 0.6f; };
     Mesh& m = out[k].mesh;
+    std::vector<uint8_t> lifted(m.positions.size(), 0), outer(m.positions.size(), 0);
+    bool anyLifted = false;
     for (size_t i = 0; i < m.positions.size(); ++i) {
+      outer[i] = was(parts[k].mesh.positions[i]) > thick - 6e-4f;
       Vec3 up;
-      if (std::fabs(was(parts[k].mesh.positions[i]) - thick) < 6e-4f && least(m.positions[i]) < 0 && settleOnto(least, m.positions[i], 0.03f, up))
-        m.positions[i] = up;
+      if (outer[i] && least(m.positions[i]) < 0 && settleOnto(least, m.positions[i], 0.03f, up)) m.positions[i] = up, lifted[i] = 1, anyLifted = true;
+    }
+    if (!anyLifted) continue;
+    // the cloth round each lifted point eased along with it (two rings out, a few relaxing steps, lifted again
+    // where that sank it), so no point stands alone and folds the cloth over itself
+    const std::vector<uint32_t> place = m.places();
+    std::vector<std::vector<uint32_t>> next(m.positions.size());
+    for (size_t t = 0; t + 2 < m.indices.size(); t += 3)
+      for (int e = 0; e < 3; ++e) {
+        const uint32_t u = place[m.indices[t + e]], v = place[m.indices[t + (e + 1) % 3]];
+        next[u].push_back(v), next[v].push_back(u);
+      }
+    std::vector<uint8_t> region(m.positions.size(), 0);
+    for (size_t i = 0; i < m.positions.size(); ++i)
+      if (lifted[i]) region[place[i]] = 1;
+    for (int ring = 0; ring < 2; ++ring) {
+      std::vector<uint8_t> grown = region;
+      for (size_t i = 0; i < region.size(); ++i)
+        if (region[i])
+          for (uint32_t j : next[i]) grown[j] = 1;
+      region = grown;
+    }
+    for (int step = 0; step < 4; ++step) {
+      std::vector<Vec3> moved = m.positions;
+      for (size_t i = 0; i < m.positions.size(); ++i) {
+        if (place[i] != i || !region[i] || !outer[i] || next[i].empty()) continue;
+        Vec3 mid(0);
+        for (uint32_t j : next[i]) mid = mid + m.positions[j];
+        moved[i] = m.positions[i] + (mid / static_cast<float>(next[i].size()) - m.positions[i]) * 0.5f;
+        Vec3 up;
+        if (least(moved[i]) < 0 && settleOnto(least, moved[i], 0.03f, up)) moved[i] = up;
+      }
+      for (size_t i = 0; i < m.positions.size(); ++i) m.positions[i] = moved[place[i]];
     }
   }
   // each part pressed onto the body faces anew; the brows' cards only moved with the skin, the rest stayed
@@ -1207,6 +1242,154 @@ std::vector<BodyPart> morphed(const std::vector<BodyPart>& parts, const BodySpec
     if (!out[k].mesh.tangents.empty()) out[k].mesh.computeTangents();
   }
   return out;
+}
+
+// ---------------------------------------------------------------- figures (docs/HUMAN.md, part 2)
+namespace {
+// real people at ages 2, 4, 6, 8, 10, 12, 15 and grown (18 on): boys and men, then girls and women. Heads tall
+// and sitting height over stature after the growth surveys (Ross and Wilson's figure scale; Fredriks 2005);
+// breadths, arm span and girths as shares of stature, against a grown man's, after ANSUR II and the CDC's
+// children's measurements; heights the CDC's middle (50th centile). Rounded.
+const float kAges[8] = {2, 4, 6, 8, 10, 12, 15, 18};
+const float kHeads[2][8] = {{4.8f, 5.4f, 5.8f, 6.2f, 6.5f, 6.8f, 7.2f, 7.4f}, {4.8f, 5.4f, 5.8f, 6.2f, 6.5f, 6.85f, 7.2f, 7.25f}};
+const float kSitting[2][8] = {{0.57f, 0.555f, 0.545f, 0.535f, 0.525f, 0.52f, 0.515f, 0.52f}, {0.57f, 0.555f, 0.545f, 0.535f, 0.525f, 0.52f, 0.52f, 0.525f}};
+const float kShoulders[2][8] = {{0.97f, 0.95f, 0.93f, 0.925f, 0.93f, 0.94f, 0.97f, 1}, {0.97f, 0.95f, 0.93f, 0.925f, 0.93f, 0.95f, 0.97f, 0.975f}};
+const float kHips[2][8] = {{1.05f, 1.02f, 1, 1, 1, 1, 1, 1}, {1.05f, 1.02f, 1, 1, 1.02f, 1.05f, 1.08f, 1.09f}};
+const float kArms[2][8] = {{0.92f, 0.94f, 0.96f, 0.97f, 0.98f, 0.99f, 1, 1}, {0.92f, 0.94f, 0.96f, 0.97f, 0.98f, 0.99f, 0.99f, 0.985f}};
+const float kArmGirth[2][8] = {{1, 0.9f, 0.86f, 0.85f, 0.85f, 0.86f, 0.92f, 1}, {1, 0.9f, 0.86f, 0.85f, 0.85f, 0.85f, 0.87f, 0.88f}};
+const float kLegGirth[2][8] = {{1.05f, 0.92f, 0.87f, 0.86f, 0.86f, 0.87f, 0.93f, 1}, {1.05f, 0.92f, 0.87f, 0.86f, 0.87f, 0.9f, 0.98f, 1.02f}};
+const float kTrunkGirth[2][8] = {{1.05f, 0.95f, 0.9f, 0.88f, 0.88f, 0.89f, 0.94f, 1}, {1.05f, 0.95f, 0.9f, 0.88f, 0.88f, 0.89f, 0.92f, 0.93f}};
+const float kNeckGirth[2][8] = {{0.95f, 0.85f, 0.82f, 0.82f, 0.83f, 0.85f, 0.92f, 1}, {0.95f, 0.85f, 0.82f, 0.82f, 0.83f, 0.84f, 0.86f, 0.87f}};
+const float kHeight[2][8] = {{0.87f, 1.03f, 1.16f, 1.28f, 1.39f, 1.49f, 1.7f, 1.76f}, {0.86f, 1.02f, 1.15f, 1.27f, 1.38f, 1.51f, 1.62f, 1.63f}};
+
+float byAge(const float (&t)[2][8], const Figure& f) {
+  const float a = std::clamp(f.age, kAges[0], kAges[7]);
+  int i = 0;
+  while (i < 6 && a > kAges[i + 1]) ++i;
+  const float u = (a - kAges[i]) / (kAges[i + 1] - kAges[i]);
+  const float man = t[0][i] + (t[0][i + 1] - t[0][i]) * u, woman = t[1][i] + (t[1][i + 1] - t[1][i]) * u;
+  const float w = std::clamp(f.female, 0.0f, 1.0f);
+  return man + (woman - man) * w;
+}
+
+std::vector<Transform> restWorld(const Skeleton& s) { return Pose::rest(s).world(s, Transform()); }
+
+// the bone each scale is read from: itself, or the nearest of its forebears the figure names
+bool under(const Skeleton& s, int b, const char* name) {
+  for (; b >= 0; b = s.bones[static_cast<size_t>(b)].parent)
+    if (s.bones[static_cast<size_t>(b)].name == name) return true;
+  return false;
+}
+bool sided(const std::string& n, const char* part) { return n == std::string("left_") + part || n == std::string("right_") + part; }
+}  // namespace
+
+float typicalHeight(const Figure& f) { return byAge(kHeight, f); }
+
+Skeleton figureWalker(float height, float legs) {
+  Skeleton s = humanSkeleton(height);
+  const float k = height / 1.75f;
+  // the walker's pelvis 0.95 up, its hips 0.05 under it and its legs 0.85 long; its back 0.52 to the neck
+  // and 0.1 more to the head
+  const float back = (1.57f - 0.95f * legs) / 0.62f;
+  for (Bone& b : s.bones) {
+    const std::string& n = b.name;
+    if (n == "pelvis") b.rest.position.y = 0.95f * k * legs;
+    else if (n == "spine" || n == "chest" || n == "neck") b.rest.position.y *= back;
+    else if (n.find(" hip") != std::string::npos || n.find(" knee") != std::string::npos || n.find(" ankle") != std::string::npos) b.rest.position.y *= legs;
+  }
+  return s;
+}
+float grownUp(const Figure& f) { return smoothstep(2.0f, 16.0f, f.age); }
+float womanly(const Figure& f) { return std::clamp(f.female, 0.0f, 1.0f) * smoothstep(10.0f, 16.0f, f.age); }
+
+Skeleton scaledSkeleton(const Skeleton& s, const std::vector<Vec3>& scales) {
+  Skeleton out = s;
+  for (size_t i = 0; i < out.bones.size(); ++i) {
+    Bone& b = out.bones[i];
+    b.length *= scales[i].y;
+    if (b.parent >= 0) b.rest.position = b.rest.position * scales[static_cast<size_t>(b.parent)];
+  }
+  // the feet kept on the ground: the hips raised or lowered by as much as the ankles moved, less what the
+  // foot's own scale takes off the ankle's height
+  const int hips = s.find("hips"), foot = s.find("left_foot");
+  if (hips >= 0 && foot >= 0) {
+    const float was = restWorld(s)[static_cast<size_t>(foot)].position.y;
+    const float now = restWorld(out)[static_cast<size_t>(foot)].position.y;
+    out.bones[static_cast<size_t>(hips)].rest.position.y += was * scales[static_cast<size_t>(foot)].y - now;
+  }
+  return out;
+}
+
+FigureScales figureScales(const Skeleton& s, const Figure& f) {
+  const size_t n = s.bones.size();
+  const float head = kHeads[0][7] / byAge(kHeads, f);  // the head's size against the standard's, at one stature
+  const float legRel = (1 - byAge(kSitting, f)) / (1 - kSitting[0][7]);
+  const float shoulders = byAge(kShoulders, f), hips = byAge(kHips, f), arms = byAge(kArms, f);
+  const float armG = byAge(kArmGirth, f), legG = byAge(kLegGirth, f), trunkG = byAge(kTrunkGirth, f), neckG = byAge(kNeckGirth, f);
+  const float hand = arms * (1 - 0.06f * std::clamp(f.female, 0.0f, 1.0f)), foot = 1 - 0.03f * std::clamp(f.female, 0.0f, 1.0f);
+  const std::vector<Transform> w0 = restWorld(s);
+  const int headB = s.find("head"), footB = s.find("left_foot"), thighB = s.find("left_thigh");
+  auto make = [&](float legs, float trunk) {
+    std::vector<Vec3> sc(n, Vec3(1));
+    for (size_t i = 0; i < n; ++i) {
+      const std::string& nm = s.bones[i].name;
+      const int b = static_cast<int>(i);
+      if (under(s, b, "head")) sc[i] = Vec3(head);
+      else if (nm == "neck" || nm == "neck_2") sc[i] = Vec3(neckG, trunk, neckG);
+      else if (nm == "hips") sc[i] = Vec3(hips, trunk, trunkG);  // the pelvis: as broad as the hips are
+      else if (nm == "spine" || nm == "spine_2" || nm == "chest" || nm == "upper_chest") sc[i] = Vec3(trunkG, trunk, trunkG);
+      else if (sided(nm, "collar")) sc[i] = Vec3(trunkG, shoulders, trunkG);
+      else if (under(s, b, "left_hand") || under(s, b, "right_hand")) sc[i] = Vec3(hand);
+      else if (under(s, b, "left_upper_arm") || under(s, b, "right_upper_arm")) sc[i] = Vec3(armG, arms, armG);
+      else if (under(s, b, "left_foot") || under(s, b, "right_foot")) sc[i] = Vec3(foot);
+      else if (under(s, b, "left_thigh") || under(s, b, "right_thigh")) sc[i] = Vec3(legG, legs, legG);
+    }
+    return sc;
+  };
+  FigureScales out;
+  out.legs = legRel;
+  if (headB < 0 || footB < 0 || thighB < 0) return out.bones = std::vector<Vec3>(n, Vec3(1)), out;
+  // the legs: the hip joints as high as a real person's share of stature says, over the ankles
+  const float hip0 = w0[static_cast<size_t>(thighB)].position.y, ankle0 = w0[static_cast<size_t>(footB)].position.y;
+  const float legs = (hip0 * legRel - ankle0 * foot) / (hip0 - ankle0);
+  // the trunk: as long as brings the crown to the standard's stature (a few steps of the secant)
+  const float top = 1.756f - w0[static_cast<size_t>(headB)].position.y;  // the crown over the head's root
+  auto crown = [&](float trunk) { return restWorld(scaledSkeleton(s, make(legs, trunk)))[static_cast<size_t>(headB)].position.y + top * head; };
+  float t0 = 1, t1 = 1.05f, c0 = crown(t0), c1 = crown(t1);
+  for (int k = 0; k < 4 && std::fabs(c1 - c0) > 1e-7f; ++k) {
+    const float t2 = t1 + (1.756f - c1) * (t1 - t0) / (c1 - c0);
+    t0 = t1, c0 = c1, t1 = t2, c1 = crown(t1);
+  }
+  out.bones = make(legs, t1);
+  return out;
+}
+
+void scaleBody(std::vector<BodyPart>& parts, const Skeleton& from, const Skeleton& to, const std::vector<Vec3>& scales) {
+  const std::vector<Transform> w0 = restWorld(from), w1 = restWorld(to);
+  std::vector<Mat4> m(w0.size()), nm(w0.size());
+  for (size_t i = 0; i < w0.size(); ++i) {
+    m[i] = w1[i].matrix() * Mat4::scale(scales[i]) * w0[i].matrix().inverse();
+    nm[i] = m[i].inverse().transposed();
+  }
+  for (BodyPart& part : parts) {
+    Mesh& mesh = part.mesh;
+    if (mesh.pulls.size() != mesh.positions.size()) continue;
+    for (size_t v = 0; v < mesh.positions.size(); ++v) {
+      const Pulls& pl = mesh.pulls[v];
+      Vec3 p(0), nn(0), t(0);
+      const bool tangents = v < mesh.tangents.size();
+      for (int k = 0; k < 8; ++k) {
+        if (pl.pull[k] <= 0) continue;
+        const size_t b = pl.bone[k];
+        p = p + m[b].point(mesh.positions[v]) * pl.pull[k];
+        if (v < mesh.normals.size()) nn = nn + nm[b].vector(mesh.normals[v]) * pl.pull[k];
+        if (tangents) t = t + m[b].vector(mesh.tangents[v].xyz()) * pl.pull[k];
+      }
+      mesh.positions[v] = p;
+      if (v < mesh.normals.size() && lengthSq(nn) > 1e-12f) mesh.normals[v] = normalize(nn);
+      if (tangents && lengthSq(t) > 1e-12f) mesh.tangents[v] = Vec4(normalize(t), mesh.tangents[v].w);
+    }
+  }
 }
 
 }  // namespace loop::anim

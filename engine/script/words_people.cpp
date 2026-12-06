@@ -28,6 +28,14 @@ struct HumanKit {
   // first time a person takes that shape
   anim::BodySpec spec;
   std::map<std::string, anim::Morph> morphs;
+  // each figure asked for (age and sex, docs/HUMAN.md part 2): its skeleton and how each bone was scaled,
+  // made the first time a person of that figure is made
+  struct Figured {
+    anim::Skeleton skeleton;
+    anim::FigureScales scales;
+    std::vector<Mat4> restInverse;
+  };
+  std::map<std::string, Figured> figures;
 };
 
 float numberIn(Vm& vm, Table* t, const char* k, float otherwise, const std::string& what) {
@@ -215,11 +223,25 @@ HumanKit& humanKit(Vm& vm) {
   kit.parts = anim::makeBody(spec, kit.skeleton);
   kit.spec = spec;
   kit.morphs.clear();
+  kit.figures.clear();
   const std::vector<Transform> rest = anim::Pose::rest(kit.skeleton).world(kit.skeleton, Transform());
   kit.restInverse.clear();
   for (const Transform& r : rest) kit.restInverse.push_back(r.matrix().inverse());
   kit.key = key;
   return kit;
+}
+
+// One figure's skeleton (docs/HUMAN.md, part 2), made once.
+const HumanKit::Figured& figureOf(HumanKit& kit, const anim::Figure& fig) {
+  char key[48];
+  std::snprintf(key, sizeof key, "%.1f/%.2f", fig.age, fig.female);
+  auto it = kit.figures.find(key);
+  if (it != kit.figures.end()) return it->second;
+  HumanKit::Figured f;
+  f.scales = anim::figureScales(kit.skeleton, fig);
+  f.skeleton = anim::scaledSkeleton(kit.skeleton, f.scales.bones);
+  for (const Transform& r : anim::Pose::rest(f.skeleton).world(f.skeleton, Transform())) f.restInverse.push_back(r.matrix().inverse());
+  return kit.figures.emplace(key, std::move(f)).first->second;
 }
 
 // One of the standard human's shapes at one end (`up`: at 1, else at -1), made once.
@@ -290,8 +312,22 @@ void registerPeople(Vm& vm) {
     if (static_cast<int>(s.people.size()) >= config().anim.maxPeople)
       a.vm.fail("this scene already has " + std::to_string(s.people.size()) + " people, the most allowed", "raise the setting anim.maxPeople");
     Stage::Person per;
-    float h = f32(a.num(-1, "height", 1.75));
-    per.skeleton = std::make_unique<anim::Skeleton>(anim::humanSkeleton(h));
+    // their figure: how old, a man or a woman (the standard person is a grown man), and how they are built
+    anim::Figure fig;
+    bool figured = false;
+    if (a.get(-1, "age")) fig.age = std::clamp(f32(a.num(-1, "age", 30)), 2.0f, 90.0f), figured = true;
+    if (const Value* sx = a.get(-1, "sex")) {
+      const std::string w = a.vm.show(*sx);
+      if (w == "female" || w == "woman" || w == "girl") fig.female = 1;
+      else if (w != "male" && w != "man" && w != "boy") a.vm.fail("a person's `sex` is \"female\" or \"male\", not \"" + w + "\"");
+      if ((w == "girl" || w == "boy") && !a.get(-1, "age")) fig.age = 8;
+      figured = true;
+    }
+    figured = figured && (fig.age < 18 || fig.female > 0);
+    float h = f32(a.num(-1, "height", figured ? anim::typicalHeight(fig) : 1.75f));
+    // the walker, its legs as long as the figure's (a child's hips stand lower)
+    const float legs = figured ? figureOf(humanKit(a.vm), fig).scales.legs : 1.0f;
+    per.skeleton = std::make_unique<anim::Skeleton>(figured ? anim::figureWalker(h, legs) : anim::humanSkeleton(h));
     per.animator = std::make_unique<anim::Animator>(*per.skeleton);
     per.animator->position = a.vec(0, "at", {});
     per.animator->facing = f32(a.num(-1, "facing", 0));
@@ -309,28 +345,66 @@ void registerPeople(Vm& vm) {
     };
     // the body: the standard human (library/skeletons/human.loop) in its skin and clothes (library/bodies/human_body.loop)
     HumanKit& kit = humanKit(a.vm);
-    // their shape: the standard body, morphed as far as each of its sliders is asked (-1 to 1)
-    std::vector<anim::BodyPart> parts;
+    // their shape: the standard body, morphed as far as each of its sliders is asked (-1 to 1): first what the
+    // figure brings (a woman's shape grown; a child's small jaw, nose and brow, round cheeks and little
+    // muscle), then the build, then the sliders asked for by name, which have the last word
+    std::map<std::string, float> want;
+    if (figured) {
+      const float young = 1 - anim::grownUp(fig), woman = anim::womanly(fig), w = fig.female;
+      want["female"] = woman;
+      want["jaw"] = -0.8f * young - 0.45f * w, want["chin"] = -0.5f * young - 0.3f * w, want["nose"] = -0.8f * young - 0.35f * w;
+      want["brow"] = -0.9f * young - 0.6f * w, want["cheeks"] = 0.4f * young, want["lips"] = 0.25f * w;
+      want["muscle"] = -0.6f * young - 0.35f * w;
+      // a small child's baby fat, gone by about six
+      const float baby = 1 - smoothstep(2.0f, 6.0f, fig.age);
+      want["weight"] = 0.6f * baby, want["cheeks"] += 0.4f * baby;
+    }
+    if (const Value* bv = a.get(-1, "build")) {
+      const std::string b = a.vm.show(*bv);
+      float weight = 0, muscle = 0;
+      if (b == "slim") weight = -0.7f, muscle = -0.2f;
+      else if (b == "heavy") weight = 0.85f;
+      else if (b == "muscular") weight = -0.1f, muscle = 0.9f;
+      else if (b == "stocky") weight = 0.5f, muscle = 0.5f;
+      else if (b != "average") a.vm.fail("a person's `build` is \"slim\", \"average\", \"heavy\", \"muscular\" or \"stocky\", not \"" + b + "\"");
+      want["weight"] += weight, want["muscle"] += muscle;
+    }
     if (const Value* sv = a.get(-1, "shape")) {
       Table* st = sv->as<Table>();
       if (!st) a.vm.fail("a person's `shape` should be a table of sliders, like shape: {weight: 0.5, nose: -0.3}");
       const std::vector<std::string> names = anim::shapeNames(kit.spec);
       std::string all;
       for (const std::string& n : names) all += (all.empty() ? "" : ", ") + n;
-      std::vector<std::pair<std::string, float>> amounts;
-      std::vector<std::pair<const anim::Morph*, float>> morphs;
       for (const auto& [name, value] : st->entries) {
         if (std::find(names.begin(), names.end(), name) == names.end())
           a.vm.fail("the standard human has no shape called `" + name + "`", "its shapes are: " + all);
         if (!value.isNumber()) a.vm.fail("the shape `" + name + "` should be a number from -1 to 1");
-        const float t = std::clamp(static_cast<float>(value.n), -1.0f, 1.0f);
-        if (t != 0) amounts.push_back({name, t}), morphs.push_back({&morphOf(kit, name, t > 0), std::fabs(t)});
+        want[name] = static_cast<float>(value.n);
+      }
+    }
+    std::vector<anim::BodyPart> parts;
+    {
+      const std::vector<std::string> names = anim::shapeNames(kit.spec);
+      std::vector<std::pair<std::string, float>> amounts;
+      std::vector<std::pair<const anim::Morph*, float>> morphs;
+      for (const auto& [name, value] : want) {
+        const float t = std::clamp(value, -1.0f, 1.0f);
+        if (std::fabs(t) < 0.01f || std::find(names.begin(), names.end(), name) == names.end()) continue;
+        amounts.push_back({name, t}), morphs.push_back({&morphOf(kit, name, t > 0), std::fabs(t)});
       }
       if (!morphs.empty()) parts = anim::morphed(kit.parts, kit.spec, anim::shaped(kit.spec, amounts), kit.skeleton, morphs);
     }
     if (parts.empty()) parts = kit.parts;
+    // their proportions: the standard skin bent onto the figure's skeleton (made once for each figure)
+    const anim::Skeleton* bodySkeleton = &kit.skeleton;
+    const std::vector<Mat4>* restInverse = &kit.restInverse;
+    if (figured) {
+      const HumanKit::Figured& f = figureOf(kit, fig);
+      anim::scaleBody(parts, kit.skeleton, f.skeleton, f.scales.bones);
+      bodySkeleton = &f.skeleton, restInverse = &f.restInverse;
+    }
     per.rig = std::make_unique<anim::Rig>();
-    if (!per.rig->bind(kit.skeleton, *per.skeleton, h / 1.75f)) a.vm.fail("the standard human's skeleton is missing a bone the walk needs");
+    if (!per.rig->bind(*bodySkeleton, *per.skeleton, h / 1.75f)) a.vm.fail("the standard human's skeleton is missing a bone the walk needs");
     per.rig->lookWith(per.animator.get());
     per.rig->seed(static_cast<uint32_t>(s.people.size()) + 1);  // each blinks in their own time
     per.rig->face.mouth = std::clamp(f32(a.num(-1, "mouth", 0)), 0.0f, 1.0f);
@@ -359,19 +433,19 @@ void registerPeople(Vm& vm) {
       // each person bends a copy of their own (the live renderer bends a skin once for all its copies)
       s.scene.add(s.scene.addMesh(std::move(part.mesh)), mat);
       s.scene.instances.back().bend = static_cast<int>(s.scene.bends.size());
-      s.scene.bends.emplace_back(kit.skeleton.bones.size(), Mat4());
+      s.scene.bends.emplace_back(bodySkeleton->bones.size(), Mat4());
       Stage::Placed pl;
       pl.instance = static_cast<int>(s.scene.instances.size() - 1);
       pl.useQuat = true;
       s.placed.push_back(pl);
       per.body.push_back({static_cast<int>(s.placed.size() - 1), s.scene.instances.back().bend});
     }
-    per.restInverse = &kit.restInverse;
+    per.restInverse = restInverse;
     s.people.push_back(std::move(per));
     s.update(1e-4f);
     ++s.version;
     return Value::object(a.vm.newThing(&kPersonClass, index));
-  }, "person(at, height, shape, skin, shirt, trousers, shoes, hair, eyes, mouth, blinks, facing): the standard human (one smooth skin and its clothes over the library's standard skeleton, with eyes, lashes, teeth and a tongue), who breathes, walks, looks, blinks and sits; `shape` sets its sliders from -1 to 1 (weight, muscle, jaw, chin, cheeks, nose, lips, brow, ears), `eyes` colours the irises, `mouth` opens it (0 shut, 1 wide), `blinks: no` keeps the eyes open");
+  }, "person(at, height, age, sex, build, shape, skin, shirt, trousers, shoes, hair, eyes, mouth, blinks, facing): the standard human (one smooth skin and its clothes over the library's standard skeleton, with eyes, lashes, teeth and a tongue), of any age (2 to 90) and sex (\"female\" or \"male\"; \"girl\" and \"boy\" are eight unless `age` says), proportioned as real people are and as tall as most are unless `height` says; `build` is \"slim\", \"average\", \"heavy\", \"muscular\" or \"stocky\", who breathes, walks, looks, blinks and sits; `shape` sets its sliders from -1 to 1 (weight, muscle, jaw, chin, cheeks, nose, lips, brow, ears), `eyes` colours the irises, `mouth` opens it (0 shut, 1 wide), `blinks: no` keeps the eyes open");
 }
 
 }  // namespace loop::script::words
