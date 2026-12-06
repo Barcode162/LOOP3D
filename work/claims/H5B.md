@@ -9,5 +9,5 @@ depends:  H5A
 pictures: yes
 expected: 540
 started:  2026-12-06T00:44Z
-updated:  2026-12-06T06:11Z
-note:     goal 3 the skull done on claude/dazzling-albattani-bm1s3p (2febfab): our own skull (skull(at:), sample the_skull.loop, teeth), measureDepths: the face's flesh at 33 forensic landmarks, 10 of 33 right (head flesh 9-12 mm thick, nose ridge and lips 5-8 mm thick, jaw angle and back cheeks too thin); laying the face over the skull built but waits (lay: no): its face was lumpier; 368 tests green; live pictures not re-run (the deployer's). Next: the body from measurements. LOG: 2026-12-06 Go (goal 3): our own skull and the face measured over it at forensic flesh depths (2febfab)
+updated:  2026-12-06T07:47Z
+note:     skull remade after the owner's skull photo (looked at only) on claude/dazzling-albattani-bm1s3p (fcdfc36): sockets, nose opening, arches, U jaw, 32 teeth; face over it 9 of 33 right; 368 tests green. Next: the body from measurements. LOG: 2026-12-06 The owner's skull photo: our skull remade after it, sockets, nose opening, arches, jaw, 32 teeth (fcdfc36)
