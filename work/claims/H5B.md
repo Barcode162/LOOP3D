@@ -9,5 +9,5 @@ depends:  H5A
 pictures: yes
 expected: 300
 started:  2026-12-06T00:44Z
-updated:  2026-12-06T01:43Z
-note:     paused for another account: read work/HANDOFF-H5B.md on branch claude/friendly-rubin-hj0ev8. Face rebuilt on real bones, skin lit as skin, hair grown from a groom (all working, checks green); clothes (part 7) next
+updated:  2026-12-06T05:12Z
+note:     goal 1 the measuring wall done on claude/dazzling-albattani-bm1s3p (0f741ca): 11 of 19 measures right; off: head 1.3 cm tall, shoulders 3 cm high, chest shallow, crotch 11 cm low, no spine S. Next: the skull. LOG: 2026-12-06 The owner: real skull, real spine bend, body types, ten people; first the measuring wall: the person measured against real adults (anim/measure.h, proportion_test, sample The measuring wall) (0f741ca)
