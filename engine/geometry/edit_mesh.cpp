@@ -346,6 +346,7 @@ EditMesh smoothOnce(EditMesh src) {
     int faces = 0;
     int f[2] = {-1, -1};
     uint32_t point = 0;  // the edge's new point
+    bool on = false;     // the unwrap runs on across it (the same place on the sheet at both ends, in both faces)
   };
   std::map<Edge, EdgeInfo> edges;
   for (size_t f = 0; f < F; ++f) {
@@ -428,14 +429,87 @@ EditMesh smoothOnce(EditMesh src) {
       out.points[v].pos = (Favg + Ravg * 2 + Pv * (n - 3)) / n;
     }
   }
+  // the unwrap, smoothed as the points are (as a modeller's tools do, so the sheet follows the smoothed surface
+  // rather than its first faces): the corners of a point joined across edges the unwrap runs on are one place on
+  // the sheet, moved by the points' rule; along a seam or an open edge, by the rule for edges, so the islands
+  // keep their edges and stay apart. Colour is carried across by averaging along the face.
+  std::vector<size_t> cbase(F + 1, 0);
+  for (size_t f = 0; f < F; ++f) cbase[f + 1] = cbase[f] + src.faces[f].corners.size();
+  std::vector<size_t> grp(cbase[F]);
+  for (size_t i = 0; i < grp.size(); ++i) grp[i] = i;
+  auto top = [&](size_t i) {
+    while (grp[i] != i) i = grp[i] = grp[grp[i]];
+    return i;
+  };
+  auto cornerAt = [&](int f, uint32_t p) {
+    const auto& c = src.faces[static_cast<size_t>(f)].corners;
+    for (size_t k = 0; k < c.size(); ++k)
+      if (c[k].point == p) return k;
+    return size_t(0);
+  };
+  auto same = [](Vec2 a, Vec2 b) { return a.x == b.x && a.y == b.y; };
+  for (auto& [key, e] : edges) {
+    if (e.faces != 2) continue;
+    const size_t a0 = cornerAt(e.f[0], key.first), b0 = cornerAt(e.f[0], key.second);
+    const size_t a1 = cornerAt(e.f[1], key.first), b1 = cornerAt(e.f[1], key.second);
+    const auto& c0 = src.faces[static_cast<size_t>(e.f[0])].corners;
+    const auto& c1 = src.faces[static_cast<size_t>(e.f[1])].corners;
+    const bool atA = same(c0[a0].uv, c1[a1].uv), atB = same(c0[b0].uv, c1[b1].uv);
+    if (atA) grp[top(cbase[static_cast<size_t>(e.f[0])] + a0)] = top(cbase[static_cast<size_t>(e.f[1])] + a1);
+    if (atB) grp[top(cbase[static_cast<size_t>(e.f[0])] + b0)] = top(cbase[static_cast<size_t>(e.f[1])] + b1);
+    e.on = atA && atB;
+  }
+  std::vector<Vec2> faceUv(F, Vec2(0));
+  for (size_t f = 0; f < F; ++f) {
+    for (auto& cc : src.faces[f].corners) faceUv[f] = faceUv[f] + cc.uv;
+    faceUv[f] = faceUv[f] / static_cast<float>(src.faces[f].corners.size());
+  }
+  // each place's new spot on the sheet
+  std::map<size_t, std::vector<size_t>> cornersOf;  // a place: its corners (numbered through the faces)
+  for (size_t i = 0; i < grp.size(); ++i) cornersOf[top(i)].push_back(i);
+  std::vector<Vec2> newUv(grp.size());
+  for (auto& [g, cs] : cornersOf) {
+    const size_t f0 = static_cast<size_t>(std::upper_bound(cbase.begin(), cbase.end(), cs[0]) - cbase.begin()) - 1;
+    const Vec2 here = src.faces[f0].corners[cs[0] - cbase[f0]].uv;
+    std::map<uint32_t, Vec2> mids;     // each edge out from the point: its middle on the sheet
+    std::vector<Vec2> open;            // the far ends of the edges along a seam or an open edge
+    Vec2 fsum(0);
+    for (size_t i : cs) {
+      const size_t f = static_cast<size_t>(std::upper_bound(cbase.begin(), cbase.end(), i) - cbase.begin()) - 1;
+      const auto& c = src.faces[f].corners;
+      const size_t k = i - cbase[f], n = c.size();
+      fsum = fsum + faceUv[f];
+      for (const auto& o : {c[(k + 1) % n], c[(k + n - 1) % n]}) {
+        if (!edges[edgeKey(c[k].point, o.point)].on) open.push_back(o.uv);
+        mids[o.point] = (here + o.uv) * 0.5f;
+      }
+    }
+    Vec2 to = here;
+    if (open.empty()) {
+      const float n = static_cast<float>(mids.size());
+      Vec2 rsum(0);
+      for (auto& [p, m] : mids) rsum = rsum + m;
+      to = (fsum / static_cast<float>(cs.size()) + rsum * (2 / n) + here * (n - 3)) / n;
+    } else if (open.size() == 2 && cs.size() > 1) {
+      to = (here * 6 + open[0] + open[1]) * 0.125f;  // along an island's edge; its corners (one face) stay put
+    }
+    for (size_t i : cs) newUv[i] = to;
+  }
+  // an edge's new point on the sheet: across an edge the unwrap runs on, as the points' rule; else its middle
+  auto edgeUv = [&](uint32_t a, uint32_t b, Vec2 ua, Vec2 ub) {
+    const EdgeInfo& e = edges[edgeKey(a, b)];
+    if (!e.on) return (ua + ub) * 0.5f;
+    return (ua + ub + faceUv[static_cast<size_t>(e.f[0])] + faceUv[static_cast<size_t>(e.f[1])]) * 0.25f;
+  };
+
   // faces: one four-sided face for each corner of each old face
   for (size_t f = 0; f < F; ++f) {
     auto& c = src.faces[f].corners;
     size_t n = c.size();
     EditMesh::Corner mid;
-    mid.uv = Vec2(0), mid.color = Vec4(0, 0, 0, 0);
-    for (auto& cc : c) mid.uv = mid.uv + cc.uv, mid.color = mid.color + cc.color;
-    mid.uv = mid.uv / static_cast<float>(n), mid.color = mid.color * (1.0f / n);
+    mid.uv = faceUv[f], mid.color = Vec4(0, 0, 0, 0);
+    for (auto& cc : c) mid.color = mid.color + cc.color;
+    mid.color = mid.color * (1.0f / n);
     mid.point = facePt[f];
     for (size_t k = 0; k < n; ++k) {
       const auto& cur = c[k];
@@ -444,7 +518,10 @@ EditMesh smoothOnce(EditMesh src) {
       EditMesh::Face g;
       g.name = k == 0 ? src.faces[f].name : out.nextName++;
       EditMesh::Corner vc = cur;
+      vc.uv = newUv[cbase[f] + k];
       EditMesh::Corner e1 = lerpCorner(cur, nxt, 0.5f), e0 = lerpCorner(prv, cur, 0.5f);
+      e1.uv = edgeUv(cur.point, nxt.point, cur.uv, nxt.uv);
+      e0.uv = edgeUv(prv.point, cur.point, prv.uv, cur.uv);
       e1.point = edges[edgeKey(cur.point, nxt.point)].point;
       e0.point = edges[edgeKey(prv.point, cur.point)].point;
       g.corners = {vc, e1, mid, e0};
@@ -550,6 +627,7 @@ EditMesh EditMesh::fromMesh(const Mesh& m) {
 Mesh EditMesh::toMesh() const {
   Mesh m;
   std::map<std::tuple<uint32_t, uint32_t, uint32_t>, uint32_t> made;
+  std::vector<uint32_t> pointOf, firstOf(points.size(), UINT32_MAX);  // each vertex's point, each point's first vertex
   bool skin = false;
   for (auto& p : points)
     if (p.alive && p.pulls.pull[0] > 0) skin = true;
@@ -562,6 +640,8 @@ Mesh EditMesh::toMesh() const {
     if (it != made.end()) return it->second;
     uint32_t id = m.addVertex(points[c.point].pos, Vec3(0, 1, 0), c.uv);
     if (skin) m.pulls.push_back(points[c.point].pulls);
+    if (firstOf[c.point] == UINT32_MAX) firstOf[c.point] = id;
+    pointOf.push_back(firstOf[c.point]);
     made[key] = id;
     return id;
   };
@@ -577,7 +657,7 @@ Mesh EditMesh::toMesh() const {
     uint32_t v0 = vertex(f.corners[first]);
     for (size_t k = 1; k + 1 < n; ++k) m.addTriangle(v0, vertex(f.corners[(first + k) % n]), vertex(f.corners[(first + k + 1) % n]));
   }
-  m.computeNormals();
+  m.computeNormals(pointOf);  // a point's vertices (one each side of an unwrap's seam) shade as one
   return m;
 }
 

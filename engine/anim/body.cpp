@@ -378,7 +378,7 @@ std::vector<BodyPart> cageBody(const BodySpec& spec, const Skeleton& s, std::str
   {
     const EditMesh seen = withoutCovered(cage, under);
     Mesh m = smoothOnto(seen, field, levelsFor(seen.faceCount(), spec.triangles)).toMesh();
-    finish(m);
+    m.computeTangents();  // on the cage's own unwrap (anim/cage.h)
     parts.push_back({"skin", std::move(m)});
   }
   for (const Layer& l : spec.layers) {
@@ -402,14 +402,15 @@ std::vector<BodyPart> cageBody(const BodySpec& spec, const Skeleton& s, std::str
       m = meshField([&](Vec3 p) { return own(p); }, own.box(), fo);
       simplifyTo(m, l.triangles, spec.cell * 0.3f);
       FleshPulls(l.flesh, s).weigh(m);
+      finish(m);
     } else {
       size_t under = 0;
       for (const EditMesh::Face& f : cage.faces)
         if (f.alive && coverField(l.covers, cage.points[f.corners[0].point].pos) < 0) ++under;
       if (under == 0) continue;
       m = clothOver(cage, field, [&](Vec3 p) { return coverField(l.covers, p); }, l.thickness, levelsFor(under, l.triangles));
+      m.computeTangents();  // on the cage's own unwrap, as the skin
     }
-    finish(m);
     parts.push_back({l.name, std::move(m)});
   }
   return parts;
@@ -934,16 +935,21 @@ Morph morphTo(const std::vector<BodyPart>& parts, const BodySpec& from, const Bo
       std::vector<char> pinned(m.positions.size(), 0);
       if (out == 0)
         for (size_t i : off) pinned[i] = 1;
+      // point to point: the vertices at one place (an unwrap's seam keeps two) are one point and move as one
+      const std::vector<uint32_t> place = m.places();
       std::vector<std::vector<uint32_t>> next(m.positions.size());
       for (size_t t = 0; t + 2 < m.indices.size(); t += 3)
         for (int e = 0; e < 3; ++e) {
-          const uint32_t a = m.indices[t + e], b = m.indices[t + (e + 1) % 3];
+          const uint32_t a = place[m.indices[t + e]], b = place[m.indices[t + (e + 1) % 3]];
           next[a].push_back(b), next[b].push_back(a);
         }
+      std::vector<char> held(pinned);
+      for (size_t i = 0; i < place.size(); ++i) held[place[i]] = held[place[i]] || pinned[i];
       std::vector<Vec3> eased(mv.size());
       for (int round = 0, rounds = out == 0 ? 2 : 6; round < rounds; ++round) {
         for (size_t i = 0; i < mv.size(); ++i) {
-          if (next[i].empty() || pinned[i]) {
+          if (place[i] != i) continue;
+          if (next[i].empty() || held[i]) {
             eased[i] = mv[i];
             continue;
           }
@@ -951,6 +957,7 @@ Morph morphTo(const std::vector<BodyPart>& parts, const BodySpec& from, const Bo
           for (uint32_t j : next[i]) sum += mv[j];
           eased[i] = mv[i] * 0.5f + sum * (0.5f / static_cast<float>(next[i].size()));
         }
+        for (size_t i = 0; i < mv.size(); ++i) eased[i] = eased[place[i]];
         mv.swap(eased);
       }
       if (out == 0)
