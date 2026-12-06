@@ -9,5 +9,5 @@ depends:  H5A
 pictures: yes
 expected: 300
 started:  2026-12-06T00:44Z
-updated:  2026-12-06T01:46Z
-note:     picked up in a new chat (claude/eloquent-noether-h36v3o, from friendly-rubin): face sculpt pass, then clothes
+updated:  2026-12-06T02:18Z
+note:     face: sides as one mass, jaw tapers (measured), fine brows and lashes, field seams fixed at the cause (8ddb0ed on claude/eloquent-noether-h36v3o); next: clothes
