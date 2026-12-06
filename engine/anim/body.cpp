@@ -395,7 +395,7 @@ std::vector<BodyPart> cageBody(const BodySpec& spec, const Skeleton& s, std::str
   };
   std::vector<const Layer*> hiding;
   for (const Layer& l : spec.layers)
-    if (l.hides && l.flesh.empty() && !l.covers.empty()) hiding.push_back(&l);
+    if (l.hides && !l.covers.empty()) hiding.push_back(&l);  // a layer of its own shape hides what its covers say
   auto under = [&](Vec3 p) {
     for (const Layer* l : hiding)
       if (coverField(l->covers, p) < 0) return true;
@@ -517,7 +517,7 @@ std::vector<BodyPart> makeBody(const BodySpec& spec, const Skeleton& s) {
   {
     std::vector<const Layer*> hiding;
     for (const Layer& l : spec.layers)
-      if (l.hides && l.flesh.empty() && !l.covers.empty()) hiding.push_back(&l);
+      if (l.hides && !l.covers.empty()) hiding.push_back(&l);  // a layer of its own shape hides what its covers say
     auto under = [&](Vec3 p) {
       float d = kInf;
       for (const Layer* l : hiding) d = std::min(d, coverField(l->covers, p));

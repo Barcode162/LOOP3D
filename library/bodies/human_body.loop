@@ -126,9 +126,19 @@ to human_body()
       {a: vec(-0.114, 1.5, 0), b: vec(-0.37, 1.244, 0), reach: 0.085, both: yes}]},
     {name: "trousers", thickness: 5 mm, ease: 1.6 cm, triangles: 12000, covers: [
       {a: vec(0, 0.7, 0), b: vec(0, 1.02, 0), reach: 0.24},
-      {a: vec(-0.09, 0.95, 0), b: vec(-0.092, 0.09, 0.015), reach: 0.13, both: yes}]},
-    {name: "shoes", thickness: 6 mm, triangles: 4000, covers: [
-      {a: vec(-0.093, 0.045, 0.085), b: vec(-0.1, 0.03, -0.23), reach: 0.085, both: yes}]},
+      {a: vec(-0.09, 0.95, 0), b: vec(-0.092, 0.055, 0.015), reach: 0.13, both: yes}]},
+    # the shoes: a low leather shoe made as a shoemaker makes one, over a last a little bigger than the foot: the
+    # upper round the heel, over the instep and the toe box (2 cm past the toes), on a sole 1.5 cm thick with
+    # its edge standing out 4 mm all round and a heel block under the back; the foot's skin hidden inside
+    {name: "shoes", triangles: 5000, covers: [
+      {a: vec(-0.093, 0.045, 0.085), b: vec(-0.1, 0.03, -0.23), reach: 0.085, both: yes}],
+     flesh: [
+      {a: vec(-0.092, 0.05, 0.03), b: vec(-0.093, 0.04, 0.0), r: [0.037, 0.035], blend: 1.5 cm, bones: "left_foot", both: yes},
+      {a: vec(-0.093, 0.04, 0.0), b: vec(-0.098, 0.031, -0.11), r: [0.037, 0.035], wide: 1.26, deep: 0.8, blend: 2 cm, bones: "left_foot", both: yes},
+      {a: vec(-0.098, 0.03, -0.11), b: vec(-0.101, 0.026, -0.188), r: [0.033, 0.024], wide: 1.32, deep: 0.62, blend: 1.5 cm, bones: ["left_toes", "left_foot"], both: yes},
+      {a: vec(-0.092, 0.062, 0.022), b: vec(-0.092, 0.05, 0.022), r: [0.036, 0.036], blend: 1 cm, bones: "left_foot", both: yes},
+      {a: vec(-0.093, 0.0075, 0.045), b: vec(-0.1, 0.0075, -0.2), r: [0.036, 0.03], wide: 1.25, deep: 0.21, blend: 2 mm, bones: ["left_foot", "left_toes"], both: yes},
+      {a: vec(-0.093, 0.009, 0.046), b: vec(-0.094, 0.009, -0.005), r: [0.034, 0.033], wide: 1.1, deep: 0.27, blend: 2 mm, bones: "left_foot", both: yes}]},
     # the hair: everything above a line from the forehead, over the ears, to the nape
     # the hair: a thin cap over the scalp, and over it the clumps of a short cut combed back (engine/anim/hair.h):
     # 6 cm on top, shorter over the ears and at the nape, lying in layers up to 1.6 cm over the scalp
