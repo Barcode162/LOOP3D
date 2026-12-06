@@ -9,5 +9,5 @@ depends:  H5A
 pictures: yes
 expected: 540
 started:  2026-12-06T00:44Z
-updated:  2026-12-06T07:47Z
-note:     skull remade after the owner's skull photo (looked at only) on claude/dazzling-albattani-bm1s3p (fcdfc36): sockets, nose opening, arches, U jaw, 32 teeth; face over it 9 of 33 right; 368 tests green. Next: the body from measurements. LOG: 2026-12-06 The owner's skull photo: our skull remade after it, sockets, nose opening, arches, jaw, 32 teeth (fcdfc36)
+updated:  2026-12-06T08:14Z
+note:     goal 4 the body from measurements done on claude/dazzling-albattani-bm1s3p (ca7d992): person(age, sex, height, build), figure scales each bone from growth tables, skin bent onto them, walker legs match, female shape and child faces, the_family.loop; girl 8, child 2, woman measured within 0.01 of real; 369 tests green; live pictures not re-run. For the deployer: docs/LANGUAGE.md (held by SB) wants a line for person's age, sex, build (the word's own help says it). Next: ten people. LOG: 2026-12-06 Go (goal 4): the body from measurements, person(age, sex, height, build) proportioned as real people (ca7d992)
