@@ -11,6 +11,7 @@
 #include "engine/anim/skeleton.h"
 #include "engine/anim/skin.h"
 #include "engine/geometry/field.h"
+#include "engine/geometry/refine.h"
 #include "engine/geometry/simplify.h"
 
 namespace loop::anim {
@@ -378,6 +379,47 @@ std::vector<BodyPart> cageBody(const BodySpec& spec, const Skeleton& s, std::str
   {
     const EditMesh seen = withoutCovered(cage, under);
     Mesh m = smoothOnto(seen, field, levelsFor(seen.faceCount(), spec.triangles)).toMesh();
+    // the face as a high-poly head: more triangles only where its shape has detail (the nose, the lips, the
+    // lids, the ears), each new point on the sculpt (geometry/refine.h)
+    if (int n2 = s.find("neck_2"); n2 >= 0) {
+      const float from = Pose::rest(s).world(s, Transform())[static_cast<size_t>(n2)].position.y - 0.02f;
+      RefineOptions ro;
+      ro.tolerance = 1e-4f, ro.rounds = 3, ro.mostTriangles = static_cast<size_t>(spec.triangles) * 2;
+      // where the lids and the lips meet it stays as the cage made it: round the line where the lips touch,
+      // and each eye's corners (kLidEdge, face.h)
+      const std::vector<Transform> rest = Pose::rest(s).world(s, Transform());
+      const Vec3 mouth = mouthMiddle(field, s);
+      std::vector<Vec3> corners;
+      for (const char* e : {"left_eye", "right_eye"})
+        if (const int b = s.find(e); b >= 0) {
+          const Vec3 c = rest[static_cast<size_t>(b)].position;
+          const float out = c.x < 0 ? -1.0f : 1.0f, r = 0.0133f;
+          for (int k : {3, 7}) {
+            const float x = kLidEdge[k][0] * 1e-3f, y = kLidEdge[k][1] * 1e-3f;
+            corners.push_back(c + Vec3(out * x, y, -std::sqrt(std::max(0.0f, r * r - x * x - y * y))));
+          }
+        }
+      auto toSegment = [](Vec3 p, Vec3 a, Vec3 b) {
+        const Vec3 ab = b - a;
+        const float t = std::clamp(dot(p - a, ab) / std::max(lengthSq(ab), 1e-12f), 0.0f, 1.0f);
+        return length(p - (a + ab * t));
+      };
+      const Vec3 lipL = mouth + Vec3(-0.026f, 0, 0.014f), lipR = mouth + Vec3(0.026f, 0, 0.014f);
+      // (not under the hair or a collar: no one sees it)
+      refineOnto(m, field, [&](Vec3 p) {
+        if (p.y <= from) return false;
+        for (const Layer* l : hiding)
+          if (coverField(l->covers, p) < 0.004f) return false;
+        return true;
+      }, [&](Vec3 p) {
+        if (std::min(toSegment(p, lipL, mouth), toSegment(p, mouth, lipR)) < 0.004f) return true;
+        // the lips' lining, rolling in behind them
+        if (std::fabs(p.x) < 0.03f && std::fabs(p.y - mouth.y) < 0.012f && p.z > mouth.z + 0.003f && p.z < mouth.z + 0.04f) return true;
+        for (Vec3 c : corners)
+          if (length(p - c) < 0.004f) return true;
+        return false;
+      }, ro);
+    }
     m.computeTangents();  // on the cage's own unwrap (anim/cage.h)
     parts.push_back({"skin", std::move(m)});
   }
@@ -412,6 +454,14 @@ std::vector<BodyPart> cageBody(const BodySpec& spec, const Skeleton& s, std::str
       m.computeTangents();  // on the cage's own unwrap, as the skin
     }
     parts.push_back({l.name, std::move(m)});
+    if (l.groom.on)
+      if (const int hb = s.find("head"); hb >= 0) {
+        Pulls pl;
+        pl.bone[0] = static_cast<uint16_t>(hb), pl.pull[0] = 1;
+        const Vec3 hc = Pose::rest(s).world(s, Transform())[static_cast<size_t>(hb)].position + Vec3(0, 0.075f, 0);
+        Mesh st = growHair(l.groom, field, [&](Vec3 p) { return coverField(l.covers, p); }, hc, pl);
+        if (st.triangleCount() > 0) parts.push_back({"strands", std::move(st)});
+      }
   }
   return parts;
 }
@@ -966,6 +1016,17 @@ Morph morphTo(const std::vector<BodyPart>& parts, const BodySpec& from, const Bo
     }
     if (out == 0) skinOn = std::move(on), skinMoves = std::move(onMoves);
   }
+  // the hair's clumps go as the nearest point of the cap under them does
+  for (size_t c = 0; c < parts.size(); ++c) {
+    if (parts[c].name != "hair" || parts[c].mesh.positions.empty()) continue;
+    const Nearest near(parts[c].mesh.positions);
+    // (a clump is 16 points in a row, its root first: the whole clump goes as its root does)
+    for (size_t k = 0; k < parts.size(); ++k)
+      if (parts[k].name == "strands")
+        for (size_t i = 0; i < parts[k].mesh.positions.size(); i += kHairPoints)
+          if (const long j = near.find(parts[k].mesh.positions[i], 0.02f); j >= 0)
+            for (size_t q = i; q < std::min(i + kHairPoints, parts[k].mesh.positions.size()); ++q) moves[k][q] = moves[c][static_cast<size_t>(j)];
+  }
   if (!skinOn.empty()) {
     const Nearest near(skinOn);
     for (size_t k = 0; k < parts.size(); ++k)
@@ -1011,7 +1072,7 @@ std::vector<BodyPart> morphed(const std::vector<BodyPart>& parts, const BodySpec
   }
   // each part pressed onto the body faces anew; the brows' cards only moved with the skin, the rest stayed
   for (size_t k = 0; k < out.size(); ++k) {
-    if (out[k].name == "brows") continue;
+    if (out[k].name == "brows" || out[k].name == "strands") continue;
     bool moved = false;
     for (size_t i = 0; i < out[k].mesh.positions.size() && !moved; ++i) moved = out[k].mesh.positions[i] != parts[k].mesh.positions[i];
     if (!moved) continue;

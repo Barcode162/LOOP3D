@@ -51,7 +51,7 @@ struct Material {
   extra : vec4f,     // subsurface, translucency, leaf, ior
   tex : vec4f,       // model picture layers: colour, rough/metal, normal, glow (-1 none)
   tex2 : vec4f,      // alpha cutoff, least roughness
-  coat : vec4f,      // clear coat roughness, specular (0.5: 4% mirror), -, -
+  coat : vec4f,      // clear coat roughness, specular (0.5: 4% mirror), lit as skin, -
   sss : vec4f,       // subsurface colour, -
   // a surface (docs/SURFACES.md): its baked tile and the numbers worked out where drawn
   surf0 : vec4f,     // colour layer (< 0: not a surface), shape layer, tile (m), wander layer (-1 none)

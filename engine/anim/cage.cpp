@@ -139,7 +139,7 @@ void relax(EditMesh& m, const FieldFn& f, float most) {
 }
 
 // ---------------------------------------------------------------- the cage, built
-constexpr float kMouthRow = -37;  // the lips' crease: degrees down from the head's middle at the eyes' height
+constexpr float kMouthRow = -35;  // the lips' crease: degrees down from the head's middle at the eyes' height
 using Ring = std::vector<int>;
 using Weights = std::vector<std::pair<std::string, float>>;
 

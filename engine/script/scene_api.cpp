@@ -397,7 +397,7 @@ std::string keyOf(const char* kind, std::initializer_list<float> v) {
 Value getMaterial(Vm& vm, Thing& t, const std::string& f, bool& found);
 bool setMaterial(Vm& vm, Thing& t, const std::string& f, const Value& v);
 const ThingClass kMaterialClass{"material", getMaterial, setMaterial,
-                                {"name", "color", "roughness", "metal", "glass", "glow", "ior", "clearcoat", "sheen", "subsurface", "translucent", "opacity"}};
+                                {"name", "color", "roughness", "metal", "glass", "glow", "ior", "clearcoat", "sheen", "subsurface", "skin_light", "translucent", "opacity"}};
 Value getShape(Vm& vm, Thing& t, const std::string& f, bool& found);
 bool setShape(Vm& vm, Thing& t, const std::string& f, const Value& v);
 const ThingClass kShapeClass{"shape", getShape, setShape, {"position", "at", "turn", "rotation", "scale", "material", "visible", "name"}};
@@ -459,6 +459,7 @@ bool applyMaterialSetting(Vm& vm, Material& m, const std::string& f, const Value
   else if (f == "sheen") m.sheen = n();
   else if (f == "subsurface") m.subsurface = n();
   else if (f == "subsurface_color") m.subsurfaceColor = c();
+  else if (f == "skin_light") m.skinLight = std::clamp(n(), 0.0f, 1.0f);
   else if (f == "translucent" || f == "translucency") m.translucency = n();
   else if (f == "opacity") m.opacity = n();
   else if (f == "leaf") m.leafShape = v.truthy();

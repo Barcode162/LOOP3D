@@ -125,6 +125,20 @@ anim::BodySpec bodySpecFrom(Vm& vm, const Value& v) {
           if (yesIn(ct, "both", false)) layer.covers.push_back({twinOf(c.a), twinOf(c.b), c.reach});
         }
       }
+      if (Value* gv = lt->find("groom")) {
+        Table* gt = gv->as<Table>();
+        if (!gt) vm.fail(w + "'s groom should be a table: {clumps, top, sides, back, front, width, lift, volume, sweep, fall, wave, seed}");
+        anim::Groom& g = layer.groom;
+        const std::string gw = w + "'s groom";
+        g.on = true;
+        g.clumps = std::clamp(static_cast<int>(numberIn(vm, gt, "clumps", static_cast<float>(g.clumps), gw)), 0, 20000);
+        g.top = numberIn(vm, gt, "top", g.top, gw), g.sides = numberIn(vm, gt, "sides", g.sides, gw);
+        g.back = numberIn(vm, gt, "back", g.back, gw), g.front = numberIn(vm, gt, "front", g.front, gw);
+        g.width = numberIn(vm, gt, "width", g.width, gw), g.lift = numberIn(vm, gt, "lift", g.lift, gw);
+        g.volume = numberIn(vm, gt, "volume", g.volume, gw), g.sweep = numberIn(vm, gt, "sweep", g.sweep, gw);
+        g.fall = numberIn(vm, gt, "fall", g.fall, gw), g.wave = numberIn(vm, gt, "wave", g.wave, gw);
+        g.seed = static_cast<uint32_t>(numberIn(vm, gt, "seed", static_cast<float>(g.seed), gw));
+      }
       if (layer.flesh.empty() && layer.covers.empty()) vm.fail(w + " needs `covers` (or `flesh` of its own)");
       spec.layers.push_back(std::move(layer));
     }
@@ -281,11 +295,11 @@ void registerPeople(Vm& vm) {
     auto wears = [&](const char* field, const char* own, const char* like, Vec3 colour) { return a.get(-1, field) ? material(field, like) : ownMaterial(s, own, like, colour); };
     for (anim::BodyPart& part : parts) {
       int mat;
-      if (part.name == "skin") mat = material("skin", "skin");
+      if (part.name == "skin" || part.name == "ears") mat = material("skin", "skin");
       else if (part.name == "shirt") mat = material("shirt", "fabric");
       else if (part.name == "trousers") mat = wears("trousers", "trousers", "wool", Vec3(0.2f, 0.19f, 0.18f));
       else if (part.name == "shoes") mat = wears("shoes", "shoes", "leather", Vec3(0.14f, 0.09f, 0.06f));
-      else if (part.name == "hair" || part.name == "brows") mat = material("hair", "hair");
+      else if (part.name == "hair" || part.name == "brows" || part.name == "strands") mat = material("hair", "hair");
       else if (part.name == "eyes") mat = ownMaterial(s, "eye", "", Vec3(0.2f, 0.16f, 0.13f), 0.06f);
       // the face's own parts (engine/anim/face.h)
       else if (part.name == "eye_whites") mat = faceMaterial(s, "eye white");

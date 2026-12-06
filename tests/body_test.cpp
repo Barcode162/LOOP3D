@@ -101,9 +101,9 @@ TEST(every_person_is_the_standard_human_with_hands_and_feet_where_they_go) {
   }
   for (int i = 0; i < 60; ++i) st.update(1.0f / 60);
   const Stage::Person& per = st.people[0];
-  // its skin and clothes: skin, shirt, trousers, shoes, hair, brows; and its face's own parts: the eyes' whites,
+  // its skin and clothes: skin, shirt, trousers, shoes, hair and its clumps, brows; and its face's own parts: the ears, the eyes' whites,
   // irises, pupils and corneas, the lashes, teeth, gums and tongue; each bent by its own copy of the bones
-  CHECK(per.body.size() == 14);
+  CHECK(per.body.size() == 16);
   const anim::Skeleton& human = st.skeletons.at("human");
   CHECK(human.bones.size() >= 67);
   CHECK(per.bones.size() == human.bones.size());

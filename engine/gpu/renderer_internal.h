@@ -118,7 +118,7 @@ struct MaterialU {
   Vec4 base, props, emission, pattern, colorB, extra;
   Vec4 tex;   // picture layers: colour, roughness/metal, normal, glow (-1 none)
   Vec4 tex2;  // alpha cutoff, least roughness, -, -
-  Vec4 coat;  // clear coat roughness, specular, -, -
+  Vec4 coat;  // clear coat roughness, specular, lit as skin, -
   Vec4 sss;   // subsurface colour, -
   // a surface (docs/SURFACES.md; order M5): its baked tile and the numbers the
   // shader works out where it is drawn (steps 4 to 7). surf0.x < 0: not a surface.

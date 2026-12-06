@@ -50,6 +50,10 @@ struct Material {
   float subsurface = 0;       // light that soaks in and comes out softened (skin, wax, marble)
   Vec3 subsurfaceColor{1, 0.4f, 0.25f};
   float clearcoat = 0, clearcoatRoughness = 0.04f;
+  // lit as skin (0 to 1; docs/HUMAN.md part 5): the shine in two lobes, a tighter one and a broader one
+  // (the skin's oil and its fine roughness), and the light that soaks in reaching round past the shadow's
+  // edge in the subsurface colour (red first), as it does on a face
+  float skinLight = 0;
   float sheen = 0;            // cloth and velvet rim
   float translucency = 0;     // thin sheets: leaves, paper, lampshades
   Vec3 emission{0};           // nits (cd/m²)

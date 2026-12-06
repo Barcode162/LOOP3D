@@ -1,10 +1,11 @@
 # The person: the standard human every project's people are. One smooth skin over the standard skeleton,
-# a face (eyes that blink, lashes, brows, teeth behind lips that part), hands with fingers, and a shirt,
-# trousers, shoes and hair worn over it; each in a shape of their own (`shape`: weight, muscle, jaw, chin,
-# cheeks, nose, lips, brow, ears, each from -1 to 1).
-# What to look at: no joins anywhere (the shoulder, the elbow, the hip are one surface); the shirt's hem and
-# sleeves sitting just off the skin; the fingers; three bodies, one heavier and stronger, one slighter; one
-# walking past, bending as they go.
+# lit as skin (blotches, pores, two shines, light under it), a face built on its bones (brow, cheekbones, jaw,
+# chin, a nose, ears; eyes that blink, lashes, brows, teeth behind lips that part), hands with fingers, hair
+# grown clump by clump and combed back, and a shirt, trousers and shoes worn over it; each in a shape of their
+# own (`shape`: weight, muscle, jaw, chin, cheeks, nose, lips, brow, ears, each from -1 to 1).
+# What to look at: the faces (the jaw's line, the nose, the ears), the hair's shine; no joins anywhere (the
+# shoulder, the elbow, the hip are one surface); the shirt's hem and sleeves sitting just off the skin; the
+# fingers; three bodies, one heavier and stronger, one slighter; one walking past, bending as they go.
 title "The person"
 mode "game"
 

@@ -43,7 +43,7 @@ void GpuRenderer::sync(const Scene& scene, bool geometryChanged, bool skyChanged
     if (m.pattern.kind == Pattern::Kind::kImage) u.pattern.x = 0;
     u.colorB = {m.pattern.colorB, m.pattern.roughnessVariation};
     u.extra = {m.subsurface, m.translucency, m.leafShape ? 1.0f : 0.0f, m.ior};
-    u.coat = {m.clearcoatRoughness, m.specular, 0, 0};
+    u.coat = {m.clearcoatRoughness, m.specular, m.skinLight, 0};
     u.sss = {m.subsurfaceColor, 0};
     if (m.surface >= 0 && m.surface < static_cast<int>(scene.surfaces.size()) && m.surface < static_cast<int>(surfLayer_.size()) && surfLayer_[m.surface] >= 0)
       surfaceNumbers(scene.surfaces[m.surface], surfLayer_[m.surface], wanderLayer_, m.surface < static_cast<int>(surfDetail_.size()) ? surfDetail_[m.surface] : -1, u);

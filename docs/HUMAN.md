@@ -78,8 +78,17 @@ Sources: [High Poly Head use](https://forums.nexusmods.com/topic/11497688-how-to
    teeth an arch (incisors to molars, the upper with the head, the lower with the jaw), the gums, and the
    tongue on its two bones, back to the throat; nothing inside ever shows through the skin. `person` takes
    `eyes:` (the irises' colour), `mouth:` (0 shut, 1 wide) and `blinks: no`; a runner's mouth opens a little
-   with the effort (`face_test`). Left for later: the face is still a mannequin's, the nose's base is odd and
-   the lids bulge in a pale ring (a sculpt pass, with part 5).
+   with the effort (`face_test`).
+   *The face rebuilt (2026-12-06, "make sure we aren't keeping the character with that face"):* the head's
+   sculpt is now its anatomy, piece by piece (`human_body.loop`): the cranium, the brow ridges and the bridge
+   between them, cheekbones and the arches back to the ears, the upper jaw's arch, soft cheeks, a lower jaw with
+   its corner (gonion) and ramus, a chin, the neck's two long muscles to the collarbones; a nose of a bridge,
+   walls, a tip, wings and the column under it; a philtrum and lips meeting on a real crease. Where the sculpt
+   has detail the skin is refined onto it (`geometry/refine.h`: an edge whose middle lies off the sculpt is
+   split and pressed on, a triangle split on its longest edge so none gets thin; the two sides mirror images;
+   the lips' line and the eyes' corners kept as the cage placed them). The ears are their own mesh, made from a
+   field of their parts (rim, the groove inside it, the Y-shaped ridge, the bowl, the flap in front, the lobe)
+   and mirrored. The upper lid now rests over the top of the iris. Left: the `ears` slider does nothing yet.
 5. **The skin:** colour variation, pores and fine wrinkles made from a recipe (no image files), two shine lobes,
    light under the skin; live from every lamp. *Found while starting it (2026-12-05):* a surface recipe needs
    a place on the skin that bends with it. The skin's uv (`finish`, `anim/body.cpp`) is one cylinder round
@@ -102,8 +111,22 @@ Sources: [High Poly Head use](https://forums.nexusmods.com/topic/11497688-how-to
    84%), the islands apart, no seam on the front of the face, 0.08% of the sheet folded (tiny folds at the
    thumbs' roots and under the chin; a later step can rid them). 39 ms when a person is made. To see:
    `projects/samples/skin_map.loop`, a person in a 5 cm checkerboard skin and shirt.
+   *Steps 2 to 4, first version (2026-12-06):* the `skin` surface in the library (`library/surfaces/skin.loop`)
+   on the map: large blotches of warmer and cooler, fine freckle speckle, and pores (a 0.35 mm bump on a 4 cm
+   tile); it is every person's skin unless a scene says otherwise. A surface with `skin_light: 1` is lit as skin
+   in the live renderer and the film alike: two shines (a sharper one, and a broader one at 15%, as oil over
+   skin) and the light under the skin wrapping past the shadow's edge, red furthest (each colour's light
+   spread so its total stays the same: `hair_test` checks no light is gained). The film keeps its true light
+   under the skin as well.
 6. **Hair:** cards grown along the scalp from a groom recipe, hair shading, sway.
-7. **Clothes:** shirt, trousers and shoes made for the base body, with folds.
+   *First version (2026-12-06):* the hair layer takes a `groom` (`anim/hair.h`): about 2,000 clumps rooted
+   over the scalp where the layer covers it, thinning at the hairline, each grown in seven steps combed back
+   over the top and down at the sides and nape, sagging a little, each at its own height over the scalp so they
+   lie in layers with volume; each a ribbon tapering to its tip, its facing turned 40 degrees each way across
+   its width so a lamp lights a band across the hair. The layer's thin cap stays under them. They go with the
+   head and follow the shape sliders. Left: sway, and a hair shine of its own.
+7. **Clothes:** shirt, trousers and shoes made for the base body, with folds. Seen while making part 6: the
+   tee pinches into a tear at the front of each armpit as the arms come down, and the shoes are blobs.
 8. **Moves to show it:** a scene of the person doing a few things.
 9. **The balance body:** the ragdoll always present, muscles pulling to the pose, and a balance brain: step to
    catch itself, brace, grab what is near, protect the head, get up; feet that land with weight.

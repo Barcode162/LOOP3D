@@ -4,9 +4,12 @@
 #include <cmath>
 #include <map>
 
+#include "engine/geometry/field.h"
+#include "engine/geometry/simplify.h"
+
 namespace loop::anim {
 
-const float kLidEdge[8][2] = {{-6.5f, -3.3f}, {0, -4.6f}, {6.5f, -3.5f}, {11, 0.8f}, {6.5f, 4.6f}, {0, 5.6f}, {-6.5f, 4.4f}, {-10.5f, -0.3f}};
+const float kLidEdge[8][2] = {{-6.5f, -3.7f}, {0, -5.1f}, {6.5f, -4.0f}, {11.3f, 1.1f}, {6.5f, 3.9f}, {0, 4.6f}, {-6.5f, 3.7f}, {-10.5f, -0.4f}};
 const float kLidFold[8][2] = {{-8.5f, -7}, {0, -8.5f}, {8.5f, -7}, {13.8f, 1}, {8.5f, 9.5f}, {0, 11}, {-8.5f, 9}, {-13.6f, 0.4f}};
 const int kLidOf[8] = {-1, -1, -1, 0, 1, 1, 1, 0};
 
@@ -345,6 +348,103 @@ void makeBrows(Maker& mk, const FieldFn& field, std::vector<BodyPart>& parts) {
   parts.push_back({"brows", std::move(m)});
 }
 
+// ---------------------------------------------------------------- the ears
+// Each ear as a modeller makes one, its own piece set into the side of the head: a shell about 6 cm tall and
+// 3 cm wide, cupped forward, leaning back 15 degrees and standing 25 degrees out from the head. On its front:
+// the rim (the helix) rolled forward round the top and the back, the groove inside it, the Y-shaped ridge
+// inside that (the antihelix), the deep bowl in front of the canal (the concha), the little flap over the
+// canal (the tragus) and its twin below (the antitragus), and the soft, thicker lobe. Made as a shape of
+// distances (the shell between a back and a relieved front, rounded at its edge) and cut into triangles.
+float smin(float a, float b, float k) {
+  const float h = std::max(k - std::fabs(a - b), 0.0f) / k;
+  return std::min(a, b) - h * h * k * 0.25f;
+}
+float smax(float a, float b, float k) { return -smin(-a, -b, k); }
+float bump(float d, float centre, float half) {
+  const float t = std::clamp(1 - std::fabs(d - centre) / half, 0.0f, 1.0f);
+  return t * t * (3 - 2 * t);
+}
+float toSegment(float u, float v, float au, float av, float bu, float bv) {
+  const float du = bu - au, dv = bv - av, l2 = du * du + dv * dv;
+  const float t = l2 > 0 ? std::clamp(((u - au) * du + (v - av) * dv) / l2, 0.0f, 1.0f) : 0.0f;
+  return std::hypot(u - au - du * t, v - av - dv * t);
+}
+// how far inside the ear's outline (u back, v up, millimetres from the root in front of the canal): the
+// helix's oval and the lobe below it, melted; negative outside
+float earOutline(float u, float v) {
+  const float e = (1 - std::sqrt((u - 14) * (u - 14) / (15.0f * 15.0f) + (v - 8) * (v - 8) / (25.5f * 25.5f))) * 13.0f;
+  const float lobe = 8.5f - std::hypot((u - 11) * 1.05f, v + 16.5f);
+  return -smin(-e, -lobe, 4.0f);
+}
+// the ear's shape of distances at (u, v, w) millimetres (w out of its front); below 0 inside
+float earShape(float u, float v, float w) {
+  const float in = earOutline(u, v);
+  const float lobe = smoothstep(-9.0f, -17.0f, v);
+  // cupped forward: the rim stands further out than the bowl
+  const float cup = 2.6f * std::clamp((std::hypot((u - 9) / 14.0f, (v - 3) / 22.0f)), 0.0f, 1.3f) - 0.6f;
+  float back = cup - 1.25f - 1.1f * lobe, front = cup + 1.25f + 0.9f * lobe;
+  // the rim and the groove inside it (round the top and the back, not over the lobe)
+  const float rimOn = (1 - lobe) * smoothstep(1.0f, 6.0f, u + 0.25f * v);
+  front += rimOn * (2.5f * bump(in, 2.0f, 2.4f) - 1.1f * bump(in, 5.8f, 2.0f));
+  back -= rimOn * 0.6f * bump(in, 2.0f, 2.4f);
+  // the antihelix: a ridge up the middle that forks under the rim
+  float ridge = std::min({toSegment(u, v, 11, -9, 17, 2), toSegment(u, v, 17, 2, 18.5f, 13), toSegment(u, v, 18.5f, 13, 12, 21),
+                          toSegment(u, v, 18.5f, 13, 22, 20)});
+  front += 1.9f * bump(ridge, 0, 2.6f) * (1 - lobe);
+  // the bowl in front of the canal, deep, its floor near the head
+  const float bowl = std::hypot((u - 8.5f) / 6.5f, (v - 0.5f) / 8.5f);
+  const float deep = bump(bowl, 0, 1.0f);
+  front -= 2.6f * deep, back -= 1.4f * deep;
+  // the tragus over the canal, the antitragus below the bowl
+  front += 2.8f * bump(std::hypot(u - 1.0f, v + 1.5f), 0, 4.0f) + 1.6f * bump(std::hypot(u - 9.5f, v + 9.5f), 0, 3.0f);
+  const float thick = smax(back - w, w - front, 0.8f);
+  return smax(-in, thick, 1.4f);
+}
+
+void makeEars(Maker& mk, std::vector<BodyPart>& parts) {
+  const Vec3 eye = mk.start("left_eye"), head = mk.start("head");
+  if (!mk.why.empty()) return;
+  // the root of the ear, in front of the canal, a little into the side of the head
+  const Vec3 o(-0.056f, eye.y - 0.022f, head.z + 0.01f);
+  const float lean = 15 * kPi / 180, stand = 25 * kPi / 180;
+  const Vec3 back(0, 0, 1), out(-1, 0, 0), up(0, 1, 0);
+  const Vec3 v = normalize(up * std::cos(lean) + back * std::sin(lean));
+  const Vec3 u0 = normalize(back * std::cos(lean) - up * std::sin(lean));
+  const Vec3 u = normalize(u0 * std::cos(stand) + out * std::sin(stand));
+  Vec3 w = normalize(cross(u, v));
+  if (w.x > 0) w = -w;
+  auto field = [&](Vec3 p) {
+    const Vec3 d = (p - o) * 1000.0f;
+    return earShape(dot(d, u), dot(d, v), dot(d, w)) * 0.001f;
+  };
+  AABB box;
+  for (float a : {-6.0f, 34.0f})
+    for (float b : {-30.0f, 37.0f})
+      for (float c : {-8.0f, 9.0f}) box.grow(o + (u * a + v * b + w * c) * 0.001f);
+  FieldOptions fo;
+  fo.cell = 0.00055f, fo.steepest = 1.6f;
+  Mesh m = meshField(field, box, fo);
+  if (m.triangleCount() == 0) return;
+  // fewer triangles where the shell is plain (never more than a tenth of a millimetre off)
+  SimplifyResult r = simplify(m.positions, m.indices, 2200, {}, 0.0001f);
+  std::vector<int> map(m.positions.size(), -1);
+  Mesh e;
+  const Pulls pl = mk.pulls({{"head", 1}});
+  for (uint32_t& i : r.indices) {
+    if (map[i] < 0) {
+      const Vec3 p = m.positions[i];
+      // the skin's map: the ear's own plane, a metre a unit, set apart from the body's islands
+      map[i] = static_cast<int>(Maker::point(e, p, m.normals[i], Vec2(dot(p - o, u) + 6.0f, dot(p - o, v) + 6.0f), pl));
+    }
+    i = static_cast<uint32_t>(map[i]);
+  }
+  e.indices = std::move(r.indices);
+  e.computeTangents();
+  mk.mirror(e);
+  e.computeTangents();
+  parts.push_back({"ears", std::move(e)});
+}
+
 // ---------------------------------------------------------------- the teeth, the gums, the tongue
 struct Tooth {
   float wide, tall, thick;  // along the arch, from its biting edge to its neck, from its face to its back (mm)
@@ -579,6 +679,7 @@ std::vector<BodyPart> makeFace(const Skeleton& s, const FieldFn& field, const Fa
   makeEyes(mk, f, parts);
   makeLashes(mk, f, parts);
   makeBrows(mk, field, parts);
+  makeEars(mk, parts);
   makeMouth(mk, field, parts);
   if (why) *why = mk.why;
   if (!mk.why.empty()) return {};

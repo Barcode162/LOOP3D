@@ -176,7 +176,7 @@ TEST(the_persons_skin_has_its_own_map_laid_flat_like_a_modellers) {
     const Vec3 q = skin.positions[first], n = skin.normals[first];
     for (uint32_t v : vs) oneShade = oneShade && skin.normals[v].x == n.x && skin.normals[v].y == n.y && skin.normals[v].z == n.z;
     // the face, from the chin to the brow, in front: none but where the lips meet (the mouth's lining begins)
-    if (q.y > 1.5f && q.z < -0.05f && n.z < -0.6f && std::fabs(q.x) < 0.07f && !(std::fabs(q.x) < 0.03f && q.y > 1.57f && q.y < 1.595f)) {
+    if (q.y > 1.5f && q.z < -0.05f && n.z < -0.6f && std::fabs(q.x) < 0.07f && !(std::fabs(q.x) < 0.03f && q.y > 1.56f && q.y < 1.585f)) {
       ++onTheFace;
     }
     // the upper arms (between shoulder and elbow): the seam runs on the side toward the body

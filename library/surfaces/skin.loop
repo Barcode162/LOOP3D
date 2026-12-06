@@ -1,0 +1,26 @@
+# skin · living human skin from a recipe, no pictures: its colour wandering in soft blotches (redder, paler),
+# a few freckle-sized flecks, pores and fine roughness close up, the shine in two lobes (the skin's oil and its
+# own fine roughness), and the light that soaks in reddening the shadow's edge. On a person it lies on the
+# skin's own map (the unwrap the cage makes), so it bends with them and never slides.
+#
+# kind: surface
+# place: test_ball("skin", AT)
+# tags: skin, person, human, character, organic
+# size: hand
+# seeds: 1 to 4
+# credit: J Production, made in Loop3D. Colours after measured skin reflectance (Donner and Jensen 2006: light to medium skin)
+# licence: our own work, free for every J Production project
+# from: H5B, a real human part 5 step 2 (2026-12-06)
+
+let blotch = 3 cm       # where the skin is redder or paler
+let fleck = 1.6 mm      # a freckle, a tiny mole
+let pore = 0.35 mm      # a pore, close up only
+
+to skin(seed: 1)
+  return surface("skin", seed: seed, tile: 0.25 m, project: "uv",
+    subsurface: 0.7, subsurface_color: rgb(1, 0.4, 0.3), skin_light: 1,
+    base: {color: rgb(0.77, 0.60, 0.52), color2: rgb(0.76, 0.55, 0.50), roughness: 0.6, roughness2: 0.68,
+           pattern: "noise", size: blotch, contrast: 0.7},
+    coat: {color: rgb(0.60, 0.40, 0.31), roughness: 0.5, cover: 0.025, pattern: "speckle", size: fleck},
+    vary: {large: 0.12 m, amount: 0.06, tint: rgb(0.86, 0.56, 0.52)},
+    detail: {pattern: "pores", size: pore, bump: 0.025 mm, tile: 4 cm})

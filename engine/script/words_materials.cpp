@@ -281,7 +281,7 @@ void registerMaterials(Vm& vm) {
     r.name = name;
     Material m;
     static const std::vector<std::string> layers = {"base", "vary", "coat", "coat2", "wear", "dirt", "detail"};
-    static const std::vector<std::string> beside = {"tile", "project", "space", "along", "seed", "sheen", "clearcoat", "subsurface", "subsurface_color", "translucent", "ior"};
+    static const std::vector<std::string> beside = {"tile", "project", "space", "along", "seed", "sheen", "clearcoat", "subsurface", "subsurface_color", "skin_light", "translucent", "ior"};
     std::vector<std::string> all = join(join({"name"}, layers), beside);
     bool coatFacing[2] = {false, false}, tintGiven = false;
     for (auto& [k, v] : a.named) {

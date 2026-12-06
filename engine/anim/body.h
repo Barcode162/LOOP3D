@@ -19,6 +19,7 @@
 #include <vector>
 
 #include "engine/anim/anim.h"
+#include "engine/anim/hair.h"
 #include "engine/anim/reach.h"
 #include "engine/geometry/mesh.h"
 
@@ -55,6 +56,7 @@ struct Layer {
   int triangles = 3000;   // at most: fewer where that would move its surface more than a third of a cell
   float cell = 0;         // its grid (0: twice the skin's)
   bool hides = true;
+  Groom groom;            // the hair's clumps grown over it (anim/hair.h), as the part "strands"
 };
 struct BodySpec {
   std::vector<Flesh> flesh;
