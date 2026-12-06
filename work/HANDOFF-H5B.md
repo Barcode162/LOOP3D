@@ -25,8 +25,10 @@ another full Claude account so that it can take over and keep working from there
   section); the skin refined onto it where it has detail (`engine/geometry/refine.h`, new; used in
   `engine/anim/body.cpp` after the cage is smoothed, above the neck); ears as their own mesh made from a field
   (`makeEars`, `engine/anim/face.cpp`); upper lid over the iris (`kLidEdge`); the cage's mouth row moved to the
-  lips' crease (`kMouthRow = -35`, `engine/anim/cage.cpp`). Still a bit mannequin-like: the brows are heavy
-  cards, the eyes could sit deeper, the lips are simple.
+  lips' crease (`kMouthRow = -35`, `engine/anim/cage.cpp`). Not finished; from the last three-view render
+  (2026-12-06): the sides of the face are too puffy (the soft cheek and masseter masses stand out past the jaw
+  line), the lips are small and simple, the eyes sit a little wide and shallow, the brows are heavy cards, the
+  ears read flat. A sculpt pass on those pieces of `human_body.loop` is the first thing to do.
 - **Skin (part 5 steps 2 to 4): first version done.** `library/surfaces/skin.loop` (blotches, speckle, pores on
   the unwrap) is every person's skin. `skin_light: 1` on a surface lights it as skin: two GGX lobes (0.75x and
   1.3x roughness, the broad one 15%) and per-colour wrapped diffuse (light under the skin) in the live shader
