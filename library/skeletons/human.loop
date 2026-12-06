@@ -21,7 +21,7 @@ let human_palm = vec(0.7071, -0.7071, 0)
 let human_front = vec(0, 0, -1)
 
 # the left arm's joints
-let human_shoulder = vec(-0.185, 1.43, 0)
+let human_shoulder = vec(-0.185, 1.41, 0)
 let human_elbow = human_shoulder + human_arm * 0.32
 let human_wrist = human_elbow + normalize(human_arm + human_front * 0.06) * 0.26
 let human_knuckles = human_wrist + human_arm * 0.085
@@ -66,7 +66,7 @@ skeleton "human"
 
   # ---- the left arm (the right is its twin)
   # the collar lifts 45, drops 10, and swings 30 forward and back
-  bone "left_collar", parent: "upper_chest", from: vec(-0.02, 1.42, -0.03), to: human_shoulder, bends: vec(0, 1, 0), bend: [-10 deg, 45 deg], side: [-30 deg, 30 deg]
+  bone "left_collar", parent: "upper_chest", from: vec(-0.02, 1.405, -0.03), to: human_shoulder, bends: vec(0, 1, 0), bend: [-10 deg, 45 deg], side: [-30 deg, 30 deg]
   # the upper arm, from 45 degrees out: a positive bend swings it forward, a positive side lifts it, a positive twist turns it in
   bone "left_upper_arm", parent: "left_collar", from: human_shoulder, to: human_elbow, bends: human_front, bend: [-60 deg, 135 deg], side: [-60 deg, 135 deg], twist: [-90 deg, 70 deg]
   # the elbow is a hinge: 150 degrees, a little past straight; the twist turns the palm (rest is palm down, so nearly all of it is the other way: palm up)

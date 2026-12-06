@@ -5,7 +5,7 @@
 title "The measuring wall"
 mode "game"
 
-let stature = 1.765
+let stature = 1.756
 let head = stature * 0.130
 let ink = material(color: rgb(0.08, 0.08, 0.09), roughness: 0.9)
 let mark = material(color: rgb(0.85, 0.22, 0.04), roughness: 0.5)

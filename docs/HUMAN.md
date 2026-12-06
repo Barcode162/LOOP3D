@@ -51,6 +51,12 @@ Sources: [High Poly Head use](https://forums.nexusmods.com/topic/11497688-how-to
    1.5 cm short. The plan from here (the owner's order): our own skull with the face laid over it at measured
    flesh depths; the body from measurements (age, sex, height, build) with a real spine's curve; ten people of
    different bodies and ancestries on the one base, measured on the wall.
+   **The frame** *(2026-12-06, the same day)*: all 19 brought within reach and held. The pelvis made a rounder
+   mass that ends where a real crotch is (it hung 11 cm low, and the inner thighs no longer melt together), the
+   seat moved back and down and the waist forward (the small of the back now stands 3.4 cm off the wall: the S
+   of the spine shows from the side), the chest 2 cm deeper, the shoulder joint 2 cm lower in the skeleton
+   (`human_shoulder` 1.41; the arm, hand and sleeve moved with it), the skull a little shorter (crown 1.756,
+   7.4 heads), the foot 1.3 cm longer. The chin finder now takes the neck's front where it is furthest back.
 
 1. **The base** *(done 2026-12-04; the owner chose our own, nothing copied, no credit owed)*: the skin is a
    cage of four-sided faces in rings (`anim/cage.h`), written from scratch: rings round the trunk (20 points),

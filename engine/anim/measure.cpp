@@ -73,12 +73,15 @@ Proportions measureBody(const Mesh& skin, const Skeleton& s) {
   };
   const std::vector<Vec3> side = profile(skin);
 
-  // the head: crown to the chin's underside (menton). The chin is the lowest point of the face's middle that
-  // stands well ahead of the neck's front.
-  const float neckFront = frontIn(side, H * 0.80f, H * 0.81f);
+  // the head: crown to the chin's underside (menton). The neck's front is where the side view's front is
+  // furthest back between the chest and the chin; the chin is the lowest point above it that stands well
+  // ahead of it.
+  float neckFront = -kNone, neckY = H * 0.85f;
+  for (float y = H * 0.80f; y < H * 0.89f; y += 0.004f)
+    if (const float f = frontIn(side, y, y + 0.004f); f < kNone && f > neckFront) neckFront = f, neckY = y;
   float menton = kNone;
   for (Vec3 p : side)
-    if (p.y > H * 0.80f && p.y < H * 0.93f && p.z < neckFront - 0.025f) menton = std::min(menton, p.y);
+    if (p.y > neckY && p.y < H * 0.93f && p.z < neckFront - 0.025f) menton = std::min(menton, p.y);
   add("head", "crown to chin (7.7 heads tall)", H - menton, 0.130f, 0.006f);
   const Vec3 eye = joint("left_eye");
   add("eyes", "floor to the eyes", eye.y, 0.936f, 0.006f);

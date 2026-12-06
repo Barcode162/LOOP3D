@@ -1,7 +1,7 @@
 // The measuring wall (docs/HUMAN.md, part 0): the standard person measured as an artist and an anthropometrist
 // would, each length a share of height beside a real adult's. The measurer is checked on a body whose sizes
 // are known; the standard person's whole table is printed once, and every measure already right is held, so
-// it can't drift off again. A goal that brings a measure in adds it to `held`.
+// it can't drift off again.
 #include <cmath>
 #include <cstdio>
 #include <string>
@@ -66,10 +66,9 @@ TEST(the_standard_person_measured_against_real_adults) {
   for (const anim::Measure& m : p.items) in += m.within();
   std::printf("\n  the measuring wall: %d of %zu measures within reach of a real adult's (stature %.3f m)\n%s", in, p.items.size(), p.stature,
               anim::proportionReport(p).c_str());
-  // the measures already right, held there
-  for (const char* name : {"eyes_in_head", "head_length", "head_breadth", "chest_breadth", "waist_breadth", "waist_depth", "upper_arm", "forearm",
-                           "hand", "thigh", "shin"}) {
-    const anim::Measure* m = p.find(name);
-    CHECK(m && m->within());
+  // every measure, held within a real adult's reach (the frame, 2026-12-06: all 19 brought in)
+  for (const anim::Measure& m : p.items) {
+    if (!m.within()) std::printf("  off: %s\n", m.name.c_str());
+    CHECK(m.within());
   }
 }
