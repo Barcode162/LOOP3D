@@ -6,15 +6,23 @@
 #include <cmath>
 #include <deque>
 #include <map>
+#include <tuple>
 #include <utility>
 
 #include "engine/anim/skeleton.h"
+#include "engine/geometry/unwrap.h"
 
 namespace loop::anim {
 
 namespace {
 constexpr float kDeg = kPi / 180;
 constexpr float kTurn = 2 * kPi;
+// The islands the skin is unwrapped in (geometry/unwrap.h), as a modeller cuts a character: the trunk opened down
+// the back; the neck, opened down the back; the head, from under the jaw and the nape up, opened from the crown
+// down the back of the head; the mouth's lining, its roof and its floor; and each leg with its foot, arm, and
+// hand, the back of the hand apart from the palm. The middle's, and the left side's; the right's are 10 more.
+enum Part : int { kTrunk = 0, kHead = 1, kMouth = 2, kNeck = 3, kLeg = 4, kArm = 5, kHand = 6, kHandBack = 7 };
+constexpr int kRightSide = 10;
 }  // namespace
 
 // ---------------------------------------------------------------- onto the sculpt
@@ -161,6 +169,8 @@ class Builder {
   };
   std::vector<Pt> pts;
   std::vector<std::vector<int>> faces;
+  std::vector<int> partOf;               // each face's island (Part)
+  std::map<int, UnwrapIsland> unwraps;   // how each island of the left side and the middle is opened
   std::string why;
 
   void build();
@@ -207,8 +217,16 @@ class Builder {
   int cast(Vec3 o, Vec3 d, const Weights& w, bool centre = false, float xMost = kInf) {
     return add(castOut(f_, o, d, 0.4f, xMost), w, centre);
   }
-  void quad(int a, int b, int c, int d) { faces.push_back({a, b, c, d}); }
-  void tri(int a, int b, int c) { faces.push_back({a, b, c}); }
+  void quad(int a, int b, int c, int d) { faces.push_back({a, b, c, d}), partOf.push_back(part_); }
+  void tri(int a, int b, int c) { faces.push_back({a, b, c}), partOf.push_back(part_); }
+  int part_ = kTrunk;  // the island the faces being made are in
+  // of a ring, the point farthest along `way`: where a seam ends at a limb's tip
+  int farthest(const Ring& r, Vec3 way) const {
+    int best = r[0];
+    for (int p : r)
+      if (dot(pts[static_cast<size_t>(p)].pos, way) > dot(pts[static_cast<size_t>(best)].pos, way)) best = p;
+    return best;
+  }
 
   // a frame round a way: u from `up`, v so that u, v, way turn right-handed
   static void frame(Vec3 way, Vec3 up, Vec3& u, Vec3& v) {
@@ -368,6 +386,7 @@ void Builder::build() {
 
   // ---- the left leg: from the bottom of the trunk and the crotch, rings of 12 down to the ankle, then the foot
   {
+    part_ = kLeg;
     const int crotch = cast({0, Hp.y - 0.03f, 0.005f}, {0, -1, 0}, {{"hips", 0.5f}, {"left_thigh_twist", 0.25f}, {"right_thigh_twist", 0.25f}}, true);
     Ring root{crotch};
     for (int j = 0; j <= 10; ++j) root.push_back(T[0][j]);
@@ -395,6 +414,10 @@ void Builder::build() {
     };
     const std::vector<Ring> rings = limb(root, Vec3(Hp.x, rows[0].y, 0), leg, front, 0.34f, lx);
     cap(rings.back());
+    // opened from the hip down the inside of the leg and the foot to the big toe
+    UnwrapIsland& u = unwraps[kLeg];
+    u.hide = normalize(cross(ta, front));
+    u.tips = {static_cast<uint32_t>(farthest(rings.back(), u.hide))};
   }
 
   // ---- the left arm: rings of 10 from the shoulder's opening to the wrist
@@ -402,6 +425,10 @@ void Builder::build() {
   const float lu = length(E - S), lf = length(Wr - E);
   Ring wrist;
   {
+    // opened from the armpit down the inside of the arm to the wrist
+    part_ = kArm;
+    unwraps[kArm].hide = normalize(cross(ua, front));
+    unwraps[kArm].joinOpenings = true;
     const Ring root{T[6][4], T[6][5], T[6][6], T[7][6], T[8][6], T[9][6], T[9][5], T[9][4], T[8][4], T[7][4]};
     const std::vector<Station> arm = {
         {S + ua * (lu * 0.22f), ua, {{"left_upper_arm_twist", 0.85f}, {"left_collar", 0.15f}}},
@@ -464,6 +491,7 @@ void Builder::build() {
     const Ring h1{b1[0], b1[1], b1[2], b1[3], b1[4], p1[4], p1[3], p1[2], p1[1], p1[0]};
     const Ring h2{b2[0], b2[1], b2[2], b2[3], b2[4], p2[4], p2[3], p2[2], p2[1], p2[0]};
     const Vec3 c1 = Wr + ha * (0.45f * along[2]), c2 = Wr + ha * along[2];
+    part_ = kHand;
     const size_t thumbFrom = faces.size();
     join(wrist, Wr, h1, c1, ha, backOf);
     const size_t thumbTo = faces.size();
@@ -499,6 +527,7 @@ void Builder::build() {
       }
       const Ring root = faces[best];
       faces.erase(faces.begin() + static_cast<long>(best));
+      partOf.erase(partOf.begin() + static_cast<long>(best));
       Vec3 c(0);
       for (int p : root) c += pts[static_cast<size_t>(p)].pos * 0.25f;
       const Vec3 d1 = normalize(t2 - t1), d2 = normalize(t3 - t2), d3 = normalize(tt - t3);
@@ -511,6 +540,27 @@ void Builder::build() {
           {lerp(t3, tt, 0.82f), d3, {{"left_thumb_3", 1}}},
       };
       cap(limb(root, c, st, backOf, 0.5f, lx).back());
+    }
+    // unwrapped in two halves, as a modeller cuts a hand: the back of the hand and the fingers' backs apart from
+    // the palm and the fingers' undersides, so each half lies flat with its fingers side by side
+    {
+      // which way each face lies from the nearest bone of the hand
+      std::vector<std::pair<Vec3, Vec3>> bones{{Wr, Ht}};
+      for (const char* n : {"left_index", "left_middle", "left_ring", "left_little"})
+        for (const char* k : {"_0", "_1", "_2", "_3"}) bones.push_back({start(std::string(n) + k), tip(std::string(n) + k)});
+      for (const char* k : {"left_thumb_1", "left_thumb_2", "left_thumb_3"}) bones.push_back({start(k), tip(k)});
+      for (size_t f = thumbFrom; f < faces.size(); ++f) {
+        Vec3 c(0);
+        for (int p : faces[f]) c += pts[static_cast<size_t>(p)].pos * (1.0f / static_cast<float>(faces[f].size()));
+        Vec3 out(0);
+        float least = kInf;
+        for (const auto& [a, b] : bones) {
+          const Vec3 ab = b - a;
+          const float t = std::clamp(dot(c - a, ab) / std::max(1e-10f, lengthSq(ab)), 0.0f, 1.0f);
+          if (const float d = length(c - (a + ab * t)); d < least) least = d, out = c - (a + ab * t);
+        }
+        if (dot(normalize(out), backOf) > 0.3f) partOf[f] = kHandBack;
+      }
     }
   }
 
@@ -543,8 +593,21 @@ void Builder::build() {
     const bool centre = j == 0 || j == 10;
     Tm[j] = cast(o, guess - o, centre ? Weights{{"upper_chest", 0.7f}, {"neck", 0.3f}} : Weights{{"left_collar", c}, {"upper_chest", (1 - c) * 0.75f}, {"neck", (1 - c) * 0.25f}}, centre);
   }
+  part_ = kTrunk;
   for (int j = 0; j < 10; ++j) quad(T[9][j], T[9][j + 1], Tm[j + 1], Tm[j]);
   for (int i = 0; i < 5; ++i) tri(Tm[2 * i], Tm[2 * i + 1], N0[i]), quad(Tm[2 * i + 1], Tm[2 * i + 2], N0[i + 1], N0[i]);
+  {
+    // the trunk opened down the middle of the back, from the hips to the neck; the arms' openings stay holes
+    UnwrapIsland& u = unwraps[kTrunk];
+    u.hide = -front;
+    for (int k = 0; k < 9; ++k) u.cuts.push_back({static_cast<uint32_t>(T[k][10]), static_cast<uint32_t>(T[k + 1][10])});
+    u.cuts.push_back({static_cast<uint32_t>(T[9][10]), static_cast<uint32_t>(Tm[10])});
+    u.cuts.push_back({static_cast<uint32_t>(Tm[10]), static_cast<uint32_t>(N0[5])});
+  }
+  // the neck, a tube opened down the back from the trunk's seam
+  part_ = kNeck;
+  unwraps[kNeck].hide = -front;
+  unwraps[kNeck].joinOpenings = true;
   for (int i = 0; i < 5; ++i) quad(N0[i], N0[i + 1], N1[i + 1], N1[i]), quad(N1[i], N1[i + 1], N2[i + 1], N2[i]);
 
   // ---- the head: rows round it (11 columns from the face's middle round the left to the back's), from the jaw
@@ -582,6 +645,7 @@ void Builder::build() {
       G[r][c] = cast(hc, headDir(r, c), headW(r, c), c == 0 || c == 10);
     }
   for (int i = 0; i < 5; ++i) tri(N2[i], G[0][2 * i + 1], G[0][2 * i]), quad(N2[i], N2[i + 1], G[0][2 * i + 2], G[0][2 * i + 1]);
+  part_ = kHead;
   for (int r = 0; r < 11; ++r)
     for (int c = 0; c < 10; ++c) {
       if ((r == 6 || r == 7) && (c == 1 || c == 2)) continue;
@@ -601,6 +665,15 @@ void Builder::build() {
     }
     for (int x = 0; x < 2; ++x)
       for (int z = 0; z < 6; ++z) quad(C[x][z], C[x + 1][z], C[x + 1][z + 1], C[x][z + 1]);
+    // the head opened from the front of the scalp over the crown and down the middle of the back of the head,
+    // where the hair covers it; what a ball cannot keep flat goes there too, the face kept true
+    UnwrapIsland& u = unwraps[kHead];
+    u.hide = -front;
+    auto seam = [&](int a, int b) { u.cuts.push_back({static_cast<uint32_t>(a), static_cast<uint32_t>(b)}); };
+    u.show = front;
+    u.care = 30;
+    for (int z = 1; z < 6; ++z) seam(C[0][z], C[0][z + 1]);
+    for (int r = 11; r > 0; --r) seam(G[r][10], G[r - 1][10]);
   }
   // the eye: from the opening in the face, a ring halfway down the lid, and the lid's edge on the eyeball
   {
@@ -688,6 +761,7 @@ void Builder::build() {
       const float most = length(out - hc) - 0.004f, now = length(p - hc);
       return now > most ? hc + (p - hc) * (most / now) : p;
     };
+    part_ = kMouth;
     int prev[5] = {u0, u1, m1[2], l1, l0};
     const Vec3 back = -front;
     for (int k = 0; k < nRings; ++k) {
@@ -697,10 +771,13 @@ void Builder::build() {
         ring[j] = add(k < 3 ? p : keepIn(p), liningW(k, j), j == 0 || j == 4, 0);
       }
       for (int j = 0; j < 4; ++j) quad(prev[j], prev[j + 1], ring[j + 1], ring[j]);
+      unwraps[kMouth].cuts.push_back({static_cast<uint32_t>(prev[2]), static_cast<uint32_t>(ring[2])});
       for (int j = 0; j < 5; ++j) prev[j] = ring[j];
     }
     const int throat = add(keepIn(mc + back * kMouthDeep), {{"head", 0.6f}, {"jaw", 0.4f}}, true, 0);
     quad(prev[0], prev[1], prev[2], throat), quad(throat, prev[2], prev[3], prev[4]);
+    // opened along each corner, from the lips' to the throat: the roof and the floor lie flat apart
+    unwraps[kMouth].cuts.push_back({static_cast<uint32_t>(prev[2]), static_cast<uint32_t>(throat)});
   }
 }
 
@@ -730,6 +807,14 @@ EditMesh Builder::finish() {
     std::vector<int> g;
     for (auto it = faces[f].rbegin(); it != faces[f].rend(); ++it) g.push_back(twin[static_cast<size_t>(*it)]);
     faces.push_back(g);
+    partOf.push_back(partOf[f] >= kLeg ? partOf[f] + kRightSide : partOf[f]);
+  }
+  // the right side's islands opened as the left's, mirrored; the middle's seams on both sides
+  for (auto& [part, u] : std::map<int, UnwrapIsland>(unwraps)) {
+    UnwrapIsland& v = unwraps[part >= kLeg ? part + kRightSide : part];
+    if (part >= kLeg) v = u, v.hide.x = -u.hide.x, v.tips.clear(), v.cuts.clear();
+    for (uint32_t t : u.tips) v.tips.push_back(static_cast<uint32_t>(twin[t]));
+    for (const auto& [a, b] : u.cuts) v.cuts.push_back({static_cast<uint32_t>(twin[a]), static_cast<uint32_t>(twin[b])});
   }
   // every face the same way round as its neighbours
   std::map<std::pair<int, int>, std::vector<int>> edges;
@@ -800,6 +885,11 @@ EditMesh Builder::finish() {
   m.tidy();
   if (std::string w = m.check(); !w.empty()) {
     why = w;
+    return EditMesh();
+  }
+  // every corner's place on the flat sheet, carried by every smoothing and every piece cut from the cage
+  if (std::string w = unwrap(m, partOf, unwraps); !w.empty()) {
+    why = "the unwrap: " + w;
     return EditMesh();
   }
   return m;
@@ -901,6 +991,9 @@ void cutMesh(Mesh& m, const std::function<float(Vec3)>& g) {
   auto cut = [&](uint32_t a, uint32_t b) {
     const auto key = std::make_pair(std::min(a, b), std::max(a, b));
     if (auto it = made.find(key); it != made.end()) return it->second;
+    // from the end that comes first by place, so the copies of an edge across an unwrap's seam cut at one place
+    const Vec3 pa = m.positions[a], pb = m.positions[b];
+    if (std::make_tuple(pb.x, pb.y, pb.z) < std::make_tuple(pa.x, pa.y, pa.z)) std::swap(a, b);
     const float t = v[a] / (v[a] - v[b]);
     const uint32_t i = static_cast<uint32_t>(m.positions.size());
     m.positions.push_back(lerp(m.positions[a], m.positions[b], t));
@@ -967,17 +1060,21 @@ Mesh clothOver(const EditMesh& cage, const FieldFn& field, const std::function<f
       }
       ids.push_back(static_cast<uint32_t>(made[co.point]));
     }
-    shell.addFace(ids);
+    // each corner keeps its place on the cage's unwrap
+    if (const int g = shell.addFace(ids); g >= 0)
+      for (size_t k = 0; k < f.corners.size(); ++k) shell.faces[static_cast<size_t>(g)].corners[k].uv = f.corners[k].uv;
   }
   Mesh m;
   if (shell.faceCount() == 0) return m;
   m = smoothOnto(shell, field, levels, thickness).toMesh();
   cutMesh(m, cover);
-  // the hems: each edge round an opening turned in toward the skin, as a face of its own (so it shades apart)
+  // the hems: each edge round an opening turned in toward the skin, as a face of its own (so it shades apart).
+  // Openings are found point to point (an unwrap's seam keeps two vertices at a point, and is no opening).
+  const std::vector<uint32_t> place = m.places();
   std::map<std::pair<uint32_t, uint32_t>, int> uses;
   for (size_t k = 0; k + 2 < m.indices.size(); k += 3)
     for (int e = 0; e < 3; ++e) {
-      const uint32_t a = m.indices[k + e], b = m.indices[k + (e + 1) % 3];
+      const uint32_t a = place[m.indices[k + e]], b = place[m.indices[k + (e + 1) % 3]];
       uses[{std::min(a, b), std::max(a, b)}] += 1;
     }
   std::map<uint32_t, std::pair<uint32_t, uint32_t>> turned;  // a point on the rim -> its copy, and the point in under it
@@ -994,12 +1091,17 @@ Mesh clothOver(const EditMesh& cage, const FieldFn& field, const std::function<f
   for (size_t k = 0; k + 2 < triangles; k += 3)
     for (int e = 0; e < 3; ++e) {
       const uint32_t a = m.indices[k + e], b = m.indices[k + (e + 1) % 3];
-      if (uses[{std::min(a, b), std::max(a, b)}] != 1) continue;
+      if (uses[{std::min(place[a], place[b]), std::max(place[a], place[b])}] != 1) continue;
       const auto [a1, a2] = rim(a);
       const auto [b1, b2] = rim(b);
       m.addQuad(b1, a1, a2, b2);
     }
-  m.computeNormals();
+  // the cloth's own points shade as one across its seams; each hem's points among themselves
+  std::vector<uint32_t> together = m.places();
+  std::map<uint32_t, uint32_t> hemAt;  // a place's first hem point
+  for (size_t i = place.size(); i < together.size(); ++i)
+    if (together[i] < place.size()) together[i] = hemAt.emplace(together[i], static_cast<uint32_t>(i)).first->second;
+  m.computeNormals(together);
   return m;
 }
 

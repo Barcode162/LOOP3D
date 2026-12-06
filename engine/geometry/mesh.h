@@ -34,6 +34,12 @@ struct Mesh {
   void append(const Mesh& m, const Mat4& xf = Mat4());
   void transform(const Mat4& xf);
   void computeNormals();   // area-weighted smooth normals
+  // ...shared by the vertices with the same number in `together` (one a vertex): an unwrap's seam keeps two
+  // vertices at one point, and they must shade as one
+  void computeNormals(const std::vector<uint32_t>& together);
+  // Each vertex's first vertex at exactly its place (bit for bit): the points of the surface, for anything that
+  // walks it point to point across an unwrap's seams.
+  std::vector<uint32_t> places() const;
   void computeTangents();  // per-vertex from uvs (Lengyel)
   void flatShade();        // unshare vertices so every face is flat
   // Moves each vertex along its normal by f(position, normal).

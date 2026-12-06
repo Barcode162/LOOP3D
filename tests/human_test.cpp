@@ -262,6 +262,8 @@ TEST(the_skin_is_a_cage_of_rings_smoothed_onto_the_flesh) {
         if (skin.pulls[v].pull[k] > 0 && h.bones[static_cast<size_t>(skin.pulls[v].bone[k])].name == "jaw") w += skin.pulls[v].pull[k];
       return w;
     };
+    // (a point on a seam of the skin's map is one point in two copies, one for each side: docs/HUMAN.md part 5)
+    const std::vector<uint32_t> place = skin.places();
     int piled = 0;
     for (size_t v = 0; v < skin.positions.size(); ++v) {
       const auto [i, j, k] = cell(skin.positions[v]);
@@ -270,7 +272,9 @@ TEST(the_skin_is_a_cage_of_rings_smoothed_onto_the_flesh) {
           for (int c = -1; c <= 1; ++c)
             if (auto it = at.find({i + a, j + b, k + c}); it != at.end())
               for (size_t u : it->second)
-                if (u > v && length(skin.positions[u] - skin.positions[v]) < 3e-4f && std::fabs(jawOf(u) - jawOf(v)) < 0.15f) ++piled;
+                if (u > v && place[u] != place[v] && length(skin.positions[u] - skin.positions[v]) < 3e-4f &&
+                    std::fabs(jawOf(u) - jawOf(v)) < 0.15f)
+                  ++piled;
     }
     std::printf("    %zu points, %d without a twin, %d pulled unlike their twin, %d on top of another\n", skin.positions.size(), lonely, unlike, piled);
     CHECK(lonely == 0);

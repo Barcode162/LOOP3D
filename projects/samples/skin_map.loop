@@ -1,0 +1,28 @@
+# The skin's map (docs/HUMAN.md, part 5, step 1): the person's skin laid flat the way a modeller lays out a
+# character before painting it, cut along seams where they are least seen (down the back, inside the arms and
+# legs, the back of the head under the hair, under the jaw) and laid out at its true size.
+# To show it, the skin here is a test checkerboard of 5 cm squares drawn on that map (`project: "uv"`), and the
+# shirt, cut from the same map, a blue one.
+# What to look at: the squares the same size on the arm, the chest and the face; no seam on the front; the
+# squares stuck to the skin as the walker bends and swings their arms (they ride with it, never slide).
+title "The skin's map"
+mode "game"
+
+let squares = surface("skin_map", tile: 0.1 m, project: "uv",
+  base: {color: rgb(0.80, 0.62, 0.50), color2: rgb(0.30, 0.16, 0.12), roughness: 0.55, roughness2: 0.55,
+         pattern: "checker", size: 5 cm, sharp: 1})
+let shirt_squares = surface("shirt_map", tile: 0.1 m, project: "uv",
+  base: {color: rgb(0.75, 0.78, 0.82), color2: rgb(0.10, 0.16, 0.35), roughness: 0.8, roughness2: 0.8,
+         pattern: "checker", size: 5 cm, sharp: 1})
+
+box size: vec(14, 0.1, 10), at: vec(0, -0.05, 0), material: "floorboards"
+box size: vec(14, 6, 0.1), at: vec(0, 3, -3), material: "plaster"
+
+person(at: vec(-0.45, 0, 0), facing: 3.3, skin: squares, shirt: shirt_squares)
+let walker = person(at: vec(-3, 0, 1.2), facing: 1.57, skin: squares, shirt: shirt_squares)
+walker.walk_to = vec(3, 0, 1.2)
+
+light(at: vec(-2, 3.2, 2.8), lumens: 3500, kelvin: 4000)
+light(at: vec(2.5, 2.6, 2.2), lumens: 1400, kelvin: 5000)
+sky "color", color: rgb(0.03, 0.03, 0.04), nits: 4
+camera at: vec(0, 1.35, 3.0), look_at: vec(-0.2, 1.1, 0), lens: 35 mm

@@ -88,7 +88,8 @@ struct EditMesh {
   bool removeFace(uint32_t face);
 
   // --- smoothing: Catmull-Clark with creases, `levels` times. Every old point keeps its name; new points and
-  // faces get fresh ones. Corner values (unwrap, colour) are carried across by averaging along the face.
+  // faces get fresh ones. The unwrap is smoothed as the points are, its seams and open edges by the rule for
+  // edges (so islands keep their edges); colour is carried across by averaging along the face.
   EditMesh smoothed(int levels = 1) const;
 
   // --- to and from a Mesh

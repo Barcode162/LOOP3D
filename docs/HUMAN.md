@@ -89,6 +89,19 @@ Sources: [High Poly Head use](https://forums.nexusmods.com/topic/11497688-how-to
    seams where a modeller puts them: inside the arms and legs, the back of the head); then the `skin` surface
    in the library on it (`noise` for blotches, `pores`, fine lines); two shine lobes need the live shader
    (`gpu/shaders/common.wgsl.h`) and the film's together.
+   In four steps: (1) the skin's map, (2) the skin recipe, (3) two shines, (4) light under the skin.
+   *Step 1 done (2026-12-06), the skin's map:* the cage is laid flat by `geometry/unwrap.h` in eleven islands
+   (trunk, neck, head, mouth roof and floor, each leg, each arm, each hand's back and palm), opened along
+   seams a modeller would choose (down the back, inside the arms and legs toward the body, over the crown and
+   down the back of the head under the hair, under the jaw, the lips' corners), laid flat keeping angles
+   (least-squares conformal) and then lengths (as rigid as possible), the face held 30 times more firmly so
+   what a ball cannot keep goes behind the ears. The sheet's corners are smoothed with the skin (face-varying
+   Catmull-Clark), so the map stays right at every level; the clothes take the skin's map. A seam's point is
+   one point in two copies: its facing, its pulls and its shape (`shape`) are shared, so no seam ever shows.
+   Numbers (`tests/unwrap_test.cpp`): true size (0.97), 79% of the skin within 20% of its lengths (the face
+   84%), the islands apart, no seam on the front of the face, 0.08% of the sheet folded (tiny folds at the
+   thumbs' roots and under the chin; a later step can rid them). 39 ms when a person is made. To see:
+   `projects/samples/skin_map.loop`, a person in a 5 cm checkerboard skin and shirt.
 6. **Hair:** cards grown along the scalp from a groom recipe, hair shading, sway.
 7. **Clothes:** shirt, trousers and shoes made for the base body, with folds.
 8. **Moves to show it:** a scene of the person doing a few things.

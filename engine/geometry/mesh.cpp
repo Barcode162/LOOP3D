@@ -1,5 +1,6 @@
 #include "engine/geometry/mesh.h"
 
+#include <cstring>
 #include <unordered_map>
 
 namespace loop {
@@ -57,6 +58,40 @@ void Mesh::computeNormals() {
     n = normalize(n);
     if (lengthSq(n) == 0) n = {0, 1, 0};
   }
+}
+
+void Mesh::computeNormals(const std::vector<uint32_t>& together) {
+  if (together.size() != positions.size()) return computeNormals();
+  std::vector<Vec3> sum(positions.size(), Vec3{});
+  for (size_t i = 0; i + 2 < indices.size(); i += 3) {
+    uint32_t a = indices[i], b = indices[i + 1], c = indices[i + 2];
+    Vec3 n = cross(positions[b] - positions[a], positions[c] - positions[a]);
+    sum[together[a]] += n, sum[together[b]] += n, sum[together[c]] += n;
+  }
+  normals.resize(positions.size());
+  for (size_t i = 0; i < positions.size(); ++i) {
+    normals[i] = normalize(sum[together[i]]);
+    if (lengthSq(normals[i]) == 0) normals[i] = {0, 1, 0};
+  }
+}
+
+std::vector<uint32_t> Mesh::places() const {
+  std::vector<uint32_t> out(positions.size());
+  std::unordered_map<uint64_t, std::vector<uint32_t>> first;
+  for (size_t i = 0; i < positions.size(); ++i) {
+    const float k[3] = {positions[i].x + 0.0f, positions[i].y + 0.0f, positions[i].z + 0.0f};  // -0 is 0
+    uint32_t b[3];
+    std::memcpy(b, k, sizeof b);
+    const uint64_t h = (uint64_t(b[0]) * 73856093u) ^ (uint64_t(b[1]) * 19349663u << 1) ^ (uint64_t(b[2]) * 83492791u << 2);
+    out[i] = static_cast<uint32_t>(i);
+    for (uint32_t j : first[h])
+      if (positions[j].x == positions[i].x && positions[j].y == positions[i].y && positions[j].z == positions[i].z) {
+        out[i] = j;
+        break;
+      }
+    if (out[i] == i) first[h].push_back(static_cast<uint32_t>(i));
+  }
+  return out;
 }
 
 void Mesh::computeTangents() {
