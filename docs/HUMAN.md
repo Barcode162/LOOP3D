@@ -89,6 +89,16 @@ Sources: [High Poly Head use](https://forums.nexusmods.com/topic/11497688-how-to
    the lips' line and the eyes' corners kept as the cage placed them). The ears are their own mesh, made from a
    field of their parts (rim, the groove inside it, the Y-shaped ridge, the bowl, the flap in front, the lobe)
    and mirrored. The upper lid now rests over the top of the iris. Left: the `ears` slider does nothing yet.
+   *Second pass (2026-12-06):* from a clay preview of the sculpt alone, the sides of the face were separate
+   sausages (the arch, the chewing muscle, the jaw's edges) that read as puffy. They now melt into one mass
+   (wider blends, round pieces), with the temple, the socket's outer rim and the side before the ear filled,
+   and the lower face measured against an adult's widths, height by height (within 3 mm from the mouth to the
+   brow), so it tapers to the chin. Brows are 300 fine hairs in six rows (1 cm deep at the inner end, a third
+   at the tail), lashes 72 over and 34 under, thin, each its own length and lean. A cause found on the way:
+   the flesh field left a piece out beyond its box, but a later piece's blend still moves the skin there, so
+   seams ran along the boxes' sides; each piece is now looked at as far as the widest blend after it reaches
+   (`body.cpp`, `widenBoxes`; `body_test`). Left: lips the skin's colour (a face map of tints is owed), the
+   eyes still a little proud, the ears.
 5. **The skin:** colour variation, pores and fine wrinkles made from a recipe (no image files), two shine lobes,
    light under the skin; live from every lamp. *Found while starting it (2026-12-05):* a surface recipe needs
    a place on the skin that bends with it. The skin's uv (`finish`, `anim/body.cpp`) is one cylinder round
@@ -127,6 +137,15 @@ Sources: [High Poly Head use](https://forums.nexusmods.com/topic/11497688-how-to
    head and follow the shape sliders. Left: sway, and a hair shine of its own.
 7. **Clothes:** shirt, trousers and shoes made for the base body, with folds. Seen while making part 6: the
    tee pinches into a tear at the front of each armpit as the arms come down, and the shoes are blobs.
+   *First steps (2026-12-06):* cloth hangs as fabric rather than painted on: a layer's `ease` lets it stand off
+   the skin where it spans a hollow (`anim/cage.h`, `drape`: each point moved only along the skin's way out,
+   toward the middle of its neighbours, held between the skin grown its thickness and that plus its ease). The
+   shirt (6 mm, ease 1.4 cm) lost its shoulder pads and the crease at each armpit; the trousers (5 mm, ease
+   1.6 cm) hang over the crotch; their cover now reaches the seat (a hole was there). The shoes are a layer of
+   their own shape: an upper over a last a little bigger than the foot, a sole 1.5 cm thick standing out 4 mm
+   all round, a heel block; the trouser legs reach them. Left: folds (the cloth is still smooth), a collar and
+   a waistband, the shoulders' skin bending square when the arms come down (it shows through the shirt), the
+   sole its own colour.
 8. **Moves to show it:** a scene of the person doing a few things.
 9. **The balance body:** the ragdoll always present, muscles pulling to the pose, and a balance brain: step to
    catch itself, brace, grab what is near, protect the head, get up; feet that land with weight.
