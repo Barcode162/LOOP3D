@@ -277,15 +277,9 @@ void registerPeople(Vm& vm) {
     HumanKit& kit = humanKit(a.vm);
     const int mesh = cachedMesh(s, keyOf("skull", {static_cast<float>(kit.key.size())}), [&] {
       const anim::Skull all = anim::wholeSkull(kit.spec);
-      AABB box;
-      for (const anim::Flesh& g : all.parts) {
-        const float r = std::max(g.ra, g.rb) * std::max({1.0f, g.wide, g.deep});
-        if (!g.carve) box.grow(AABB(vmin(g.a, g.b) - Vec3(r + 0.01f), vmax(g.a, g.b) + Vec3(r + 0.01f)));
-      }
       if (all.parts.empty()) a.vm.fail("the library's standard human has no skull");
-      FieldOptions o;
-      o.cell = 0.0015f;
-      Mesh m = meshField(anim::boneField(all), box, o);
+      // fine enough for the teeth to stand apart, then as light as a prop should be
+      Mesh m = anim::skullMesh(all, 0.0009f, 60000);
       return m;
     });
     return place(a, mesh);

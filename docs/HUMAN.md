@@ -59,17 +59,24 @@ Sources: [High Poly Head use](https://forums.nexusmods.com/topic/11497688-how-to
    7.4 heads), the foot 1.3 cm longer. The chin finder now takes the neck's front where it is furthest back.
    **The skull** *(2026-12-06, part 4b begun)*: our own adult skull, made from scratch from measured landmarks
    (`human_skull_head` and `human_skull_jaw` in `human_body.loop`: brain case 191 mm long and 141 wide, sockets
-   40 by 34, cheekbones 129 apart, the jaw 98 across its angles, the teeth bitten together), shown by the word
-   `skull(at:)` and the sample `the_skull.loop`. With it, the flesh depths a forensic artist lays a face by,
-   at 33 named landmarks (after the pooled adult tables of Stephan and Simpson, 2008, remembered and rounded:
-   to be checked against the published tables). `measureDepths` measures our face's flesh at each, straight out
-   of the bone, and `proportion_test` prints the table. First reading, 10 of 33 right. **Over the top:** the
-   brain case's flesh 9 to 12 mm too thick (the head bigger than its skull), the nose's ridge and the lips 5 to
-   8 mm too thick, the fold under the lower lip 17 mm too deep. **Too thin:** the jaw (its angle 1 mm where a
-   real one has 9, under it the bone comes through), the back teeth's cheeks 8 mm short, the back of the head
-   5 mm. Laying the face over the skull (`skull:` in a flesh piece, the skin as far out as the depth there) is
-   built and works, but its first face was lumpier than the sculpted one, so it waits (`lay: no`) while the
-   sculpted face is brought to the table's depths, one area at a time.
+   40 by 35, cheekbones 129 apart across their arches, the jaw 98 across its angles), then remade the same day
+   by eye after a photo of a real skull the owner sent (looked at only, never copied into the repo): sockets
+   cut out of one mass of the face's bones with their rims, the nose's pear-shaped opening, cheekbones whose
+   arches stand off the skull's side back to the ear, the plates behind the upper jaw, a U-shaped lower jaw with
+   its angle, hinge and the point before it, and 32 teeth (two cutting teeth, the eye tooth, two premolars and
+   three molars each side, above and below) laid round a dental arch by their real widths and bitten together.
+   Shown by the word `skull(at:)` (meshed fine enough for the teeth, then simplified to 60,000 triangles; it
+   takes a few seconds to make) and the sample `the_skull.loop`. With it, the flesh depths a forensic artist
+   lays a face by, at 33 named landmarks (after the pooled adult tables of Stephan and Simpson, 2008,
+   remembered and rounded: to be checked against the published tables). `measureDepths` measures our face's
+   flesh at each, straight out of the bone, and `proportion_test` prints the table. Reading over the remade
+   skull, 9 of 33 right. **Over the top:** the brain case's flesh 9 to 12 mm too thick (the head bigger than
+   its skull), the nose's ridge and the lips 10 to 14 mm too thick (the mouth stands too far forward of the
+   teeth). **Too thin:** the jaw (its angle and under it the bone comes through the skin: the face's jaw is
+   smaller than the skull's), the cheeks over the back teeth 7 to 13 mm short, the bone under the eye and the
+   back of the head 4 to 5 mm. Laying the face over the skull (`skull:` in a flesh piece, the skin as far out as
+   the depth there) is built and works, but its first face was lumpier than the sculpted one, so it waits
+   (`lay: no`) while the sculpted face is brought to the table's depths, one area at a time.
 
 1. **The base** *(done 2026-12-04; the owner chose our own, nothing copied, no credit owed)*: the skin is a
    cage of four-sided faces in rings (`anim/cage.h`), written from scratch: rings round the trunk (20 points),

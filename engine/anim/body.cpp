@@ -387,6 +387,19 @@ float fleshField(const std::vector<Flesh>& flesh, Vec3 p) { return Field(flesh)(
 std::function<float(Vec3)> boneField(const Skull& skull) { return fieldOf(skull.parts, 0.03f); }
 std::function<float(Vec3)> fleshFieldOf(const std::vector<Flesh>& flesh) { return fieldOf(flesh); }
 
+Mesh skullMesh(const Skull& skull, float cell, int triangles) {
+  AABB box;
+  for (const Flesh& g : skull.parts)
+    if (!g.carve) box.grow(ready(g).tight);
+  if (!box.valid()) return {};
+  box = AABB(box.lo - Vec3(0.004f), box.hi + Vec3(0.004f));
+  FieldOptions o;
+  o.cell = cell;
+  Mesh m = meshField(boneField(skull), box, o);
+  simplifyTo(m, triangles, kInf);
+  return m;
+}
+
 Skull wholeSkull(const BodySpec& spec) {
   Skull all;
   bool first = true;

@@ -69,6 +69,9 @@ struct Skull {
 };
 // The skull's bone alone as a field (below 0 inside), made once: to show it, or to measure the flesh over it.
 std::function<float(Vec3)> boneField(const Skull& skull);
+// The skull's bone as a mesh: made on a grid `cell` apart (fine enough for its teeth), then simplified to at
+// most `triangles`.
+Mesh skullMesh(const Skull& skull, float cell, int triangles);
 // Some flesh's field, made once (fleshField makes it at every call).
 std::function<float(Vec3)> fleshFieldOf(const std::vector<Flesh>& flesh);
 // A stretch a layer covers: round the line from a to b, within `reach` of it, cut flat across at a and b.
