@@ -1,11 +1,13 @@
 // One human for every project: surfaces from fields (geometry/field.h), the body made of flesh and what it
 // wears (anim/body.h), and every person standing on the library's standard human (words_people.cpp).
+#include <algorithm>
 #include <cmath>
 #include <map>
 #include <string>
 #include <utility>
 
 #include "engine/anim/body.h"
+#include "engine/anim/cage.h"
 #include "engine/geometry/field.h"
 #include "engine/script/scene_api.h"
 #include "engine/script/vm.h"
@@ -148,4 +150,40 @@ TEST(every_person_is_the_standard_human_with_hands_and_feet_where_they_go) {
   CHECK(finite);
   const Stage::Placed& skin = st.placed[static_cast<size_t>(per.body[0].first)];
   CHECK(length(skin.position - per.animator->position) < 1e-4f);
+}
+
+// Cloth hangs over a hollow as fabric does: it spans it (never further off the skin than its thickness and
+// ease, never nearer than its thickness), its rim stays put, and with no ease it follows the skin as before.
+TEST(cloth_drapes_over_a_hollow_within_its_ease) {
+  // a floor with a round hollow 3 cm deep in it
+  const FieldFn floorWithHollow = [](Vec3 p) { return std::max(p.y, 0.03f - length(p)); };
+  const float t = 0.004f, ease = 0.012f;
+  auto cloth = [&]() {
+    EditMesh m;
+    const int n = 21;
+    for (int j = 0; j < n; ++j)
+      for (int i = 0; i < n; ++i) {
+        const float x = -0.1f + 0.2f * i / (n - 1), z = -0.1f + 0.2f * j / (n - 1), r = std::sqrt(x * x + z * z);
+        m.addPoint(Vec3(x, (r < 0.03f ? -std::sqrt(0.03f * 0.03f - r * r) : 0.0f) + t, z));
+      }
+    for (int j = 0; j + 1 < n; ++j)
+      for (int i = 0; i + 1 < n; ++i) {
+        const uint32_t a = static_cast<uint32_t>(j * n + i);
+        m.addFace({a, a + 1, a + 1 + n, a + n});
+      }
+    return m;
+  };
+  EditMesh still = cloth(), hung = cloth();
+  drape(still, floorWithHollow, t, 0);
+  drape(hung, floorWithHollow, t, ease);
+  const size_t mid = 10 * 21 + 10;
+  CHECK(length(still.points[mid].pos - cloth().points[mid].pos) < 1e-6f);
+  CHECK(hung.points[mid].pos.y > still.points[mid].pos.y + 0.008f);  // it spans the hollow
+  float nearest = 1, furthest = 0;
+  for (const EditMesh::Point& p : hung.points) {
+    const float d = floorWithHollow(p.pos);
+    nearest = std::min(nearest, d), furthest = std::max(furthest, d);
+  }
+  CHECK(nearest > t - 0.0005f && furthest < t + ease + 0.0005f);
+  CHECK(length(hung.points[0].pos - cloth().points[0].pos) < 1e-6f);  // the rim stays
 }
