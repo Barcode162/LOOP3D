@@ -476,7 +476,7 @@ std::vector<BodyPart> cageBody(const BodySpec& spec, const Skeleton& s, std::str
       for (const EditMesh::Face& f : cage.faces)
         if (f.alive && coverField(l.covers, cage.points[f.corners[0].point].pos) < 0) ++under;
       if (under == 0) continue;
-      m = clothOver(cage, field, [&](Vec3 p) { return coverField(l.covers, p); }, l.thickness, levelsFor(under, l.triangles));
+      m = clothOver(cage, field, [&](Vec3 p) { return coverField(l.covers, p); }, l.thickness, levelsFor(under, l.triangles), l.ease);
       m.computeTangents();  // on the cage's own unwrap, as the skin
     }
     parts.push_back({l.name, std::move(m)});

@@ -57,7 +57,14 @@ EditMesh withoutCovered(const EditMesh& cage, const std::function<bool(Vec3)>& i
 // A piece of cloth over the skin: the cage's faces where `cover` is below 0 (and a face round them), smoothed
 // `levels` times onto the skin grown `thickness` out, cut exactly along where `cover` is 0 (so its hems are
 // smooth lines wherever the cage's faces run), and each hem turned in toward the skin.
-Mesh clothOver(const EditMesh& cage, const FieldFn& field, const std::function<float(Vec3)>& cover, float thickness, int levels);
+// `ease`: how far it may stand off where it spans a hollow (drape).
+Mesh clothOver(const EditMesh& cage, const FieldFn& field, const std::function<float(Vec3)>& cover, float thickness, int levels, float ease = 0);
+
+// Cloth hung as fabric hangs rather than painted on: each point moved only along the skin's way out, toward the
+// middle of the points beside it, so it spans the hollows between what it rests on (between the chest and the
+// arm, over the small of the back, the crotch) instead of following the skin down into them; never nearer the
+// skin than `thickness`, never further than `thickness + ease`. Its rim stays where it is.
+void drape(EditMesh& m, const FieldFn& field, float thickness, float ease, int rounds = 40);
 
 // Cuts a mesh along where g is 0, keeping where it is below; the cut's points share its neighbours' pulls.
 void cutMesh(Mesh& m, const std::function<float(Vec3)>& g);

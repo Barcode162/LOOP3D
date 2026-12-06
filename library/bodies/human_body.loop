@@ -121,11 +121,11 @@ to human_body()
     {a: vec(-0.098, 0.024, -0.11), b: vec(-0.1, 0.02, -0.172), r: [0.03, 0.02], wide: 1.35, deep: 0.7, blend: 2 cm, both: yes}
   ]
   let layers = [
-    {name: "shirt", thickness: 9 mm, triangles: 12000, covers: [
+    {name: "shirt", thickness: 6 mm, ease: 1.4 cm, triangles: 12000, covers: [
       {a: vec(0, 0.975, 0), b: vec(0, 1.49, 0), reach: 0.26},
       {a: vec(-0.114, 1.5, 0), b: vec(-0.37, 1.244, 0), reach: 0.085, both: yes}]},
-    {name: "trousers", thickness: 7 mm, triangles: 12000, covers: [
-      {a: vec(0, 0.8, 0), b: vec(0, 1.02, 0), reach: 0.24},
+    {name: "trousers", thickness: 5 mm, ease: 1.6 cm, triangles: 12000, covers: [
+      {a: vec(0, 0.7, 0), b: vec(0, 1.02, 0), reach: 0.24},
       {a: vec(-0.09, 0.95, 0), b: vec(-0.092, 0.09, 0.015), reach: 0.13, both: yes}]},
     {name: "shoes", thickness: 6 mm, triangles: 4000, covers: [
       {a: vec(-0.093, 0.045, 0.085), b: vec(-0.1, 0.03, -0.23), reach: 0.085, both: yes}]},

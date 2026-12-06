@@ -51,6 +51,9 @@ struct Cover {
 struct Layer {
   std::string name;
   float thickness = 0.008f;
+  // how far cloth may stand off the skin (beyond `thickness`) where it spans a hollow, as fabric does, instead
+  // of following the skin into it; 0: it follows the skin everywhere (anim/cage.h, drape)
+  float ease = 0;
   std::vector<Cover> covers;
   std::vector<Flesh> flesh;
   int triangles = 3000;   // at most: fewer where that would move its surface more than a third of a cell

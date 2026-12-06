@@ -109,6 +109,7 @@ anim::BodySpec bodySpecFrom(Vm& vm, const Value& v) {
       anim::Layer layer;
       layer.name = vm.show(*lt->find("name"));
       layer.thickness = numberIn(vm, lt, "thickness", 0.008f, w);
+      layer.ease = numberIn(vm, lt, "ease", 0, w);
       layer.triangles = static_cast<int>(numberIn(vm, lt, "triangles", 3000, w));
       layer.hides = yesIn(lt, "hides", true);
       if (lt->find("flesh")) layer.flesh = fleshFrom(vm, lt->find("flesh"), w + "'s flesh");

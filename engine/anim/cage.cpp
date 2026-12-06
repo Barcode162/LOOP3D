@@ -1042,7 +1042,54 @@ void cutMesh(Mesh& m, const std::function<float(Vec3)>& g) {
   m.tangents.clear();
 }
 
-Mesh clothOver(const EditMesh& cage, const FieldFn& field, const std::function<float(Vec3)>& cover, float thickness, int levels) {
+void drape(EditMesh& m, const FieldFn& field, float thickness, float ease, int rounds) {
+  if (ease <= 0) return;
+  const size_t n = m.points.size();
+  std::vector<std::vector<uint32_t>> beside(n);
+  std::map<std::pair<uint32_t, uint32_t>, int> uses;
+  for (const EditMesh::Face& f : m.faces) {
+    if (!f.alive) continue;
+    for (size_t k = 0; k < f.corners.size(); ++k) {
+      const uint32_t a = f.corners[k].point, b = f.corners[(k + 1) % f.corners.size()].point;
+      beside[a].push_back(b), beside[b].push_back(a);
+      uses[{std::min(a, b), std::max(a, b)}] += 1;
+    }
+  }
+  std::vector<char> rim(n, 0);
+  for (const auto& [e, u] : uses)
+    if (u == 1) rim[e.first] = rim[e.second] = 1;
+  for (auto& b : beside) {
+    std::sort(b.begin(), b.end());
+    b.erase(std::unique(b.begin(), b.end()), b.end());
+  }
+  auto outward = [&](Vec3 p) {
+    const float e = 0.0005f;
+    const Vec3 g(field(p + Vec3(e, 0, 0)) - field(p - Vec3(e, 0, 0)), field(p + Vec3(0, e, 0)) - field(p - Vec3(0, e, 0)),
+                 field(p + Vec3(0, 0, e)) - field(p - Vec3(0, 0, e)));
+    const float l = length(g);
+    return l > 1e-9f ? g / l : Vec3(0);
+  };
+  std::vector<Vec3> next(n);
+  for (int r = 0; r < rounds; ++r) {
+    for (size_t i = 0; i < n; ++i) {
+      Vec3 p = m.points[i].pos;
+      next[i] = p;
+      if (rim[i] || beside[i].empty() || !m.points[i].alive) continue;
+      Vec3 mid(0);
+      for (uint32_t j : beside[i]) mid += m.points[j].pos;
+      mid = mid / static_cast<float>(beside[i].size());
+      const Vec3 out = outward(p);
+      p += out * (dot(mid - p, out) * 0.5f);
+      // back between the skin grown `thickness` and `ease` more (the field is near a true distance there)
+      const float d = field(p) - thickness;
+      if (d < 0 || d > ease) p -= outward(p) * (d - std::clamp(d, 0.0f, ease));
+      next[i] = p;
+    }
+    for (size_t i = 0; i < n; ++i) m.points[i].pos = next[i];
+  }
+}
+
+Mesh clothOver(const EditMesh& cage, const FieldFn& field, const std::function<float(Vec3)>& cover, float thickness, int levels, float ease) {
   // the faces with a point under the cover: one face more than it needs all round, for the cut
   EditMesh shell;
   std::vector<int> made(cage.points.size(), -1);
@@ -1066,7 +1113,9 @@ Mesh clothOver(const EditMesh& cage, const FieldFn& field, const std::function<f
   }
   Mesh m;
   if (shell.faceCount() == 0) return m;
-  m = smoothOnto(shell, field, levels, thickness).toMesh();
+  EditMesh hung = smoothOnto(shell, field, levels, thickness);
+  drape(hung, field, thickness, ease);
+  m = hung.toMesh();
   cutMesh(m, cover);
   // the hems: each edge round an opening turned in toward the skin, as a face of its own (so it shades apart).
   // Openings are found point to point (an unwrap's seam keeps two vertices at a point, and is no opening).
