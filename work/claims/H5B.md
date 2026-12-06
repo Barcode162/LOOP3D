@@ -9,5 +9,5 @@ depends:  H5A
 pictures: yes
 expected: 540
 started:  2026-12-06T00:44Z
-updated:  2026-12-06T05:27Z
-note:     goal 2 the frame done on claude/dazzling-albattani-bm1s3p (aaa587e): all 19 wall measures within reach and held; crotch raised 11 cm, spine S (small of back 3.4 cm), chest deeper, shoulder joint 2 cm lower (skeleton), skull shorter, foot longer; 367 tests green; live pictures not re-run (person changed: the deployer's picture check). Next: our own skull. LOG: 2026-12-06 The owner: real skull, spine bend, body types, ten people. The measuring wall (anim/measure.h, proportion_test, sample) and the frame: all 19 measures of the standard person within a real adult's reach (0f741ca, aaa587e)
+updated:  2026-12-06T06:11Z
+note:     goal 3 the skull done on claude/dazzling-albattani-bm1s3p (2febfab): our own skull (skull(at:), sample the_skull.loop, teeth), measureDepths: the face's flesh at 33 forensic landmarks, 10 of 33 right (head flesh 9-12 mm thick, nose ridge and lips 5-8 mm thick, jaw angle and back cheeks too thin); laying the face over the skull built but waits (lay: no): its face was lumpier; 368 tests green; live pictures not re-run (the deployer's). Next: the body from measurements. LOG: 2026-12-06 Go (goal 3): our own skull and the face measured over it at forensic flesh depths (2febfab)
