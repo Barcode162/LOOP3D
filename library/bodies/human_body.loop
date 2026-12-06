@@ -60,23 +60,28 @@ to human_body()
     {a: vec(0, 1.672, -0.006), b: vec(0, 1.676, -0.006), r: [0.089, 0.089], wide: 0.83, deep: 1.07, blend: 3 cm, bones: "head"},
     {a: vec(0, 1.686, -0.064), b: vec(0, 1.716, -0.06), r: [0.04, 0.038], wide: 1.5, deep: 0.95, blend: 2.2 cm, bones: "head"},
     # the face's body under it all, and the chewing muscle over each side of the jaw
-    {a: vec(0, 1.61, -0.036), b: vec(0, 1.572, -0.044), r: [0.05, 0.045], wide: 1.0, deep: 1.02, blend: 2.5 cm, bones: ["head", "jaw"], shape: {weight: [0.95, 1.1]}},
-    {a: vec(-0.046, 1.6, -0.026), b: vec(-0.043, 1.565, -0.028), r: [0.0105, 0.011], blend: 2.2 cm, bones: ["jaw", "head"], both: yes, shape: {jaw: [0.9, 1.15], weight: [0.9, 1.25], muscle: [0.9, 1.15]}},
+    {a: vec(0, 1.612, -0.034), b: vec(0, 1.57, -0.04), r: [0.05, 0.043], wide: 1.04, deep: 1.02, blend: 2.8 cm, bones: ["head", "jaw"], shape: {weight: [0.95, 1.1]}},
+    {a: vec(-0.042, 1.6, -0.018), b: vec(-0.041, 1.562, -0.02), r: [0.0105, 0.011], blend: 2.4 cm, bones: ["jaw", "head"], both: yes, shape: {jaw: [0.9, 1.15], weight: [0.9, 1.25], muscle: [0.9, 1.15]}},
     # the brow's ridge over each eye, and the bridge between them
-    {a: vec(-0.009, 1.661, -0.098), b: vec(-0.047, 1.665, -0.083), r: [0.0085, 0.0065], deep: 0.9, blend: 1.2 cm, bones: "head", both: yes, shape: {brow: [0.85, 1.18]}},
+    {a: vec(-0.009, 1.661, -0.1), b: vec(-0.047, 1.665, -0.085), r: [0.0085, 0.0065], deep: 0.9, blend: 1.4 cm, bones: "head", both: yes, shape: {brow: [0.85, 1.18]}},
     {a: vec(0, 1.664, -0.097), b: vec(0, 1.65, -0.098), r: [0.009, 0.0085], wide: 1.3, blend: 1 cm, bones: "head", shape: {brow: [0.9, 1.1]}},
+    # the temple: the chewing muscle that fans over the skull's side above the cheekbone's arch, down to the jaw
+    {a: vec(-0.058, 1.684, -0.028), b: vec(-0.057, 1.628, -0.012), r: [0.012, 0.012], blend: 2.4 cm, bones: "head", both: yes, shape: {weight: [0.95, 1.08], muscle: [0.9, 1.12]}},
+    # the eye socket's outer rim, down from the brow to the cheekbone, filling the temple's hollow before it
+    {a: vec(-0.05, 1.662, -0.074), b: vec(-0.057, 1.632, -0.06), r: [0.0085, 0.009], blend: 1.8 cm, bones: "head", both: yes, shape: {brow: [0.92, 1.08]}},
     # the cheekbones, their arch back to the ear, and the flat under each eye
     {a: vec(-0.046, 1.621, -0.072), b: vec(-0.058, 1.624, -0.05), r: [0.0125, 0.0095], blend: 1.5 cm, bones: "head", both: yes, shape: {cheeks: [0.8, 1.25], weight: [0.96, 1.08]}},
-    {a: vec(-0.058, 1.627, -0.045), b: vec(-0.062, 1.628, -0.012), r: [0.0065, 0.0055], blend: 1.2 cm, bones: "head", both: yes, shape: {cheeks: [0.85, 1.15]}},
+    {a: vec(-0.055, 1.628, -0.045), b: vec(-0.058, 1.629, -0.014), r: [0.0065, 0.0055], blend: 2.2 cm, bones: "head", both: yes, shape: {cheeks: [0.85, 1.15]}},
     {a: vec(-0.028, 1.613, -0.083), b: vec(-0.028, 1.613, -0.083), r: [0.012, 0.012], wide: 1.3, blend: 1.4 cm, bones: "head", both: yes, shape: {cheeks: [0.9, 1.15], weight: [0.96, 1.08]}},
+    {a: vec(-0.052, 1.618, -0.004), b: vec(-0.047, 1.578, 0.004), r: [0.0125, 0.012], blend: 2.2 cm, bones: ["head", "jaw"], both: yes, shape: {weight: [0.92, 1.15]}},
     # the upper jaw's arch under the nose, and the soft of each cheek below the bone
     {a: vec(0, 1.596, -0.078), b: vec(0, 1.576, -0.079), r: [0.0275, 0.026], wide: 1.3, blend: 1.5 cm, bones: "head", shape: {weight: [0.97, 1.05]}},
-    {a: vec(-0.039, 1.59, -0.064), b: vec(-0.039, 1.59, -0.064), r: [0.0165, 0.0165], wide: 0.95, deep: 0.95, blend: 1.8 cm, bones: ["head", "jaw"], both: yes, shape: {cheeks: [0.85, 1.2], weight: [0.88, 1.3]}},
+    {a: vec(-0.033, 1.596, -0.07), b: vec(-0.033, 1.596, -0.07), r: [0.0128, 0.0128], blend: 2.2 cm, bones: ["head", "jaw"], both: yes, shape: {cheeks: [0.85, 1.2], weight: [0.88, 1.3]}},
     # the lower jaw: under the teeth, each side from the chin back to the angle and up to the hinge, the chin
     {a: vec(0, 1.556, -0.079), b: vec(0, 1.556, -0.079), r: [0.021, 0.021], wide: 1.5, blend: 1.5 cm, bones: "jaw", shape: {jaw: [0.92, 1.1], weight: [0.96, 1.1]}},
-    {a: vec(-0.016, 1.532, -0.087), b: vec(-0.046, 1.557, -0.014), r: [0.0095, 0.0095], blend: 1.2 cm, bones: "jaw", both: yes, shape: {jaw: [0.8, 1.3], weight: [0.95, 1.12]}},
-    {a: vec(-0.046, 1.557, -0.014), b: vec(-0.05, 1.603, -0.007), r: [0.0095, 0.009], blend: 1.2 cm, bones: ["jaw", "head"], both: yes, shape: {jaw: [0.8, 1.3]}},
-    {a: vec(0, 1.535, -0.095), b: vec(0, 1.535, -0.095), r: [0.0118, 0.0118], wide: 1.55, blend: 1.2 cm, bones: "jaw", shape: {chin: [0.8, 1.28]}},
+    {a: vec(-0.016, 1.531, -0.088), b: vec(-0.044, 1.553, -0.014), r: [0.0088, 0.0095], blend: 1.5 cm, bones: "jaw", both: yes, shape: {jaw: [0.8, 1.3], weight: [0.95, 1.12]}},
+    {a: vec(-0.044, 1.553, -0.014), b: vec(-0.049, 1.603, -0.007), r: [0.0095, 0.009], blend: 1.8 cm, bones: ["jaw", "head"], both: yes, shape: {jaw: [0.8, 1.3]}},
+    {a: vec(0, 1.533, -0.097), b: vec(0, 1.533, -0.097), r: [0.0122, 0.0122], wide: 1.3, blend: 1.2 cm, bones: "jaw", shape: {chin: [0.8, 1.28]}},
     # the nose: its bridge, the walls each side, its tip, its wings, the column under the tip
     {a: vec(0, 1.648, -0.093), b: vec(0, 1.604, -0.109), r: [0.008, 0.012], wide: 1.25, blend: 8 mm, bones: "head", shape: {nose: [0.85, 1.2]}},
     {a: vec(0, 1.652, -0.103), b: vec(0, 1.613, -0.123), r: [0.0052, 0.0064], wide: 1.5, blend: 6 mm, bones: "head", shape: {nose: [0.82, 1.25]}},
@@ -88,10 +93,10 @@ to human_body()
     {a: vec(0, 1.594, -0.1035), b: vec(0, 1.581, -0.1065), r: [0.0065, 0.006], wide: 2.1, blend: 6 mm, bones: "head", shape: {lips: [0.9, 1.1]}},
     # the lips over the teeth: the upper (with the head) with its middle bead, the lower (with the jaw) fuller;
     # they meet on a line 1.569 m up, 48 mm wide
-    {a: vec(0, 1.5772, -0.1112), b: vec(0, 1.5772, -0.1112), r: [0.0052, 0.0052], wide: 1.7, deep: 1.1, blend: 3.5 mm, bones: "head", shape: {lips: [0.75, 1.3]}},
-    {a: vec(-0.006, 1.5768, -0.1102), b: vec(-0.0235, 1.5712, -0.098), r: [0.0048, 0.0019], deep: 1.1, blend: 3.5 mm, bones: "head", both: yes, shape: {lips: [0.75, 1.3]}},
-    {a: vec(0, 1.5622, -0.1083), b: vec(0, 1.5622, -0.1083), r: [0.006, 0.006], wide: 1.9, deep: 1.05, blend: 3.5 mm, bones: "jaw", shape: {lips: [0.75, 1.3]}},
-    {a: vec(-0.007, 1.5627, -0.1073), b: vec(-0.0225, 1.5688, -0.097), r: [0.0055, 0.002], deep: 1.05, blend: 3.5 mm, bones: "jaw", both: yes, shape: {lips: [0.75, 1.3]}},
+    {a: vec(0, 1.5772, -0.1112), b: vec(0, 1.5772, -0.1112), r: [0.0052, 0.0052], wide: 1.75, deep: 1.1, blend: 3.5 mm, bones: "head", shape: {lips: [0.75, 1.3]}},
+    {a: vec(-0.006, 1.5768, -0.1102), b: vec(-0.0248, 1.5711, -0.0995), r: [0.0048, 0.0019], deep: 1.1, blend: 3.5 mm, bones: "head", both: yes, shape: {lips: [0.75, 1.3]}},
+    {a: vec(0, 1.5622, -0.1083), b: vec(0, 1.5622, -0.1083), r: [0.006, 0.006], wide: 1.95, deep: 1.05, blend: 3.5 mm, bones: "jaw", shape: {lips: [0.75, 1.3]}},
+    {a: vec(-0.007, 1.5627, -0.1073), b: vec(-0.0238, 1.5688, -0.0985), r: [0.0055, 0.002], deep: 1.05, blend: 3.5 mm, bones: "jaw", both: yes, shape: {lips: [0.75, 1.3]}},
     # ---- the arms
     {a: vec(-0.188, 1.425, 0), b: vec(-0.405, 1.208, 0), r: [0.05, 0.039], blend: 3 cm, both: yes, shape: {weight: [0.9, 1.2], muscle: [0.9, 1.15]}},
     {a: vec(-0.26, 1.36, -0.018), b: vec(-0.35, 1.27, -0.015), r: [0.04, 0.036], blend: 3 cm, both: yes, shape: {weight: [0.92, 1.16], muscle: [0.82, 1.25]}},
@@ -99,7 +104,7 @@ to human_body()
     {a: vec(-0.43, 1.185, -0.005), b: vec(-0.5, 1.115, -0.01), r: [0.043, 0.035], blend: 3 cm, both: yes, shape: {weight: [0.94, 1.12], muscle: [0.87, 1.18]}},
     # ---- the hands: the palm, the thumb, four fingers
     {a: hand_wrist + hand_arm * 0.015 + vec(0, 0, 0.002), b: hand_wrist + hand_arm * 0.065 + vec(0, 0, 0.002), r: [0.026, 0.027], wide: 0.55, deep: 1.5, blend: 1.2 cm, both: yes},
-    {a: thumb_base, b: thumb_base + thumb_way * 0.095, r: [0.017, 0.0105], blend: 1.2 cm, both: yes},
+    {a: thumb_base, b: thumb_base + thumb_way * 0.095, r: [0.017, 0.0105], blend: 1 cm, both: yes},
     body_finger(0.028, 0.095, 0.1, 0.089, 0.0095),
     body_finger(0.006, 0.098, 0.02, 0.098, 0.0098),
     body_finger(-0.014, 0.092, -0.06, 0.092, 0.0092),

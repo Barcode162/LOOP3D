@@ -48,6 +48,31 @@ Piece ready(const Flesh& f) {
   return p;
 }
 
+// How far out from a piece a blend of `blend` still changes the field (beyond it, leaving the piece out is
+// exact): its distance is squashed (never more than the true one, by as much as its stretch over its least
+// stretch), so a blend reaches that much further out than its size
+float reachOf(const Piece& p, float blend) { return blend * std::max({1.0f, p.wide, p.deep}) / p.shrink + 0.002f; }
+
+// Every piece looked at as far out as any blend near it moves the skin: its own blend's reach, and the widest
+// blend of the pieces after it nearby (a later piece melts into the field made so far over its own blend `k`,
+// so that field counts wherever it is within `k` of the later piece, this piece's share in it too); a box cut
+// shorter leaves a seam in the skin along its side
+void widenBoxes(std::vector<Piece>& pieces) {
+  std::vector<float> need(pieces.size(), 0);
+  for (size_t i = 0; i < pieces.size(); ++i)
+    for (size_t j = i + 1; j < pieces.size(); ++j)
+      if (pieces[j].blend > need[i] && pieces[i].box.overlaps(pieces[j].box)) need[i] = pieces[j].blend;
+  // (a piece's own blend is still cut at its own size: counting its squash there too fattens the web of the
+  // thumb, whose cage was laid for the cut one, until two of its points fold onto one place; so a squashed
+  // piece with a wide blend can still leave a faint seam, and the face's pieces are kept round where they blend
+  // wide. The thumb's blend went from 1.2 to 1 cm with this change, for the same reason; at 8 mm its cage folds)
+  for (size_t i = 0; i < pieces.size(); ++i) {
+    Piece& p = pieces[i];
+    float r = std::max(p.blend + 0.002f, reachOf(p, need[i]));
+    p.box = AABB(p.tight.lo - Vec3(r), p.tight.hi + Vec3(r));
+  }
+}
+
 float boxDistance(const AABB& b, Vec3 p) {
   Vec3 q = vmax(b.lo - p, vmax(p - b.hi, Vec3(0)));
   return length(q);
@@ -85,6 +110,7 @@ class Field {
  public:
   explicit Field(const std::vector<Flesh>& flesh) {
     for (const Flesh& f : flesh) pieces_.push_back(ready(f));
+    widenBoxes(pieces_);
     for (const Piece& p : pieces_) box_.grow(p.box);
     if (!box_.valid()) return;
     Vec3 e = box_.extent();

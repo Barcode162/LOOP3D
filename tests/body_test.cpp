@@ -45,6 +45,24 @@ TEST(field_makes_a_closed_surface_the_right_size) {
   CHECK(worst < 0.002f);
 }
 
+// A squashed piece's blend reaches past its round size (its distance is squashed too): the field must not jump
+// where the piece stops being looked at, or the skin shows a seam there (the face's sides did, 2026-12-06).
+TEST(a_squashed_piece_blends_without_a_seam) {
+  std::vector<Flesh> flesh(2);
+  flesh[0].a = flesh[0].b = Vec3(0.12f, 0.16f, 0), flesh[0].ra = flesh[0].rb = 0.1f, flesh[0].blend = 0;
+  flesh[1].a = flesh[1].b = Vec3(0.12f, 0, 0), flesh[1].ra = flesh[1].rb = 0.02f, flesh[1].wide = 0.4f, flesh[1].blend = 0.04f;
+  // the skin is where the field crosses zero: it must cross there smoothly, not jump across it
+  int crossings = 0;
+  float worst = 0, last = fleshField(flesh, Vec3(0.12f, 0.03f, 0));
+  for (float y = 0.0301f; y < 0.09f; y += 0.0001f) {
+    float d = fleshField(flesh, Vec3(0.12f, y, 0));
+    if ((d < 0) != (last < 0)) ++crossings, worst = std::max({worst, std::fabs(d), std::fabs(last)});
+    last = d;
+  }
+  CHECK(crossings == 1);
+  CHECK(worst < 0.0003f);
+}
+
 TEST(body_skin_is_one_surface_and_cloth_lies_over_it) {
   // a little body: a trunk and an arm melting into it, a shirt over the trunk
   Skeleton s;

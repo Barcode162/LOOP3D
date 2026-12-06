@@ -4,6 +4,7 @@
 #include <cmath>
 #include <map>
 
+#include "engine/core/random.h"
 #include "engine/geometry/field.h"
 #include "engine/geometry/simplify.h"
 
@@ -252,7 +253,9 @@ void makeLashes(Maker& mk, const FaceSpec& f, std::vector<BodyPart>& parts) {
   for (int lid = 0; lid < 2; ++lid) {
     const bool top = lid == 0;
     const int* order = top ? upper : lower;
-    const int count = top ? 22 : 10;
+    // many fine lashes in little clumps (a lid has 100 to 150 above, about half as many below), each its own
+    // length and lean a little, so the edge reads as a soft dark line rather than a comb
+    const int count = top ? 72 : 34;
     const float most = top ? f.lash : f.lash * 0.45f;
     const char* lidBone = top ? "left_upper_lid" : "left_lower_lid";
     for (int k = 0; k < count; ++k) {
@@ -265,8 +268,9 @@ void makeLashes(Maker& mk, const FaceSpec& f, std::vector<BodyPart>& parts) {
       Vec3 lift = up - out * dot(up, out);
       lift = normalize(lift - along * dot(lift, along)) * (top ? 1.0f : -1.0f);
       // longest a little outward of the middle; the outer ones lean out
-      const float len = most * (0.45f + 0.55f * std::sin(kPi * std::pow(t, 0.85f)));
-      const Vec3 lean = side * (0.35f * std::max(0.0f, t - 0.55f));
+      const float j1 = toUnit(hash32(static_cast<uint32_t>(k * 2 + lid * 977))), j2 = toUnit(hash32(static_cast<uint32_t>(k * 2 + 1 + lid * 977)));
+      const float len = most * (0.45f + 0.55f * std::sin(kPi * std::pow(t, 0.85f))) * (0.7f + 0.45f * j1);
+      const Vec3 lean = side * (0.35f * std::max(0.0f, t - 0.55f) + 0.12f * (j2 - 0.5f));
       // out from the lid's edge first, then curling away from the eye (up over the upper lid, down under the lower)
       const Vec3 p1 = root + normalize(out * 0.9f + lift * 0.25f + lean) * (len * 0.5f);
       const Vec3 p2 = p1 + normalize(out * 0.45f + lift * 0.75f + lean * 1.5f) * (len * 0.5f);
@@ -276,7 +280,7 @@ void makeLashes(Maker& mk, const FaceSpec& f, std::vector<BodyPart>& parts) {
       const float a = std::abs(static_cast<float>(kLidOf[order[i]])), b = std::abs(static_cast<float>(kLidOf[order[i + 1]]));
       const float w = a + (b - a) * (x - static_cast<float>(i));
       const Pulls pl = mk.pulls({{lidBone, w}, {"head", 1 - w}});
-      const float wide[3] = {0.0007f, 0.00045f, 0.00012f};
+      const float wide[3] = {top ? 0.00034f : 0.00022f, top ? 0.00022f : 0.00014f, 0.00006f};
       const Vec3 spine[3] = {root, p1, p2};
       const Vec3 n = normalize(cross(along, p2 - root));
       for (int face = 0; face < 2; ++face) {
@@ -299,8 +303,9 @@ void makeLashes(Maker& mk, const FaceSpec& f, std::vector<BodyPart>& parts) {
 }
 
 // ---------------------------------------------------------------- the brows
-// Short hairs lying on the skin along the brow's ridge, in three rows across it: at its inner end they rise,
-// further out they lie toward the temple, the tail thinning out. Each a little card on the skin, facing out.
+// Fine hairs lying on the skin along the brow's ridge, in six staggered rows across it (about 1 cm deep at the
+// inner end, a third of that at the tail): at its inner end they rise, further out they lie toward the temple,
+// the tail thinning out; each its own length and angle a little. Each a thin card on the skin, facing out.
 void makeBrows(Maker& mk, const FieldFn& field, std::vector<BodyPart>& parts) {
   const Vec3 c = mk.start("left_eye"), head = mk.start("head");
   if (!mk.why.empty()) return;
@@ -315,24 +320,26 @@ void makeBrows(Maker& mk, const FieldFn& field, std::vector<BodyPart>& parts) {
     return p + n * 0.0003f;
   };
   Mesh m;
-  const int count = 84;
+  const int count = 300;
   for (int k = 0; k < count; ++k) {
     // along the brow from its inner end (0) to its tail (1), and across it (three rows, staggered)
     const float t = (static_cast<float>(k) + 0.5f) / count;
-    const int row = k % 4;
-    const float across = (static_cast<float>(row) - 1.5f) * (1 - 0.55f * t);
+    const int row = k % 6;
+    const float r1 = toUnit(hash32(static_cast<uint32_t>(k * 3 + 11))), r2 = toUnit(hash32(static_cast<uint32_t>(k * 3 + 12))),
+                r3 = toUnit(hash32(static_cast<uint32_t>(k * 3 + 13)));
+    const float across = ((static_cast<float>(row) + r1 * 0.8f - 2.9f) / 2.9f) * (1 - 0.62f * t) * 2.6f;
     // the brow's line over the eye: from above the inner corner, up a little over the middle, down to the tail
     const float x = 0.012f + 0.041f * t, y = 0.0185f + 0.005f * std::sin(kPi * std::min(1.0f, t * 1.3f)) - 0.004f * t * t + across * 0.0019f;
     Vec3 n;
     const Vec3 at = onSkin(Vec3(-x, c.y + y, c.z - 0.02f), n);
     // its way along the skin: up at the inner end, out toward the temple further on
     const Vec3 outward(-1, 0, 0), up(0, 1, 0);
-    Vec3 way = normalize(up * (1 - smoothstep(0.0f, 0.35f, t)) * 1.2f + outward * (0.3f + smoothstep(0.0f, 0.4f, t)) + up * 0.15f);
+    Vec3 way = normalize(up * (1 - smoothstep(0.0f, 0.35f, t)) * 1.2f + outward * (0.3f + smoothstep(0.0f, 0.4f, t)) + up * (0.15f + 0.35f * (r2 - 0.5f)));
     way = normalize(way - n * dot(way, n));
-    const float len = 0.0075f - 0.003f * t;
+    const float len = (0.0072f - 0.0028f * t) * (0.75f + 0.5f * r3);
     const Vec3 side = normalize(cross(n, way));
     const Vec3 tip = at + way * len + n * 0.0008f;
-    const float w0 = 0.0013f * (1 - 0.4f * t), w1 = 0.00025f;
+    const float w0 = 0.0005f * (1 - 0.35f * t), w1 = 0.0001f;
     const uint32_t q = static_cast<uint32_t>(m.positions.size());
     Maker::point(m, at - side * (w0 * 0.5f), n, Vec2(0, 0), pl);
     Maker::point(m, at + side * (w0 * 0.5f), n, Vec2(1, 0), pl);
