@@ -37,6 +37,21 @@ Sources: [High Poly Head use](https://forums.nexusmods.com/topic/11497688-how-to
 
 ## 3. The new human, in parts (each shown on the phone)
 
+0. **The measuring wall** *(2026-12-06; the owner: "a regular human skull... a real spinal bend... ten different
+   people... real checks")*: before sculpting, measure. `anim/measure.h` reads the bare skin standing at rest the
+   way an anthropometrist would, by slicing it (a side view down the middle, cross-sections at set heights), each
+   length a share of height beside an average adult's (joint heights and segments after Drillis and Contini,
+   breadths and depths after ANSUR II, public domain; each with a reach about one spread of real people).
+   `proportion_test` prints the table and holds every measure already right; a goal that brings one in adds it to
+   the held list. The sample `measuring_wall.loop` shows it: lines a real head apart, orange lines at a real
+   adult's eyes, shoulder tops, crotch and knees. First reading, 11 of 19 right: the segments, head size across
+   and the trunk's breadths. **Off:** the head 1.3 cm too tall (7.3 heads, not 7.7), the shoulders 3 cm high
+   (so the neck looks short), the chest 3.7 cm too shallow, the hips 2 cm wide, the crotch 11 cm low (the thighs
+   melt together), the small of the back 1 cm off the wall instead of a hand's 4.4 (no S in the spine), the foot
+   1.5 cm short. The plan from here (the owner's order): our own skull with the face laid over it at measured
+   flesh depths; the body from measurements (age, sex, height, build) with a real spine's curve; ten people of
+   different bodies and ancestries on the one base, measured on the wall.
+
 1. **The base** *(done 2026-12-04; the owner chose our own, nothing copied, no credit owed)*: the skin is a
    cage of four-sided faces in rings (`anim/cage.h`), written from scratch: rings round the trunk (20 points),
    each leg (12), arm (10), finger (4) and the neck, a hand with a palm, four fingers and a thumb, and on the

@@ -8,6 +8,7 @@
 #include "engine/core/image.h"
 #include "engine/project/library.h"
 #include "engine/render/materials.h"
+#include "engine/script/human_kit.h"
 #include "engine/script/words_internal.h"
 
 namespace loop::script::words {
@@ -331,3 +332,10 @@ void registerPeople(Vm& vm) {
 }
 
 }  // namespace loop::script::words
+
+namespace loop::script {
+StandardHuman standardHuman(Vm& vm) {
+  const words::HumanKit& kit = words::humanKit(vm);
+  return {&kit.skeleton, &kit.spec};
+}
+}  // namespace loop::script

@@ -1,0 +1,32 @@
+# The measuring wall: the standard person in front of a wall ruled the way an artist checks a figure. The dark
+# lines are one real adult's head apart (a head is 13% of height, so 7.7 heads make the person); the orange
+# ones are where a real adult of this height has their eyes, shoulder tops, crotch and knees. Where the person
+# misses an orange line is what the next goals fix (docs/HUMAN.md, part 0; the numbers: tests/proportion_test.cpp).
+title "The measuring wall"
+mode "game"
+
+let stature = 1.765
+let head = stature * 0.130
+let ink = material(color: rgb(0.08, 0.08, 0.09), roughness: 0.9)
+let mark = material(color: rgb(0.85, 0.22, 0.04), roughness: 0.5)
+
+box size: vec(14, 0.1, 10), at: vec(0, -0.05, 0), material: "floorboards"
+box size: vec(4, 3, 0.05), at: vec(0, 1.5, 0.22), material: material(color: rgb(0.72, 0.7, 0.66), roughness: 0.9)
+
+# a line every head, from the floor to the crown
+for i from 0 to 7
+  box size: vec(4, 0.006, 0.01), at: vec(0, i * head, 0.19), material: ink
+box size: vec(4, 0.006, 0.01), at: vec(0, stature, 0.19), material: ink
+
+# where a real adult of this height has them
+for each share in [0.936, 0.818, 0.475, 0.285]
+  box size: vec(4, 0.016, 0.012), at: vec(0, stature * share, 0.185), material: mark
+
+# from the front, and from the side (the spine's bend shows here)
+person(at: vec(-0.45, 0, 0), facing: 0, blinks: no)
+person(at: vec(0.55, 0, 0), facing: -1.5708, blinks: no)
+
+light(at: vec(-2, 3.2, -2.8), lumens: 3500, kelvin: 3400)
+light(at: vec(2.5, 2.6, -2.2), lumens: 1400, kelvin: 5000)
+sky "color", color: rgb(0.05, 0.05, 0.06), nits: 4
+camera at: vec(0, 0.9, -14), look_at: vec(0, 0.9, 0), lens: 110 mm, f_stop: 16
