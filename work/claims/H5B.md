@@ -9,5 +9,5 @@ depends:  H5A
 pictures: yes
 expected: 300
 started:  2026-12-06T00:44Z
-updated:  2026-12-06T02:18Z
-note:     face: sides as one mass, jaw tapers (measured), fine brows and lashes, field seams fixed at the cause (8ddb0ed on claude/eloquent-noether-h36v3o); next: clothes
+updated:  2026-12-06T02:43Z
+note:     second chat stopped at a checked point: read work/HANDOFF-H5B.md on claude/eloquent-noether-h36v3o. Face pass 2 (one mass, jaw measured, fine brows/lashes), field seams fixed at the cause, clothes drape (ease), seat hole closed, real shoes; 365 tests green, pictures 15/16 (glade as before). Next: folds, collar, hairline. LOG: 2026-12-06 Continue H5B: face rebuilt as one mass and tapered to measured widths, 300-hair brows and fine lashes, flesh-field seams fixed (widenBoxes), clothes drape over hollows (layer ease), trouser seat hole closed, shoes with sole/heel/toe box (5215316)
