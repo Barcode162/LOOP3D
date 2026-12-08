@@ -1,0 +1,151 @@
+# Task Room — a candlelit room with three tasks.
+#   1. Walk to the table and press Use (E) to light the candle.
+#   2. Walk to the bookshelf and press Use (E) to find the key.
+#   3. Walk to the chest and press Use (E) to open it.
+# The room shows off what Loop3D does best: warm live light, a flickering fire,
+# a candle that actually lights the room when it lights, a chest that glows when
+# it opens. No baking.
+
+title "The Task Room"
+use "walk_controls"
+
+# ---------- the room (6 x 2.8 x 6 m, warm dim interior) -----------------------
+let floor = material("floorboards")
+let walls = material("plaster", color: rgb(0.76, 0.70, 0.62), roughness: 0.95)
+let dark  = material("oak", roughness: 0.75)
+
+ground 20, material: floor
+box size: vec(6, 2.8, 0.2), at: vec(0, 1.4, -3),   material: walls   # back wall
+box size: vec(6, 2.8, 0.2), at: vec(0, 1.4,  3),   material: walls   # front wall
+box size: vec(0.2, 2.8, 6), at: vec( 3, 1.4, 0),   material: walls   # right wall
+box size: vec(6, 0.2, 6),   at: vec(0, 2.9, 0),    material: walls   # ceiling
+# left wall, with a window cut into it
+box size: vec(0.2, 2.8, 2.2), at: vec(-3, 1.4, -1.9), material: walls
+box size: vec(0.2, 2.8, 2.2), at: vec(-3, 1.4,  1.9), material: walls
+box size: vec(0.2, 0.9, 1.6), at: vec(-3, 0.45, 0),   material: walls
+box size: vec(0.2, 1.0, 1.6), at: vec(-3, 2.50, 0),   material: walls
+box size: vec(0.03, 1.1, 1.6), at: vec(-3, 1.45, 0),  material: "glass"
+
+# a wool rug in the middle
+box size: vec(3, 0.01, 2), at: vec(0, 0.005, 0.2), material: material("wool", color: rgb(0.42, 0.14, 0.11), pattern: "checker", pattern_color: rgb(0.28, 0.22, 0.13), pattern_scale: 3)
+
+# ---------- the fireplace (back wall, between the two interactables) ----------
+let stone = material("stone")
+box size: vec(1.8, 1.3, 0.2), at: vec(0, 0.65, -2.8), material: stone
+box size: vec(0.35, 1.0, 0.5), at: vec(-0.72, 0.5, -2.55), material: stone
+box size: vec(0.35, 1.0, 0.5), at: vec( 0.72, 0.5, -2.55), material: stone
+box size: vec(1.9, 0.22, 0.6), at: vec(0, 1.11, -2.50), material: dark   # mantel
+box size: vec(1.1, 0.06, 0.5), at: vec(0, 0.03, -2.45), material: stone  # hearth
+for i from 0 to 5
+  let log = cylinder(0.06, 0.6, at: vec((i - 2.5) * 0.08, 0.15, -2.40), material: "bark")
+  log.rotation = vec(0, 0, 90 deg + i * 7 deg)
+box size: vec(0.5, 0.1, 0.25), at: vec(0, 0.12, -2.40), material: "ember", collide: no
+let fire = light(vec(0, 0.42, -2.30), lumens: 1100, kelvin: 1900, radius: 0.15)
+
+# ---------- task 1 — the table with the unlit candle --------------------------
+# table under the window (west side)
+box size: vec(1.4, 0.06, 0.8), at: vec(-1.9, 0.74, 0.3), material: dark, round: 0.01
+for each c in [vec(-2.55, 0.36, -0.05), vec(-1.25, 0.36, -0.05), vec(-2.55, 0.36, 0.65), vec(-1.25, 0.36, 0.65)]
+  box size: vec(0.06, 0.72, 0.06), at: c, material: dark
+# candlestick + wax + flame (flame starts invisible, lamp starts at 0 lumens)
+cylinder 0.06, 0.03, at: vec(-1.9, 0.78, 0.3), material: "brass"
+cylinder 0.028, 0.14, at: vec(-1.9, 0.86, 0.3), material: "wax"
+let flame = sphere(0.012, at: vec(-1.9, 0.98, 0.3), scale: vec(1, 2, 1), material: "flame", collide: no)
+flame.scale = vec(0, 0, 0)   # hidden until the player lights it
+let candle = light(vec(-1.9, 1.00, 0.3), lumens: 0, kelvin: 1850, radius: 0.01)
+
+# ---------- task 2 — the bookshelf with the hidden key ------------------------
+# a shelf stack on the right wall
+box size: vec(0.3, 1.6, 1.6), at: vec(2.55, 0.80, -1.0), material: dark           # cabinet back
+box size: vec(0.5, 0.05, 1.6), at: vec(2.45, 0.40, -1.0), material: dark          # shelf 1
+box size: vec(0.5, 0.05, 1.6), at: vec(2.45, 0.90, -1.0), material: dark          # shelf 2
+box size: vec(0.5, 0.05, 1.6), at: vec(2.45, 1.40, -1.0), material: dark          # shelf 3
+# books on the top two shelves (plain coloured spines)
+for i from 0 to 6
+  let z = -1.65 + i * 0.22
+  let h = 0.24 + (i % 3) * 0.03
+  let col = rgb(0.2 + (i % 4) * 0.15, 0.1 + (i % 3) * 0.1, 0.08)
+  box size: vec(0.18, h, 0.18), at: vec(2.42, 0.43 + h / 2, z), material: material("linen", color: col, roughness: 0.9)
+  let col2 = rgb(0.1 + (i % 3) * 0.1, 0.12 + (i % 4) * 0.1, 0.25)
+  box size: vec(0.18, h, 0.18), at: vec(2.42, 0.93 + h / 2, z), material: material("linen", color: col2, roughness: 0.9)
+# the key sits hidden on the top shelf, behind a tilted book — invisible at start
+let key = cylinder(0.01, 0.18, at: vec(2.42, 1.46, -1.0), material: material("brass", roughness: 0.3))
+key.rotation = vec(0, 0, 90 deg)
+key.scale = vec(0, 0, 0)   # hidden until task 2 is done
+
+# ---------- task 3 — the locked chest -----------------------------------------
+# chest sits in the corner opposite the fireplace
+let chest_body = box(size: vec(0.9, 0.5, 0.55), at: vec(2.0, 0.25, 2.3), material: dark, round: 0.03)
+let chest_lid  = box(size: vec(0.92, 0.1, 0.57), at: vec(2.0, 0.55, 2.3), material: dark, round: 0.03)
+# the lock, slightly brass, glows faintly to draw the eye
+box size: vec(0.12, 0.14, 0.06), at: vec(2.0, 0.35, 1.98), material: material("brass", glow: 1.2)
+# an orb inside the chest, invisible until the chest opens
+let orb = sphere(0.14, at: vec(2.0, 0.18, 2.3), material: material("brass", glow: 60, color: kelvin(2300)), collide: no)
+orb.scale = vec(0, 0, 0)
+let orb_light = light(vec(2.0, 0.4, 2.3), lumens: 0, kelvin: 2300, radius: 0.1)
+
+# ---------- outside: a cold moon, soft starlight, slight fog ------------------
+sun elevation: 20 deg, toward: 250 deg, lux: 0.5, kelvin: 4200
+sky "physical", stars: 0.03
+fog 0.005, from: vec(-3, 0, -3), to: vec(3, 2.8, 3), glow: 0.4
+
+# ---------- the alive bits: fire and (once lit) candle flicker ----------------
+every 1 / 30 s
+  fire.lumens = 1100 * (1 + 0.28 * flicker(time(), 6, 1))
+  if candle.lumens > 0
+    candle.lumens = 14 * (1 + 0.18 * flicker(time(), 9, 2))
+
+# ---------- the tasks: press E to advance ------------------------------------
+let step = 0
+let hints = [
+  "Walk to the table under the window. Press Use (E) to light the candle.",
+  "Walk to the bookshelf. Press Use (E) to find the key.",
+  "Walk to the chest. Press Use (E) to open it.",
+  "All done. You lit the dark."
+]
+
+task
+  wait 1 s
+  line "", hints[0], seconds: 8
+
+when "use"
+  if step == 0
+    # light the candle
+    flame.scale = vec(1, 1, 1)
+    candle.lumens = 14
+    line "", "The candle takes.", seconds: 2
+    step = 1
+    after 2 s
+      line "", hints[1], seconds: 8
+  elif step == 1
+    # a book tips forward and the key appears on the top shelf
+    key.scale = vec(1, 1, 1)
+    line "", "A book tips. A brass key, warm from the fire.", seconds: 3
+    step = 2
+    after 3 s
+      line "", hints[2], seconds: 8
+  elif step == 2
+    # the chest opens: lid rotates back, orb grows and lights the room
+    clip chest_lid
+      key 0 s,   at: vec(2.0, 0.55, 2.3),  turn: vec(0, 0, 0)
+      key 1.2 s, at: vec(2.0, 0.63, 2.57), turn: vec(-80 deg, 0, 0)
+    clip orb
+      key 0 s,   scale: vec(0, 0, 0)
+      key 1.2 s, scale: vec(1, 1, 1), ease: "out"
+    clip orb_light
+      key 0 s,   lumens: 0
+      key 1.2 s, lumens: 1800, ease: "out"
+    line "", "The chest opens. Warm light pours out.", seconds: 4
+    step = 3
+    after 4 s
+      line "", hints[3], seconds: 6
+  else
+    line "", "The room is yours.", seconds: 2
+
+# ---------- the player and the look ------------------------------------------
+walk_controls(vec(0, 0, 2.3), look_at: vec(0, 0.7, -1))
+look "golden", grain: 0.025, bars: 2.00
+camera at: vec(0, 1.65, 2.3), look_at: vec(0, 0.7, -1), lens: 32 mm, f_stop: 2.8, exposure: -0.5
+
+# a cinema still for the trailer
+render file: "task_room.png", quality: "good", width: 1280, at: 2 s
