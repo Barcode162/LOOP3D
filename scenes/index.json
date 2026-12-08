@@ -421,6 +421,17 @@
    }
   },
   {
+   "name": "Task Room",
+   "title": "Task Room",
+   "description": "",
+   "start": "",
+   "scenes": [],
+   "library": [],
+   "order": 100,
+   "settings": {},
+   "build": {}
+  },
+  {
    "name": "template",
    "title": "New Project",
    "description": "",
