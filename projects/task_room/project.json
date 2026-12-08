@@ -1,5 +1,10 @@
 {
-  "name": "Task Room",
-  "about": "A tiny candlelit room with three tasks: light the candle, find the key, open the chest. A small demo of what Loop3D does best — warm live light, flicker, cinematic film look.",
-  "first_scene": "room.loop"
+  "order": 100,
+  "name": "task_room",
+  "title": "Task Room",
+  "description": "A tiny candlelit room with three tasks: light the candle, find the key, open the chest. A small demo of what Loop3D does best — warm live light, flicker, cinematic film look.",
+  "start": "room",
+  "scenes": [
+    "room"
+  ]
 }
