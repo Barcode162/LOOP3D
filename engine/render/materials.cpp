@@ -89,7 +89,7 @@ const Entry kLibrary[] = {
     {"car paint", [](Material& m) { m.baseColor = srgb(0.55f, 0.05f, 0.05f), m.roughness = 0.4f, m.clearcoat = 1, m.clearcoatRoughness = 0.02f; }},
     {"paper", [](Material& m) { m.baseColor = srgb(0.92f, 0.90f, 0.85f), m.roughness = 0.9f, m.translucency = 0.3f; }},
     {"wax", [](Material& m) { m.baseColor = srgb(0.96f, 0.92f, 0.82f), m.roughness = 0.45f, m.subsurface = 0.8f, m.subsurfaceColor = {1, 0.75f, 0.45f}; }},
-    {"skin", [](Material& m) { m.baseColor = srgb(0.80f, 0.60f, 0.50f), m.roughness = 0.45f, m.subsurface = 0.6f, m.subsurfaceColor = {1, 0.35f, 0.25f}; }},
+    {"skin", [](Material& m) { m.baseColor = srgb(0.80f, 0.60f, 0.50f), m.roughness = 0.5f, m.subsurface = 0.6f, m.subsurfaceColor = {1, 0.35f, 0.25f}, m.skinLight = 1; }},
     {"hair", [](Material& m) { m.baseColor = srgb(0.25f, 0.15f, 0.08f), m.roughness = 0.35f, m.sheen = 0.5f; }},
     // ---- nature
     {"leaves", [](Material& m) { m.baseColor = srgb(0.25f, 0.40f, 0.12f), m.roughness = 0.6f, m.translucency = 0.45f, m.leafShape = true; }},

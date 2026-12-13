@@ -158,9 +158,40 @@ void registerShapes(Vm& vm) {
       pl.moreInstances.push_back(static_cast<int>(s.scene.instances.size() - 1));
     }
     pl.collide = a.flag(-1, "collide", false);
-    s.updateTransform(static_cast<int>(s.placed.size() - 1));
+    const int placedIndex = static_cast<int>(s.placed.size() - 1);
+    s.updateTransform(placedIndex);
+    // a model with a skin: every part that bends follows one set of its skeleton's bones
+    // (engine/anim/rig.h), and `act` plays its recorded moves
+    auto rigged = s.skeletons.find(file);
+    if (rigged != s.skeletons.end()) {
+      Stage::Skinned k;
+      k.placed = placedIndex, k.skeleton = file;
+      k.pose = anim::Pose::rest(rigged->second);
+      k.bend = static_cast<int>(s.scene.bends.size());
+      std::vector<int> shown = {pl.instance};
+      shown.insert(shown.end(), pl.moreInstances.begin(), pl.moreInstances.end());
+      bool any = false;
+      for (int ii : shown) {
+        MeshInstance& in = s.scene.instances[static_cast<size_t>(ii)];
+        if (s.scene.meshes[static_cast<size_t>(in.mesh)].pulls.empty()) continue;
+        // a shape another copy of the model already bends gets a copy of its own, to bend its own way
+        for (const MeshInstance& other : s.scene.instances)
+          if (&other != &in && other.mesh == in.mesh && other.bend >= 0) {
+            Mesh own = s.scene.meshes[static_cast<size_t>(in.mesh)];
+            in.mesh = s.scene.addMesh(std::move(own));
+            break;
+          }
+        in.bend = k.bend, any = true;
+      }
+      if (any) {
+        s.scene.bends.emplace_back();
+        s.skinned.push_back(std::move(k));
+        s.bendSkin(static_cast<int>(s.skinned.size() - 1));
+      }
+    }
     return thing;
-  }, "model(file, at, turn, scale, name, glow, collide): a .glb model from the scene's folder or its models/ folder");
+  }, "model(file, at, turn, scale, name, glow, collide): a .glb model from the scene's folder or its models/ folder; one with a skin "
+     "brings its skeleton (named as its file) and its recorded moves, which `act` plays");
   vm.native("blocker", [](Args& a) {
     Stage& s = stageOf(a.vm);
     Vec3 sz = a.vec(0, "size", Vec3(1));

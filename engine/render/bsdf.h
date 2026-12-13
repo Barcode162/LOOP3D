@@ -64,6 +64,10 @@ struct Bsdf {
   Vec3 t, b, n;  // frame
   Vec3 diffuse{0}, translucent{0}, f0{0.04f}, sheen{0}, glassTint{1};
   float alpha = 0.25f, coat = 0, coatAlpha = 0.01f, glass = 0, glassAlpha = 0, eta = 1 / 1.5f;
+  // lit as skin: a second, broader shine (alpha2, lobe2 of the shine) and the light under it wrapping round
+  // past the shadow's edge by colour (wrap): the live shader's rule (scene.wgsl.h, surfLight)
+  float alpha2 = 0.25f, lobe2 = 0;
+  Vec3 wrap{0};
   float pDiffuse = 0, pSpec = 0, pCoat = 0, pTranslucent = 0, pGlass = 0;
 
   Vec3 toLocal(Vec3 v) const { return {dot(v, t), dot(v, b), dot(v, n)}; }
@@ -73,6 +77,7 @@ struct Bsdf {
   // f·cos for wo → wi (local), and the combined pdf of the lobes that can be
   // evaluated (glass and perfect mirrors are excluded: they're sampled only).
   Vec3 eval(Vec3 wo, Vec3 wi, float& pdf) const;
+  Vec3 wrapped(float cosine) const;
   struct Sample {
     Vec3 wi;        // local
     Vec3 weight;    // f·cos / pdf

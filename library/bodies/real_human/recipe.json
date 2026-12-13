@@ -1,0 +1,200 @@
+{
+ "name": "real_human",
+ "about": "The real human: MakeHuman's CC0 hm08 body shaped as a fit man of about 30, 1.83 m, smoothed once; the game-engine rig (53 bones) with MakeHuman's painted weights; high-poly eyes, Mindfront's strand brows and lashes, teeth and tongue; Mindfront's photo skin (Aksel); moves from Quaternius' Universal Animation Library. Built by tools/human/build_human.py.",
+ "shape": {
+  "gender": 1.0,
+  "age": 0.54,
+  "muscle": 0.74,
+  "weight": 0.46,
+  "proportions": 0.9,
+  "height": 0.56,
+  "race": {
+   "african": 0.0,
+   "asian": 0.0,
+   "caucasian": 1.0
+  }
+ },
+ "targets": {},
+ "smooth": 1,
+ "rig": "game_engine",
+ "parts": [
+  {
+   "name": "eyes",
+   "mhclo": "sys/eyes/high-poly/high-poly.mhclo",
+   "material": "eyes"
+  },
+  {
+   "name": "brows",
+   "mhclo": "brows/eyebrows/mindfront_eyebrows_01/mindfront_eyebrows_01.mhclo",
+   "material": "hair"
+  },
+  {
+   "name": "lashes",
+   "mhclo": "lashes/eyelashes/mindfront_eyelashes_02/mindfront_eyelashes_02.mhclo",
+   "material": "lashes"
+  },
+  {
+   "name": "teeth",
+   "mhclo": "sys/teeth/teeth_base/teeth_base.mhclo",
+   "material": "teeth"
+  },
+  {
+   "name": "tongue",
+   "mhclo": "sys/tongue/tongue01/tongue01.mhclo",
+   "material": "tongue"
+  }
+ ],
+ "materials": {
+  "skin": {
+   "color_picture": "skins02/skins/mindfront_aksel_skin/Aksel_Skin_diffuse.png",
+   "normal_picture": "skins02/skins/mindfront_aksel_skin/Aksel_Skin_NRM.png",
+   "shine_picture": "skins02/skins/mindfront_aksel_skin/Aksel_Skin_SPEC.png",
+   "roughness_range": [
+    0.45,
+    0.75
+   ],
+   "extras": {
+    "loop": {
+     "like": "skin"
+    }
+   },
+   "specular": 0.7
+  },
+  "eyes": {
+   "color_picture": "sys/eyes/materials/brownlight_eye.png",
+   "roughness": 0.06
+  },
+  "hair": {
+   "color": [
+    0.045,
+    0.032,
+    0.024,
+    1
+   ],
+   "roughness": 0.45,
+   "double_sided": true
+  },
+  "lashes": {
+   "color": [
+    0.02,
+    0.016,
+    0.014,
+    1
+   ],
+   "roughness": 0.5,
+   "double_sided": true
+  },
+  "teeth": {
+   "color_picture": "sys/teeth/teeth_base/teeth.png",
+   "roughness": 0.22
+  },
+  "tongue": {
+   "color": [
+    0.55,
+    0.22,
+    0.22,
+    1
+   ],
+   "roughness": 0.3,
+   "extras": {
+    "loop": {
+     "like": "skin"
+    }
+   },
+   "specular": 0.7
+  }
+ },
+ "moves": [
+  {
+   "name": "idle",
+   "file": "ual1/Animation Library[Standard]/Godot/AnimationLibrary_Godot_Standard.glb",
+   "clip": "Idle_Loop"
+  },
+  {
+   "name": "sword_idle",
+   "file": "ual1/Animation Library[Standard]/Godot/AnimationLibrary_Godot_Standard.glb",
+   "clip": "Sword_Idle"
+  },
+  {
+   "name": "sword_attack",
+   "file": "ual1/Animation Library[Standard]/Godot/AnimationLibrary_Godot_Standard.glb",
+   "clip": "Sword_Attack"
+  },
+  {
+   "name": "sword_slash_a",
+   "file": "ual2/Universal Animation Library 2 [Standard]/Unreal-Godot/UAL2_Standard.glb",
+   "clip": "Sword_Regular_A"
+  },
+  {
+   "name": "sword_slash_a_back",
+   "file": "ual2/Universal Animation Library 2 [Standard]/Unreal-Godot/UAL2_Standard.glb",
+   "clip": "Sword_Regular_A_Rec"
+  },
+  {
+   "name": "sword_slash_b",
+   "file": "ual2/Universal Animation Library 2 [Standard]/Unreal-Godot/UAL2_Standard.glb",
+   "clip": "Sword_Regular_B"
+  },
+  {
+   "name": "sword_slash_b_back",
+   "file": "ual2/Universal Animation Library 2 [Standard]/Unreal-Godot/UAL2_Standard.glb",
+   "clip": "Sword_Regular_B_Rec"
+  },
+  {
+   "name": "sword_slash_c",
+   "file": "ual2/Universal Animation Library 2 [Standard]/Unreal-Godot/UAL2_Standard.glb",
+   "clip": "Sword_Regular_C"
+  },
+  {
+   "name": "sword_combo",
+   "file": "ual2/Universal Animation Library 2 [Standard]/Unreal-Godot/UAL2_Standard.glb",
+   "clip": "Sword_Regular_Combo"
+  },
+  {
+   "name": "sword_block",
+   "file": "ual2/Universal Animation Library 2 [Standard]/Unreal-Godot/UAL2_Standard.glb",
+   "clip": "Sword_Block"
+  },
+  {
+   "name": "sword_dash",
+   "file": "ual2/Universal Animation Library 2 [Standard]/Unreal-Godot/UAL2_Standard.glb",
+   "clip": "Sword_Dash_RM",
+   "travel": true
+  },
+  {
+   "name": "real_swordplay_one_hand",
+   "file": "cmu/cmu02.glb",
+   "clip": "02_08",
+   "reference": "rest",
+   "hands_from": {
+    "file": "ual1/Animation Library[Standard]/Godot/AnimationLibrary_Godot_Standard.glb",
+    "clip": "Sword_Idle",
+    "at": 0.0
+   }
+  },
+  {
+   "name": "real_swordplay_more",
+   "file": "cmu/cmu02.glb",
+   "clip": "02_09",
+   "reference": "rest",
+   "hands_from": {
+    "file": "ual1/Animation Library[Standard]/Godot/AnimationLibrary_Godot_Standard.glb",
+    "clip": "Sword_Idle",
+    "at": 0.0
+   }
+  },
+  {
+   "name": "real_swordplay_two_hands",
+   "file": "cmu/cmu02.glb",
+   "clip": "02_07",
+   "reference": "rest",
+   "from": 6.0,
+   "to": 18.6,
+   "hands_from": {
+    "file": "ual1/Animation Library[Standard]/Godot/AnimationLibrary_Godot_Standard.glb",
+    "clip": "Sword_Idle",
+    "at": 0.0
+   }
+  }
+ ]
+}

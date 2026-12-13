@@ -1,0 +1,36 @@
+# The sword moves: the real body (real_body) with a longsword in his right hand, playing its recorded
+# moves one after another, each eased into the next: Quaternius' sword moves (a guard, three slashes and
+# their returns, a combo, a block, a thrust), then real motion capture of a person fencing, one-handed,
+# two-handed and more (CMU Graphics Lab Motion Capture Database, subject 2), carried onto this body's
+# skeleton by tools/human/retarget.py.
+# What to look at: the weight in the moves (the hips lead, the shoulders follow, the feet stay planted),
+# the skin folding at the shoulder, elbow and wrist without pinching, the sword held fast in the closed hand.
+title "The sword moves"
+mode "movie"
+use "longsword"
+
+let body = model("real_human.glb", at: vec(0, 0, 0))
+let sword = longsword(steel: "steel")
+attach sword, to: body, part: "hand_r", at: vec(-0.0301, 0.0938, 0.0134), turn: vec(-2.1699, -1.5708, 0)
+
+# the studio: a dark floor and nothing behind, a warm key, a cool rim, a faint fill
+box size: vec(30, 0.1, 30), at: vec(0, -0.05, 0), material: material(like: "concrete", color: rgb(0.05, 0.05, 0.055), roughness: 0.7)
+sky "color", color: rgb(0.006, 0.006, 0.008), nits: 1
+light(at: vec(-2.4, 4.2, 2.8), lumens: 6000, kelvin: 3800, radius: 0.35, aim: vec(0, 1.1, 0), angle: 60 deg, softness: 0.6)
+light(at: vec(2.8, 4.0, -2.6), lumens: 4200, kelvin: 6200, radius: 0.25, aim: vec(0, 1.3, 0), angle: 55 deg, softness: 0.5)
+light(at: vec(2.6, 3.6, 3.2), lumens: 600, kelvin: 4500, radius: 0.5, aim: vec(0, 1.0, 0), angle: 70 deg, softness: 0.8)
+camera at: vec(0, 1.3, 3.5), look_at: vec(0, 1.0, 0), lens: 50 mm, f_stop: 4, shutter: 1 / 50 s, iso: 800, auto_exposure: no
+look("natural", contrast: 1.08, vignette: 0.35, bloom: 0.15)
+
+orbit "the moves", 64 s, around: vec(0, 1.0, 0), radius: 5.4, height: 0.15, from: 110 deg, to: 470 deg, lens: 40 mm, f_stop: 5.6, ease: "linear", fade_in: 1 s
+
+task
+  repeat forever
+    act body, "sword_idle", loop: yes
+    wait 2.5 s
+    for each move in ["sword_slash_a", "sword_slash_a_back", "sword_slash_b", "sword_slash_b_back", "sword_slash_c", "sword_combo", "sword_block", "sword_attack"]
+      wait act(body, move)
+    act body, "sword_idle", loop: yes
+    wait 1.5 s
+    for each move in ["real_swordplay_one_hand", "real_swordplay_two_hands", "real_swordplay_more"]
+      wait act(body, move, ease: 0.4 s)

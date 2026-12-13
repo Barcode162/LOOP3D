@@ -1,0 +1,25 @@
+# The real body: a human made from real data, not shapes. MakeHuman's open body (real topology, every
+# muscle where a body has it, smoothed once), Mindfront's photo skin with its pores and its own bump and
+# shine pictures, light soaking into the skin, eyes, brows and lashes. A game skeleton of 53 bones with
+# painted weights carries it; here it only breathes (a recorded idle) while the camera goes round once.
+# Then the sword moves (sword_moves).
+# What to look at: the skin's colour and its soft depth where the light turns away (no plastic edge),
+# the shine on the brow and nose, the muscles of the back and shoulders, the hands and the face.
+title "The real body"
+mode "movie"
+
+let body = model("real_human.glb", at: vec(0, 0, 0))
+act body, "idle", loop: yes, ease: 0 s
+
+# the studio: a dark floor and nothing behind, a warm key, a cool rim, a faint fill
+box size: vec(30, 0.1, 30), at: vec(0, -0.05, 0), material: material(like: "concrete", color: rgb(0.05, 0.05, 0.055), roughness: 0.7)
+sky "color", color: rgb(0.006, 0.006, 0.008), nits: 1
+light(at: vec(-2.4, 4.2, 2.8), lumens: 5200, kelvin: 3800, radius: 0.35, aim: vec(0, 1.1, 0), angle: 55 deg, softness: 0.6)
+light(at: vec(2.8, 4.0, -2.6), lumens: 3600, kelvin: 6200, radius: 0.25, aim: vec(0, 1.3, 0), angle: 50 deg, softness: 0.5)
+light(at: vec(2.6, 3.6, 3.2), lumens: 500, kelvin: 4500, radius: 0.5, aim: vec(0, 1.0, 0), angle: 70 deg, softness: 0.8)
+camera at: vec(0, 1.3, 3.5), look_at: vec(0, 1.0, 0), lens: 50 mm, f_stop: 4, shutter: 1 / 50 s, iso: 800, auto_exposure: no
+look("natural", contrast: 1.08, vignette: 0.35, bloom: 0.15)
+
+orbit "the body", 24 s, around: vec(0, 0.92, 0), radius: 4.6, height: 0.08, from: 90 deg, to: 450 deg, lens: 45 mm, f_stop: 4, ease: "linear", fade_in: 1 s
+after 24 s
+  go_to("sword_moves")

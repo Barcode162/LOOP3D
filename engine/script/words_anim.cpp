@@ -10,6 +10,7 @@
 // (engine/anim/clip.h). The clip is a value too: play(), reverse(), stop().
 #include "engine/script/words_internal.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace loop::script {
@@ -122,6 +123,34 @@ void Stage::updateClips(float dt) {
     const bool changed = showClip(static_cast<int>(i));
     if (c.moving && !changed) rests();
     c.moving = changed;
+  }
+  updateActs(dt);
+}
+
+void Stage::updateActs(float dt) {
+  for (size_t i = 0; i < skinned.size(); ++i) {
+    Skinned& k = skinned[i];
+    if (k.act < 0) continue;
+    auto mv = moves.find(k.skeleton);
+    auto sk = skeletons.find(k.skeleton);
+    if (mv == moves.end() || sk == skeletons.end() || k.act >= static_cast<int>(mv->second.size())) {
+      k.act = -1;
+      continue;
+    }
+    const anim::Clip& c = mv->second[static_cast<size_t>(k.act)];
+    const double d = c.duration();
+    k.actTime += static_cast<double>(dt) * k.actSpeed;
+    if (k.actLoop && d > 0) k.actTime -= std::floor(k.actTime / d) * d;
+    else k.actTime = std::clamp(k.actTime, 0.0, d);
+    anim::Pose now = c.pose(sk->second, k.actTime);
+    if (k.eased < 1) {
+      // eased in from the pose it had, smoothly: no snap when one move follows another
+      k.eased = k.easeFor > 0 ? std::min(1.0f, k.eased + dt / k.easeFor) : 1.0f;
+      now = anim::blend(k.from, now, smoothstep(0.0f, 1.0f, k.eased));
+    }
+    k.pose = std::move(now);
+    bendSkin(static_cast<int>(i));
+    if (!k.actLoop && k.actTime >= d && k.eased >= 1) k.act = -1;  // done: it holds the move's last pose
   }
 }
 
@@ -503,6 +532,61 @@ void registerAnim(Vm& vm) {
     s.bendSkin(which);
     return *on;
   }, "pose(thing, bone, bend, side, twist): turns one bone of a thing with a skin from its rest, no further than the bone's limits; the skin bends with it");
+
+  // ---- act: a thing with a skin plays one of its recorded moves
+  vm.native("act", [](Args& a) {
+    Stage& s = stageOf(a.vm);
+    const Value* on = a.get(0, "thing");
+    Thing* t = on ? on->as<Thing>() : nullptr;
+    int which = -1;
+    for (size_t i = 0; t && t->cls == &kShapeClass && i < s.skinned.size(); ++i)
+      if (s.skinned[i].placed == t->id) which = static_cast<int>(i);
+    if (which < 0) a.vm.fail("act needs a thing with a skin and moves", "a model that carries its skeleton, like `let hero = model \"real_human.glb\"`, then `act hero, \"idle\"`");
+    Stage::Skinned& k = s.skinned[static_cast<size_t>(which)];
+    const std::string name = a.text(1, "move", "");
+    auto mv = s.moves.find(k.skeleton);
+    std::vector<std::string> names;
+    int m = -1;
+    if (mv != s.moves.end())
+      for (size_t i = 0; i < mv->second.size(); ++i) {
+        names.push_back(mv->second[i].name);
+        if (mv->second[i].name == name) m = static_cast<int>(i);
+      }
+    if (m < 0) {
+      if (names.empty()) a.vm.fail("this thing's skin has no recorded moves", "its model file brings none");
+      std::string c = closest(name, names);
+      a.vm.fail("this thing has no move called \"" + name + "\"", c.empty() ? "moves(thing) lists the ones it has" : "did you mean \"" + c + "\"?");
+    }
+    const anim::Clip& clip = mv->second[static_cast<size_t>(m)];
+    const double d = clip.duration();
+    k.from = k.pose;
+    k.act = m;
+    k.actSpeed = std::max(0.01, a.num(-1, "speed", 1));
+    k.actLoop = a.flag(-1, "loop", false);
+    k.actTime = std::clamp(a.num(-1, "from", 0), 0.0, d);
+    k.easeFor = std::max(0.0f, f32(a.num(-1, "ease", 0.2)));
+    k.eased = k.easeFor > 0 ? 0.0f : 1.0f;
+    if (k.eased >= 1) {
+      k.pose = clip.pose(s.skeletons[k.skeleton], k.actTime);
+      s.bendSkin(which);
+    }
+    return Value::number((k.actLoop ? d : d - k.actTime) / k.actSpeed);
+  }, "act(thing, move, loop: no, speed: 1, from: 0 s, ease: 0.2 s): a thing with a skin (a model that carries its skeleton) plays one of "
+     "its recorded moves, eased in from the pose it had over `ease`; at its end it holds the last pose (loop: yes goes round again). "
+     "Gives back how long it takes, so `wait act(hero, \"slash\")` waits for it");
+  vm.native("moves", [](Args& a) {
+    Stage& s = stageOf(a.vm);
+    const Value* on = a.get(0, "thing");
+    Thing* t = on ? on->as<Thing>() : nullptr;
+    List* l = a.vm.newList();
+    for (const Stage::Skinned& k : s.skinned)
+      if (t && t->cls == &kShapeClass && k.placed == t->id) {
+        auto mv = s.moves.find(k.skeleton);
+        if (mv != s.moves.end())
+          for (const anim::Clip& c : mv->second) l->items.push_back(a.vm.text(c.name));
+      }
+    return Value::object(l);
+  }, "moves(thing): the names of the recorded moves a thing with a skin can act (empty for any other thing)");
 
   // ---- the clip as a value
   vm.method("clip", "play", [](Args& a) {

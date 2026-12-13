@@ -594,8 +594,21 @@ void registerGame(Vm& vm) {
       else a.vm.fail("that fighter's body is a thing: attach to the thing's model instead");
     } else if (body->cls == &kPersonClass) r.on = 'p', r.index = body->id;
     else if (body->cls == &kBeastClass) r.on = 'b', r.index = body->id;
-    else a.vm.fail("attach rides on a person, a beast or a fighter, not a " + body->cls->name);
-    if (r.on == 'p') {
+    else if (body->cls == &kShapeClass) {
+      for (size_t i = 0; i < s.skinned.size(); ++i)
+        if (s.skinned[i].placed == body->id) r.on = 'k', r.index = static_cast<int>(i);
+      if (r.on != 'k') a.vm.fail("attach rides on a person, a beast, a fighter or a thing with a skin, and this thing has no skin");
+    } else a.vm.fail("attach rides on a person, a beast, a fighter or a thing with a skin, not a " + body->cls->name);
+    if (r.on == 'k') {
+      const anim::Skeleton& sk = s.skeletons[s.skinned[static_cast<size_t>(r.index)].skeleton];
+      r.part = sk.find(part);
+      if (r.part < 0) {
+        std::vector<std::string> names;
+        for (const anim::Bone& b : sk.bones) names.push_back(b.name);
+        std::string c = closest(part, names);
+        a.vm.fail("this thing's skeleton has no bone called \"" + part + "\"", c.empty() ? "" : "did you mean \"" + c + "\"?");
+      }
+    } else if (r.on == 'p') {
       Stage::Person& per = s.people[r.index];
       if (part.empty()) part = "chest";
       if (part == "right hand" || part == "left hand") {
@@ -643,7 +656,7 @@ void registerGame(Vm& vm) {
     if (s.riders.back().on != 'h') s.updateRider(s.riders.back());
     return Value();
   }, "attach(thing, to: body, part, at, turn): a shape or a model rides on a body's part: a sword in \"right hand\", a lantern at the \"pelvis\", "
-     "tusks on a beast's \"head\" (made round the place it is attached at)");
+     "tusks on a beast's \"head\", a sword on a skinned model's bone by its name (made round the place it is attached at)");
 
   vm.native("strike", [](Args& a) {
     int i = fighterArg(a, 0, "fighter");

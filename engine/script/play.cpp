@@ -3,6 +3,7 @@
 // ride on bodies. What the fight decides, the bodies then show.
 #include <cmath>
 
+#include "engine/anim/rig.h"
 #include "engine/script/words_internal.h"
 
 namespace loop::script {
@@ -301,6 +302,17 @@ bool Stage::partFrame(char on, int index, int part, Transform& out) const {
   if (on == 'b') {
     if (index < 0 || index >= static_cast<int>(beasts.size()) || !beasts[index].visible) return false;
     out = part == 1 ? beasts[index].body->head : beasts[index].body->trunk;
+    return true;
+  }
+  if (on == 'k') {  // a bone of a thing with a skin (a skinned model), where the thing stands now
+    if (index < 0 || index >= static_cast<int>(skinned.size())) return false;
+    const Skinned& k = skinned[static_cast<size_t>(index)];
+    const Placed& p = placed[static_cast<size_t>(k.placed)];
+    auto sk = skeletons.find(k.skeleton);
+    if (!p.visible || sk == skeletons.end() || part < 0 || part >= static_cast<int>(sk->second.bones.size())) return false;
+    const std::vector<Transform> w = k.pose.world(sk->second, k.root);
+    out = anim::transformOf(scene.instances[static_cast<size_t>(p.instance)].transform * k.meshToWorld.inverse() * w[static_cast<size_t>(part)].matrix());
+    out.scale = Vec3(1);
     return true;
   }
   return false;

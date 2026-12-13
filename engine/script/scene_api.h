@@ -229,8 +229,19 @@ struct Stage {
     Transform root;          // where the skeleton stood when the skin was made
     Mat4 meshToWorld;        // and where the thing was
     anim::Pose pose;         // its bones now
+    // the move it acts (the word `act`): one of its skeleton's recorded moves, eased in from the pose it had
+    int act = -1;            // in moves[skeleton], -1: none
+    double actTime = 0;      // the move's own moment
+    double actSpeed = 1;
+    bool actLoop = false;
+    anim::Pose from;         // the pose it eases from
+    float eased = 1, easeFor = 0;  // how far it has eased in (0 to 1), over how long (seconds)
   };
   std::vector<Skinned> skinned;
+  // Moves recorded in model files, by the skeleton they are for: a skinned
+  // model brings its skeleton named as its file (engine/anim/rig.h).
+  std::map<std::string, std::vector<anim::Clip>> moves;
+  void updateActs(float dt);     // each acting skin's move, a step on
   void bendSkin(int i);          // its pose into the scene's matrices
   std::vector<anim::BoneSpec> bonesBeingRead;  // the bones of the skeleton whose lines are being read
   bool readingBones = false;

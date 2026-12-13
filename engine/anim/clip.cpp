@@ -174,13 +174,15 @@ Pose Clip::pose(const Skeleton& s, double t) const {
   Pose p = Pose::rest(s);
   float v[4];
   for (const Channel& c : channels) {
-    if (c.size != 3 || !sample(c, t, v)) continue;
+    if ((c.size != 3 && c.size != 4) || !sample(c, t, v)) continue;
     int b = s.find(c.name);
     if (b >= 0) {
-      p.local[b].rotation = s.bones[b].rest.rotation * turnFromBendSideTwist({v[0], v[1], v[2]});
+      // its turn from rest: bend, side and twist, or four numbers (a quaternion: a recorded move, rig.h)
+      const Quat turn = c.size == 4 ? Quat(v[0], v[1], v[2], v[3]).normalized() : turnFromBendSideTwist({v[0], v[1], v[2]});
+      p.local[b].rotation = s.bones[b].rest.rotation * turn;
       continue;
     }
-    if (c.name.size() > 3 && c.name.compare(c.name.size() - 3, 3, "_at") == 0) {
+    if (c.size == 3 && c.name.size() > 3 && c.name.compare(c.name.size() - 3, 3, "_at") == 0) {
       b = s.find(c.name.substr(0, c.name.size() - 3));
       if (b >= 0) p.local[b].position = s.bones[b].rest.position + Vec3(v[0], v[1], v[2]);
     }

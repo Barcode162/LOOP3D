@@ -723,6 +723,12 @@ Vec3 PathTracer::Impl::trace(Ray ray, Rng& rng, Vec3* albedoOut, Vec3* normalOut
     b.sheen = Vec3(M.sheen) * vlerp(Vec3(1), base, 0.5f) * (1 - metal);
     b.coat = M.clearcoat;
     b.coatAlpha = std::max(sqr(M.clearcoatRoughness), 1e-4f);
+    if (M.skinLight > 0) {
+      // lit as skin: the shine in two lobes, 0.75 and 1.3 times as rough, the broader 15% of it; the light
+      // under it wrapping round past the shadow's edge (the live shader's rule)
+      b.alpha = sqr(rough * 0.75f), b.alpha2 = sqr(std::min(rough * 1.3f, 1.0f)), b.lobe2 = 0.15f * M.skinLight;
+      b.wrap = M.subsurfaceColor * (0.5f * sss * M.skinLight);
+    }
     b.glass = glass;
     b.glassAlpha = rough < 0.03f ? 0 : rough * rough;
     float ior = M.ior;

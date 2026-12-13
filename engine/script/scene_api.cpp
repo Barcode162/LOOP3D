@@ -6,6 +6,7 @@
 #include <map>
 #include <unordered_map>
 
+#include "engine/anim/rig.h"
 #include "engine/core/meter.h"
 #include "engine/core/random.h"
 #include "engine/core/file.h"
@@ -794,6 +795,14 @@ Material materialFromGltf(const GltfMaterial& g, const std::vector<int>& texture
   m.baseTexture = tex(g.baseTexture), m.metalRoughTexture = tex(g.metalRoughTexture);
   m.normalTexture = tex(g.normalTexture), m.emissiveTexture = tex(g.emissiveTexture);
   m.roughnessMin = g.roughnessMin;
+  m.specular = 0.5f * std::max(g.specular, 0.0f);  // our 0.5 is glTF's 4% mirror
+  // a model's material may say which of ours it behaves like: light soaking into skin, a cloth's
+  // sheen, a lacquer's coat (its colour, pictures and roughness stay the file's own)
+  Material like;
+  if (!g.like.empty() && materialByName(g.like, like)) {
+    m.subsurface = like.subsurface, m.subsurfaceColor = like.subsurfaceColor, m.skinLight = like.skinLight, m.sheen = like.sheen;
+    m.clearcoat = like.clearcoat, m.clearcoatRoughness = like.clearcoatRoughness, m.translucency = like.translucency;
+  }
   if (g.alpha == GltfMaterial::Alpha::kMask) m.alphaCutoff = g.alphaCutoff;
   if (g.alpha == GltfMaterial::Alpha::kBlend) {
     if (g.baseColor.w < 0.6f && g.metallic < 0.5f) {
@@ -829,6 +838,18 @@ const std::vector<std::pair<int, int>>& modelParts(Args& a, const std::string& f
   }
   if (used.empty()) a.vm.fail("there's no model called \"" + file + "\"", "put the .glb next to the scene or in its models/ folder");
   if (!ok) a.vm.fail("the model \"" + file + "\" can't be read: " + err);
+  // a skinned model: its skeleton and its recorded moves, named as its file (the word `act` plays them)
+  if (!g.bones.empty()) {
+    anim::Skeleton sk = anim::skeletonOf(g);
+    sk.name = file;
+    std::vector<anim::Clip>& mv = s.moves[file];
+    mv.clear();
+    for (const GltfAnimation& an : g.animations) {
+      mv.push_back(anim::clipOf(g, an));
+      mv.back().skeleton = file;
+    }
+    s.skeletons[file] = std::move(sk);
+  }
   // real values for its materials, if its folder has them (materials.json:
   // {"model.glb": {"Material name": {"fix": colour times this, "rough": never smoother}}})
   std::string table = joinPath(directoryOf(used), "materials.json");

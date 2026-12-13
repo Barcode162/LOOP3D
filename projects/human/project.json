@@ -1,0 +1,11 @@
+{
+  "order": 2,
+  "name": "human",
+  "title": "The Real Human",
+  "description": "A human body made from real data, not shapes: MakeHuman's open body with real topology, a photo skin with its pores, a game skeleton of 53 bones with painted weights, and recorded sword moves, three of them real motion capture of a person fencing. First the body turning in studio light, then the sword moves.",
+  "start": "real_body",
+  "scenes": [
+    "real_body",
+    "sword_moves"
+  ]
+}

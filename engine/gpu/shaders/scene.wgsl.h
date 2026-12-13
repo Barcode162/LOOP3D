@@ -407,12 +407,23 @@ struct Surf {
   alpha : f32,
   coat : f32,
   coatAlpha : f32,
+  alpha2 : f32,         // skin: the broader second shine (shine2 of it)
+  shine2 : f32,
+  wrap : vec3f,         // skin: how far round past the shadow's edge the light under it reaches, by colour
 };
+// Lambert's cosine, wrapped `w` further round (light under the skin), keeping its total
+fn wrapped(nl : f32, w : vec3f) -> vec3f {
+  return max((vec3f(nl) + w) / ((vec3f(1.0) + w) * (vec3f(1.0) + w)), vec3f(0.0));
+}
 // What the surface sends to the eye of light arriving from `l` (times the
 // cosine). `bulb`: how much a lamp's size widens the highlight (0 for the sun).
 fn surfLight(s : Surf, l : vec3f, bulb : f32) -> vec3f {
   let nl = dot(s.n, l);
-  if (nl <= 0.0) { return s.translucent * (-nl / PI); }
+  let skin = s.shine2 > 0.0;
+  if (nl <= 0.0) {
+    if (skin) { return s.translucent * (-nl / PI) + s.diffuse * wrapped(nl, s.wrap) / PI; }
+    return s.translucent * (-nl / PI);
+  }
   let h = normalize(l + s.v);
   let nh = max(dot(s.n, h), 0.0);
   let fres = pow(1.0 - clamp(dot(s.v, h), 0.0, 1.0), 5.0);
@@ -423,6 +434,12 @@ fn surfLight(s : Surf, l : vec3f, bulb : f32) -> vec3f {
   let a = clamp(s.alpha + bulb, 0.0, 1.0);
   let F = s.f0 + (vec3f(1.0) - s.f0) * fres;
   var f = s.diffuse / PI + F * s.comp * (D_ggx(nh, a) * V_smith(s.nv, nl, a) * (s.alpha * s.alpha / (a * a)));
+  if (skin) {
+    // two shines (the oil's tighter, the skin's broader), and the light under it wrapping round
+    let a2 = clamp(s.alpha2 + bulb, 0.0, 1.0);
+    let spec2 = D_ggx(nh, a2) * V_smith(s.nv, nl, a2) * (s.alpha2 * s.alpha2 / (a2 * a2));
+    f = s.diffuse * (wrapped(nl, s.wrap) / (PI * nl)) + F * s.comp * ((D_ggx(nh, a) * V_smith(s.nv, nl, a) * (s.alpha * s.alpha / (a * a))) * (1.0 - s.shine2) + spec2 * s.shine2);
+  }
   if (kShading >= 1u) {
     f += s.sheen * (fres / PI);
     f *= under;
@@ -792,6 +809,16 @@ fn shade(i : VsOut, front : bool) -> Shaded {
   sf.sheen = vec3f(m.props.w) * mix(vec3f(1.0), base, 0.5) * (1.0 - metal);
   sf.coat = m.props.z;
   sf.coatAlpha = max(m.coat.x * m.coat.x, 1e-4);
+  sf.shine2 = 0.0;
+  sf.alpha2 = alpha;
+  sf.wrap = vec3f(0.0);
+  if (m.coat.z > 0.0) {
+    // lit as skin: the shine split in two lobes, 0.75 and 1.3 times as rough, the broader 15% of it
+    sf.alpha = max(sqrt(min(pow(rough * 0.75, 4.0) + kernel, 1.0)), 0.002);
+    sf.alpha2 = max(sqrt(min(pow(min(rough * 1.3, 1.0), 4.0) + kernel, 1.0)), 0.002);
+    sf.shine2 = 0.15 * m.coat.z;
+    sf.wrap = m.sss.rgb * (0.5 * sss * m.coat.z);
+  }
   sf.comp = vec3f(1.0);
   if (kShading >= 1u) { sf.comp = vec3f(1.0) + sf.f0 * (1.0 / max(ab.x + ab.y, 0.05) - 1.0); }
   let lit2 = dot(sf.translucent, vec3f(1.0)) > 0.0;  // lit from behind too

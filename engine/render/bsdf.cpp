@@ -51,6 +51,11 @@ void Bsdf::finalize(Vec3 wo) {
   pDiffuse = wd / sum, pSpec = ws / sum, pCoat = wc / sum, pTranslucent = wt / sum, pGlass = wg / sum;
 }
 
+// Lambert's cosine wrapped round past the shadow's edge by colour, keeping its total (skin)
+Vec3 Bsdf::wrapped(float c) const {
+  return vmax((Vec3(c) + wrap) / ((Vec3(1) + wrap) * (Vec3(1) + wrap)), Vec3(0));
+}
+
 Vec3 Bsdf::eval(Vec3 wo, Vec3 wi, float& pdf) const {
   pdf = 0;
   Vec3 f{0};
@@ -63,14 +68,21 @@ Vec3 Bsdf::eval(Vec3 wo, Vec3 wi, float& pdf) const {
     float base = 1 - coatF;
     Vec3 fs = schlick(f0, vh);
     float diffuseScale = (1 - luminance(schlick(f0, wo.z))) * base;
-    f += diffuse * (kInvPi * wi.z * diffuseScale);
+    if (lobe2 > 0) f += diffuse * wrapped(wi.z) * (kInvPi * diffuseScale);
+    else f += diffuse * (kInvPi * wi.z * diffuseScale);
     if (luminance(sheen) > 0) f += sheen * (std::pow(1 - saturate(vh), 5.0f) * kInvPi * wi.z * base);
     pdf += pDiffuse * wi.z * kInvPi;
     if (!smoothSpec()) {
       float E = std::max(albedoTable().at(wo.z, std::sqrt(alpha)), 0.05f);
       Vec3 comp = Vec3(1) + f0 * (1 / E - 1);
-      f += fs * comp * (ggx::D(h.z, alpha) * ggx::G2(wo.z, wi.z, alpha) / (4 * wo.z) * base);
-      pdf += pSpec * ggx::pdfReflect(wo, wi, alpha);
+      if (lobe2 > 0) {
+        const float s1 = ggx::D(h.z, alpha) * ggx::G2(wo.z, wi.z, alpha), s2 = ggx::D(h.z, alpha2) * ggx::G2(wo.z, wi.z, alpha2);
+        f += fs * comp * ((s1 * (1 - lobe2) + s2 * lobe2) / (4 * wo.z) * base);
+        pdf += pSpec * (ggx::pdfReflect(wo, wi, alpha) * (1 - lobe2) + ggx::pdfReflect(wo, wi, alpha2) * lobe2);
+      } else {
+        f += fs * comp * (ggx::D(h.z, alpha) * ggx::G2(wo.z, wi.z, alpha) / (4 * wo.z) * base);
+        pdf += pSpec * ggx::pdfReflect(wo, wi, alpha);
+      }
     }
     if (coat > 0) {
       f += Vec3(coatF * ggx::D(h.z, coatAlpha) * ggx::G2(wo.z, wi.z, coatAlpha) / (4 * wo.z));
@@ -78,6 +90,7 @@ Vec3 Bsdf::eval(Vec3 wo, Vec3 wi, float& pdf) const {
     }
   } else if (wi.z < 0 && luminance(translucent) > 0) {
     f += translucent * (kInvPi * -wi.z);
+    if (lobe2 > 0) f += diffuse * wrapped(wi.z) * kInvPi;
     pdf += pTranslucent * -wi.z * kInvPi;
   }
   return f;
@@ -122,7 +135,7 @@ bool Bsdf::sample(Vec3 wo, Vec3 u, Sample& s) const {
     return true;
   }
   if (x < pDiffuse) s.wi = cosineHemisphere(uv);
-  else if ((x -= pDiffuse) < pSpec) s.wi = reflect(-wo, ggx::sampleVisible(wo, alpha, uv));
+  else if ((x -= pDiffuse) < pSpec) s.wi = reflect(-wo, ggx::sampleVisible(wo, lobe2 > 0 && x < pSpec * lobe2 ? alpha2 : alpha, uv));
   else if ((x -= pSpec) < pCoat) s.wi = reflect(-wo, ggx::sampleVisible(wo, coatAlpha, uv));
   else {
     Vec3 d = cosineHemisphere(uv);

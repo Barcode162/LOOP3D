@@ -73,7 +73,8 @@ struct Clip {
   // A channel's value `t` seconds after the clip started.
   bool sample(const Channel& c, double t, float* out) const;
   // The pose of a skeleton: each channel named as a bone turns it from its
-  // rest by (bend, side, twist); "<bone>_at" moves it from its rest place.
+  // rest by (bend, side, twist), or by a quaternion (x, y, z, w) when it holds
+  // four numbers (a recorded move: rig.h); "<bone>_at" moves it from its rest place.
   Pose pose(const Skeleton& s, double t) const;
   // The clip as Looped Script: a `clip` line and its `key` lines under it.
   // `target` is what follows the word clip (a thing's name, or the clip's own
